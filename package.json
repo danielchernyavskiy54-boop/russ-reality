@@ -7,7 +7,7 @@
     "dev": "vite --host 127.0.0.1 --port 8791",
     "build": "tsc -b && vite build && node scripts/metadata.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 8791",
-    "test": "node --experimental-strip-types --test tests/*.test.ts"
+    "test": "node --experimental-strip-types --test tests/*.test.ts tests/*.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",

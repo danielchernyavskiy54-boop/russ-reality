@@ -1,6 +1,8 @@
+import { useInventory } from './Inventory'
 import { campaignLabel } from './entry'
-import { useState } from 'react'
-import { useLocation, useSearchParams, Link } from 'react-router-dom'
+import { officeRequest } from './officeApi'
+import { useState, useEffect } from 'react'
+import { useNavigate, useLocation, useSearchParams, Link } from 'react-router-dom'
 import { Phone, Mail, CheckCircle2 } from 'lucide-react'
 import { homes } from './data'
 import { articles } from './editorial'
@@ -23,9 +25,35 @@ export function Contact() {
   const [id, setId] = useState(params.get('home') || '')
   const [review, setReview] = useState<Record<string, string> | null>(null)
   const [done, finish] = useState(false)
+  const navigate = useNavigate()
+  const [staff, setStaff] = useState(false),
+    [pending, setPending] = useState(false),
+    [issue, error] = useState('')
+  useEffect(() => {
+    if (!review) return
+    officeRequest<{ signedIn: boolean }>('session')
+      .then((s) => setStaff(s.signedIn))
+      .catch(() => setStaff(false))
+  }, [review])
+  async function practice() {
+    setPending(true)
+    try {
+      const origin = campaignLabel().split(' / ')[0]?.toLowerCase()
+      await officeRequest('sample', {
+        topic,
+        home: home?.id ?? null,
+        source: origin === 'google' ? 'Google' : origin === 'facebook' ? 'Facebook' : 'Preview',
+      })
+      navigate('/admin', { replace: true })
+    } catch {
+      error('Could not add a practice record. Check your office session.')
+      setPending(false)
+    }
+  }
   const article = articles.find((a) => a.id === params.get('article'))
   const context: Record<string, string> =
     location.state?.summary || (article ? { Article: article.title } : {})
+  const { homes } = useInventory()
   const home = homes.find((h) => h.id === id),
     showing = topic === 'Showing'
   const today = new Date()
@@ -68,7 +96,7 @@ export function Contact() {
           <>
             <div className="eyebrow">Demo only</div>
             <h2>{review ? 'Review your request' : 'Request a consultation'}</h2>
-            <p className="muted">Use sample details. Nothing will be sent.</p>
+            <p className="muted">Use sample details. Your contact information stays on this page.</p>
             <form
               hidden={!!review}
               autoComplete="off"
@@ -176,8 +204,20 @@ export function Contact() {
             {review && (
               <>
                 <Summary values={review} />
+                {staff && (
+                  <div>
+                    <p className="muted">
+                      Office practice saves only the topic, sample property and source category. Contact
+                      details and answers stay here.
+                    </p>
+                    <button type="button" disabled={pending} className="btn ink" onClick={practice}>
+                      Add sample to inbox
+                    </button>
+                    {issue && <p role="alert">{issue}</p>}
+                  </div>
+                )}
                 <div className="actions">
-                  <button className="btn outline" onClick={() => setReview(null)}>
+                  <button className="btn outline" disabled={pending} onClick={() => setReview(null)}>
                     Edit
                   </button>
                   <button

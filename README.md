@@ -1,12 +1,12 @@
-# Russ Realty Group
+# Russ at The Agency Real Estate
 
 [Open the public preview](https://russ.chillyx.com/)
 
-An interactive Southwest Missouri real estate website built with React, TypeScript and Vite. Each route has pre-rendered HTML, a canonical URL, social preview metadata and structured data. The sitemap omits individual sample listings, sold examples, credits and saved homes. Search filters live in the URL. Only saved home IDs use local storage. The consultation flow runs in memory, with no submission endpoint. Phone and email links launch the visitor’s apps.
+An interactive Southwest Missouri real estate website built with React, TypeScript and Vite. Public routes have pre-rendered HTML, a canonical URL, social preview metadata and structured data. The sitemap omits individual sample listings, sold examples, credits and saved homes. Search filters live in the URL. Only saved home IDs use local storage. The consultation flow runs in memory, with no submission endpoint. Phone and email links launch the visitor’s apps.
 
 ## Run locally
 
-Use Node 24 and pnpm 11. The data updater and preview deployment also need Python 3.9+ with time zone data.
+Use Node 24.12+ and pnpm 11. The data updater and preview deployment also need Python 3.9+ with time zone data.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -24,6 +24,16 @@ The current host runs a dedicated, loopback-only Caddy service behind a Cloudfla
 
 For a fresh deployment, configure a static server with the release directory as its working directory, create an isolated tunnel for the preview hostname, set its host header to match, and route it to the loopback address in the Caddyfile. Verify the home page, a detail URL, a direct article link and the robots header over HTTPS. The preview uses user services that start at sign-in.
 
+## Private demo office
+
+The [office](https://russ.chillyx.com/admin) has its own API. Vite by itself only serves the static preview. On the configured host run `bash deploy/office.sh` with `RUSS_ROOT` set before running `bash deploy/configure.sh`. Repeat the office step after changes to the service or sample catalog. The installer uses the absolute path of the current Node runtime. Check that path after runtime upgrades. The office runs as its own user service, restricted to Unix sockets. The production preview origin for authenticated writes is fixed to the ChillyX preview in the office entry point.
+
+The server creates two random access codes in separate owner-only files under `$RUSS_ROOT/private`, outside the release. Danny and Russ both manage samples. Only Danny records launch reviews. To rotate a code, move only that user's access file to protected storage and restart `russ-realty-office.service` to create its replacement. A service restart invalidates all sessions. Keep codes out of URLs, version control, screenshots and logs. Session cookies expire after one hour. Access files are for a limited preview. Require individual production identities, MFA, recovery and revocation procedures before enabling customer data.
+
+Practice notes and review history persist in `private/office.sqlite`. Use SQLite's online backup mechanism for a consistent backup, and restore only with the office stopped. Review activity is for convenience and is capped at 200 events. No MLS or customer data belongs in this database. An authenticated user can save only a sample topic, sample home and source category from a request. The public form has no customer submission endpoint.
+
+The browser applies demo pricing, visibility and featured order after loading the public sample catalog. If the office is offline, the original static examples remain available. Hiding an example is a display preference. Its original details are still in the static build. Never place licensed data, credentials or customer information in that build.
+
 ## Local housing data
 
 Run `python3 scripts/refresh.py src/market.json` before a new build to update the dated fallback. The [funding page](https://russ.chillyx.com/funding) and [market page](https://russ.chillyx.com/insights) check the site's own `/market.json` for newer data. Visitors contact no third-party data services to load it. Sources and check dates are included in the snapshot.
@@ -36,4 +46,4 @@ The homes, locations on the diagram, prices and portfolio are illustrative. The 
 
 The mortgage calculator uses fixed-rate amortization. Interest totals assume all scheduled payments. The comparison holds taxes and home insurance flat and uses illustrative mortgage insurance. An actual loan estimate should come from a lender. Educational articles and programs have linked sources.
 
-Future production work includes verified listings, secure administration, consent-based lead delivery and appointment scheduling. See [buyer paths and launch checks](ROADMAP.md).
+See the [MLS application and release checklist](MLS-READINESS.md) and [buyer paths](ROADMAP.md). Live listings, production authentication, consent-based lead delivery and appointment scheduling remain separate work.

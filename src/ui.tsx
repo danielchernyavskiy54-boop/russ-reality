@@ -1,7 +1,9 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Heart, Menu, X, Phone, BedDouble, Bath, Maximize, Check, MapPin } from 'lucide-react'
-import { homes, type Home, photo, number, money } from './data'
+import { useInventory } from './Inventory'
+import { ListingSource } from './ListingSource'
+import { type Home, photo, number, money } from './data'
 
 export const savedContext = createContext<{ ids: string[]; toggle: (id: string) => void }>({
   ids: [],
@@ -9,7 +11,7 @@ export const savedContext = createContext<{ ids: string[]; toggle: (id: string) 
 })
 export function Brand() {
   return (
-    <Link className="brand" aria-label="Russ Realty Group home" to="/">
+    <Link className="brand" aria-label="Russ at The Agency Real Estate, home" to="/">
       <svg viewBox="0 0 108 88" aria-hidden="true">
         <defs>
           <linearGradient id="gold" x1="0" y1="1" x2="1" y2="0">
@@ -26,7 +28,7 @@ export function Brand() {
         />
       </svg>
       <span>
-        Russ Realty<small>Group</small>
+        <small>Russ</small>The Agency Real Estate
       </span>
     </Link>
   )
@@ -121,7 +123,7 @@ export function Footer() {
             <Link to="/saved">Saved homes</Link>
           </nav>
           <div className="stack">
-            <b>Russ Realty Group</b>
+            <b>Russ</b>
             <a href="tel:+14175015311">417-501-5311</a>
             <a href="mailto:russ@yourpropertyagency.com">russ@yourpropertyagency.com</a>
             <a href="https://yourpropertyagency.com">The Agency Real Estate</a>
@@ -130,7 +132,11 @@ export function Footer() {
         </div>
         <div className="legal">
           <span>Website preview · Homes and images are illustrative. Forms only simulate requests.</span>
-          <Link to="/credits">Image credits</Link>
+          <nav aria-label="Website information">
+            <Link to="/privacy">Privacy</Link>
+            <Link to="/terms">Terms &amp; copyright</Link>
+            <Link to="/credits">Image credits</Link>
+          </nav>
         </div>
       </div>
     </footer>
@@ -170,10 +176,12 @@ export function Stats({ h }: { h: Home }) {
     </div>
   )
 }
-export function Cards({ items = homes.slice(0, 3) }: { items?: Home[] }) {
+export function Cards({ items }: { items?: Home[] }) {
+  const { featured } = useInventory()
+  const rows = items ?? featured
   return (
     <div className="cards">
-      {items.map((h) => (
+      {rows.map((h) => (
         <article className="property" key={h.id}>
           <Link to={'/homes/' + h.id}>
             <div className="pic">
@@ -195,6 +203,7 @@ export function Cards({ items = homes.slice(0, 3) }: { items?: Home[] }) {
               {h.name} · {h.city}, MO {h.zip}
             </div>
             <Stats h={h} />
+            <ListingSource home={h} compact />
           </Link>
           <Save h={h} />
         </article>

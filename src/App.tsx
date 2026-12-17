@@ -1,5 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, lazy, Suspense } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
+import { Privacy, Terms } from './Notices'
+import { InventoryProvider } from './Inventory'
 import { metadata } from './seo'
 import { Funding } from './Resources'
 import { Header, Footer, savedContext } from './ui'
@@ -10,6 +12,7 @@ import { Plan } from './Plan'
 import { Contact } from './Contact'
 import { Finance } from './Finance'
 import { About, Sell, Sold, Article, Insights, Credits } from './Pages'
+const Office = lazy(() => import('./Office'))
 const pages: Record<string, React.ReactNode> = {
   '/': <HomePage />,
   '/buy': <Browse />,
@@ -24,6 +27,8 @@ const pages: Record<string, React.ReactNode> = {
   '/contact': <Contact />,
   '/plan': <Plan />,
   '/valuation': <Plan selling />,
+  '/privacy': <Privacy />,
+  '/terms': <Terms />,
   '/credits': <Credits />,
   '/homes/:id': <Detail />,
   '/insights/:id': <Article />,
@@ -64,21 +69,35 @@ export function App() {
     if (loc.hash) document.getElementById(loc.hash.slice(1))?.scrollIntoView()
     else window.scrollTo({ top: 0, behavior: 'instant' })
   }, [path, loc.hash])
+  if (path === '/admin')
+    return (
+      <Suspense
+        fallback={
+          <main className="wrap page" role="status">
+            Opening the office…
+          </main>
+        }
+      >
+        <Office />
+      </Suspense>
+    )
   return (
-    <savedContext.Provider value={{ ids, toggle }}>
-      <a className="skip" href="#main">
-        Skip to content
-      </a>
-      <Header />
-      <main id="main" key={path + (path === '/contact' ? loc.key : '')}>
-        <Routes>
-          {Object.entries(pages).map(([to, el]) => (
-            <Route path={to} key={to} element={el} />
-          ))}
-          <Route path="*" element={<Missing />} />
-        </Routes>
-      </main>
-      <Footer />
-    </savedContext.Provider>
+    <InventoryProvider>
+      <savedContext.Provider value={{ ids, toggle }}>
+        <a className="skip" href="#main">
+          Skip to content
+        </a>
+        <Header />
+        <main id="main" key={path + (path === '/contact' ? loc.key : '')}>
+          <Routes>
+            {Object.entries(pages).map(([to, el]) => (
+              <Route path={to} key={to} element={el} />
+            ))}
+            <Route path="*" element={<Missing />} />
+          </Routes>
+        </main>
+        <Footer />
+      </savedContext.Provider>
+    </InventoryProvider>
   )
 }

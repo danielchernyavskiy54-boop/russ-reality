@@ -30,7 +30,7 @@ for (const path of paths) {
       url,
       image,
       type: article ? 'article' : 'website',
-      site_name: 'Russ Realty Group',
+      site_name: 'Russ at The Agency Real Estate',
     }).map(([k, v]) => '<meta property="og:' + k + '" content="' + escape(v) + '"/>'),
     '<meta name="twitter:card" content="summary_large_image"/>',
     '<script type="application/ld+json" id="page-data">' +
@@ -39,12 +39,17 @@ for (const path of paths) {
   ].join('\n')
   const html = template
     .replace('</head>', () => head + '</head>')
-    .replace('<div id="root"></div>', () => '<div id="root">' + render(path) + '</div>')
+    .replace(
+      '<div id="root"></div>',
+      () => '<div id="root">' + (path === '/admin' ? '' : render(path)) + '</div>',
+    )
   await mkdir('dist' + path, { recursive: true })
   await writeFile('dist' + path + '/index.html', html)
 }
 const eligible = paths.filter(
-  (path) => !path.startsWith('/homes/') && !['/credits', '/saved', '/sold'].includes(path),
+  (path) =>
+    !path.startsWith('/homes/') &&
+    !['/credits', '/saved', '/sold', '/admin', '/privacy', '/terms'].includes(path),
 )
 await writeFile(
   'dist/sitemap.xml',

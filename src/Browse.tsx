@@ -1,3 +1,4 @@
+import { useInventory } from './Inventory'
 import { useState, useContext, useEffect, useRef } from 'react'
 import { Link, useSearchParams, useParams } from 'react-router-dom'
 import {
@@ -14,8 +15,19 @@ import {
   Minus,
   MapPin,
 } from 'lucide-react'
-import { homes, photo, money, number, matches, types, flags, ranges, type Home } from './data'
+import {
+  homes as sampleOrder,
+  photo,
+  money,
+  number,
+  matches,
+  types,
+  flags,
+  ranges,
+  type Home,
+} from './data'
 import { Cards, Intro, Modal, Save, Stats, savedContext } from './ui'
+import { ListingSource } from './ListingSource'
 import { LocationList } from './Home'
 import { Calculator } from './Finance'
 
@@ -118,7 +130,8 @@ function DemoMap({ items }: { items: Home[] }) {
 const sorters: Record<string, (a: Home, b: Home) => number> = {
   Featured: () => 0,
   Newest: (a, b) =>
-    Number(b.flags.includes(2)) - Number(a.flags.includes(2)) || homes.indexOf(b) - homes.indexOf(a),
+    Number(b.flags.includes(2)) - Number(a.flags.includes(2)) ||
+    sampleOrder.findIndex((h) => h.id === b.id) - sampleOrder.findIndex((h) => h.id === a.id),
   'Lowest price': (a, b) => a.price - b.price,
   'Highest price': (a, b) => b.price - a.price,
   Largest: (a, b) => b.area - a.area,
@@ -144,6 +157,7 @@ export function Browse({ saved = false, invest = false }: { saved?: boolean; inv
     if (['min', 'max'].includes(k)) next.delete('range')
     setQ(next, { replace: true })
   }
+  const { homes } = useInventory()
   const results = homes
     .filter((h) => (!saved || ids.includes(h.id)) && (!invest || h.flags.includes(1)) && matches(h, q))
     .sort(Object.hasOwn(sorters, sort) ? sorters[sort] : sorters.Featured)
@@ -368,6 +382,7 @@ function Gallery({ home }: { home: Home }) {
 }
 export function Detail() {
   const { id } = useParams()
+  const { homes } = useInventory()
   const h = homes.find((v) => v.id === id)
   const [copy, setCopy] = useState('Share')
   if (!h) return <Missing />
@@ -408,6 +423,7 @@ export function Detail() {
           </p>
           <Stats h={h} />
           <p>{h.copy}</p>
+          <ListingSource home={h} />
           <details>
             <summary>
               All property details <ChevronDown size={18} />
@@ -447,9 +463,12 @@ export function Detail() {
           <a className="lineLink" href="#payment">
             Estimate my payment
           </a>
+          <div className="officeContact">
+            The Agency Real Estate · <a href="tel:+14175072877">417-507-2877</a>
+          </div>
         </aside>
       </div>
-      <Calculator home={h} />
+      <Calculator key={h.price} home={h} />
       <Link className="lineLink" to="/funding">
         Need help with the down payment?
       </Link>

@@ -111,7 +111,7 @@ export function About() {
           <Intro tag="The Agency Real Estate" title="Meet Russ" />
           <p>
             Before real estate, Russ worked in automotive sales at Select Motor Company. Today, he brings
-            that sales background to Russ Realty Group in Southwest Missouri.
+            that sales background to his work with The Agency Real Estate in Southwest Missouri.
           </p>
           <p>Have a home in mind? Send Russ the address and the first thing you want to know about it.</p>
           <div className="actions">

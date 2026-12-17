@@ -13,14 +13,23 @@ http://127.0.0.1:18791, http://russ.chillyx.com:18791 {
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "no-referrer"
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
-		Cache-Control "no-cache"
 		-Server
 	}
-	@unsupported not method GET HEAD
-	respond @unsupported "Method not allowed" 405
-	@page file {path}/index.html
-	rewrite @page {path}/index.html
-	file_server {
-		disable_canonical_uris
+	handle /api/* {
+		header Cache-Control "private, no-store"
+		request_body {
+			max_size 8KB
+		}
+		reverse_proxy unix/./office.sock
+	}
+	handle {
+		header Cache-Control "no-cache"
+		@unsupported not method GET HEAD
+		respond @unsupported "Method not allowed" 405
+		@page file {path}/index.html
+		rewrite @page {path}/index.html
+		file_server {
+			disable_canonical_uris
+		}
 	}
 }

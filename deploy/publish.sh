@@ -9,6 +9,9 @@ test -s dist/financing/index.html
 test -s dist/funding/index.html
 test -s dist/insights/index.html
 test -s dist/market.json
+test -s dist/admin/index.html
+test -s dist/privacy/index.html
+test -s dist/terms/index.html
 test -z "$(find dist -type l -print -quit)"
 umask 077
 mkdir -p "$RUSS_ROOT/releases"

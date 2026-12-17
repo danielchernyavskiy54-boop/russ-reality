@@ -1,7 +1,8 @@
+import { useInventory } from './Inventory'
 import { useState } from 'react'
 import { Link, useSearchParams, useLocation } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
-import { homes, money, type Home } from './data'
+import { money, type Home } from './data'
 import { estimate, defaults, type Loan } from './math'
 import { programs } from './editorial'
 import { Intro } from './ui'
@@ -262,6 +263,7 @@ export function Programs() {
 }
 export function Finance() {
   const [q] = useSearchParams()
+  const { homes } = useInventory()
   const h = homes.find((v) => v.id === q.get('home'))
   return (
     <div className="wrap page financePage">
@@ -271,6 +273,7 @@ export function Finance() {
         </Link>
       </Intro>
       <Calculator
+        key={(h?.price ?? '') + '-' + (q.get('down') ?? '')}
         home={h}
         pct={[3, 5, 10, 15, 20].includes(Number(q.get('down'))) ? Number(q.get('down')) : 10}
       />

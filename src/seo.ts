@@ -4,7 +4,7 @@ import { articles } from './editorial.ts'
 const sections: Record<string, [string, string, string?]> = {
   '/': [
     'Southwest Missouri Real Estate',
-    'Search sample homes in Springfield, Nixa, Ozark and nearby communities. Compare monthly costs and plan your next step with Russ Realty Group.',
+    'Search sample homes in Springfield, Nixa, Ozark and nearby communities. Compare monthly costs and plan your next step with Russ at The Agency Real Estate.',
   ],
   '/buy': [
     'Homes for Sale in Southwest Missouri',
@@ -23,7 +23,7 @@ const sections: Record<string, [string, string, string?]> = {
   ],
   '/sold': [
     'Sold Homes Portfolio Preview',
-    'See how Russ Realty Group could present a sold home. All properties in the preview are illustrative.',
+    'See how Russ at The Agency Real Estate could present a sold home. All properties in the preview are illustrative.',
     'interior.jpg',
   ],
   '/financing': [
@@ -38,7 +38,7 @@ const sections: Record<string, [string, string, string?]> = {
   ],
   '/about': [
     'Meet Russ in Southwest Missouri',
-    'Learn about Russ Realty Group, its affiliation with The Agency Real Estate and how to reach Russ.',
+    'Meet Russ at The Agency Real Estate and find his contact information in Southwest Missouri.',
   ],
   '/insights': [
     'Springfield, MO Housing Market and Home Prices',
@@ -46,7 +46,7 @@ const sections: Record<string, [string, string, string?]> = {
     'home-3.jpg',
   ],
   '/contact': [
-    'Contact Russ Realty Group',
+    'Contact Russ at The Agency Real Estate',
     'Call Russ at 417-501-5311 for questions about buying, selling or investing in Southwest Missouri.',
   ],
   '/plan': [
@@ -60,6 +60,9 @@ const sections: Record<string, [string, string, string?]> = {
     'kitchen.jpg',
   ],
   '/saved': ['Saved Homes', 'Revisit your favorite example homes on this device.'],
+  '/privacy': ['Privacy', 'How this preview handles saved homes, calculators and sample requests.'],
+  '/terms': ['Terms and copyright', 'Preview terms, property information and copyright concerns.'],
+  '/admin': ['Office sign-in', 'Private preview workspace for Russ and the site administrator.'],
   '/credits': ['Image Credits', 'Sources for the illustrative home photography used in this preview.'],
 }
 export const paths = [
@@ -80,9 +83,9 @@ export function metadata(path: string) {
         ]
       : article
         ? [article.title, article.excerpt, undefined]
-        : ['Page unavailable', 'Russ Realty Group', undefined])
+        : ['Page unavailable', 'Russ at The Agency Real Estate', undefined])
   const url = base + path
   const image = base + (home ? photo(home) : article?.image || '/assets/' + (img || 'ozarks.webp'))
-  const title = name + ' | Russ Realty Group'
+  const title = name + ' | Russ at The Agency Real Estate'
   return { name, url, title, description, image, article: !!article }
 }

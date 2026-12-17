@@ -6,3 +6,7 @@ dist/
 .deployment/
 test-results/
 __pycache__/
+private/
+*.sqlite*
+*.sock
+*-access.txt

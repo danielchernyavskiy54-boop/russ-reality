@@ -298,20 +298,20 @@ header.over {
   border-left: 1px solid #dabc7f99;
   padding: 3px 0 2px 15px;
   font:
-    normal 1.28rem/1.1 Georgia,
+    500 1.16rem/1.15 Georgia,
     serif;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
+  white-space: nowrap;
 }
 .brand small {
   display: flex;
   align-items: center;
   font:
-    normal 0.76rem Georgia,
-    serif;
-  letter-spacing: 0.42em;
+    600 0.76rem/1 'DM Sans Variable',
+    sans-serif;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
   color: var(--gold);
-  margin-top: 5px;
+  margin-bottom: 5px;
   gap: 10px;
 }
 .brand small:before,
@@ -1292,7 +1292,6 @@ progress::-webkit-progress-value {
   }
   .brand > span {
     font-size: 1rem;
-    letter-spacing: 0.12em;
     padding-left: 10px;
   }
   .brand small {
@@ -1470,7 +1469,7 @@ progress::-webkit-progress-value {
 }
 @media (max-width: 380px) {
   .brand > span {
-    font-size: 0.86rem;
+    font-size: clamp(0.76rem, 3.83vw, 0.91rem);
   }
   .brand svg {
     width: 36px;
@@ -2016,4 +2015,49 @@ progress::-webkit-progress-value {
   .browse .filters .btn[aria-expanded='true'] svg {
     display: none;
   }
+}
+
+.legal,
+.legal nav {
+  flex-wrap: wrap;
+}
+.legal nav {
+  display: flex;
+  gap: 10px 20px;
+}
+.officeContact {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+  font-size: 0.93rem;
+}
+.officeContact a {
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.notice {
+  max-width: 740px;
+}
+.notice h2 {
+  font-size: clamp(1.8rem, 4vw, 2.45rem);
+  margin-top: 2rem;
+}
+.notice a,
+.attribution a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.attribution {
+  margin: 1.25rem 0;
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.property .attribution {
+  margin: 0.7rem 0 0;
+  font-size: 1rem;
+}
+.attribution img {
+  display: inline-block;
+  vertical-align: middle;
 }

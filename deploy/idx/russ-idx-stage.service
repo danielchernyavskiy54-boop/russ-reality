@@ -1,0 +1,12 @@
+[Unit]
+Description=Licensed SOMO staging import only
+ConditionPathExists=%h/.config/russ-idx-stage/approved.env
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.local/share/russ-idx-stage
+EnvironmentFile=%h/.config/russ-idx-stage/approved.env
+ExecStart=/usr/bin/env node server/idx.mjs
+NoNewPrivileges=yes
+UMask=0077
+TimeoutStartSec=45min

@@ -1,7 +1,8 @@
+import { useInventory } from './Inventory'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckLabel, Cards } from './ui'
-import { cities, homes, priceBand, ranges, types, money, type Home } from './data'
+import { cities, priceBand, ranges, types, money, type Home } from './data'
 import { defaults, estimate } from './math'
 import { programs } from './editorial'
 type Question = { label: string; title: string; options: string[]; many?: boolean }
@@ -289,6 +290,7 @@ function BuyerNext({ answers: a }: { answers: Answers }) {
     Number(prefs.includes('Modern design') && h.year >= 2018) +
     Number(prefs.includes('Investment potential') && h.flags.includes(1)) -
     (Number(prefs.includes('Monthly cost')) * h.price) / 300000
+  const { homes } = useInventory()
   const ordered = homes.slice().sort((x, y) => score(y) - score(x)),
     exact = ordered.filter(match)
   const items = (exact.length ? exact : ordered).slice(0, 3),

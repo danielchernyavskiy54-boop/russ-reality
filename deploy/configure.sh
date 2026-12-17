@@ -8,6 +8,7 @@ cd "$(dirname "$0")/.."
 [[ $RUSS_ROOT =~ ^/[a-zA-Z0-9_./-]+$ ]]
 test -s "$RUSS_ROOT/current/market.json"
 test -f "$RUSS_ROOT/Caddyfile"
+test -S "$RUSS_ROOT/office.sock"
 test "$(systemctl --user show -p WorkingDirectory --value russ-realty-preview.service)" = "$RUSS_ROOT"
 "$CADDY_BIN" validate --config "$PWD/deploy/Caddyfile" --adapter caddyfile
 install -m 600 scripts/refresh.py "$RUSS_ROOT/refresh.py"
