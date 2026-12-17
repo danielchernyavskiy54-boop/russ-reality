@@ -415,7 +415,7 @@ footer a:hover {
   display: flex;
   align-items: center;
   position: relative;
-  padding-block: calc(var(--bar) + 66px) 92px;
+  padding-block: calc(var(--bar) + 54px) 80px;
 }
 .heroCopy {
   position: relative;
@@ -1508,17 +1508,20 @@ progress::-webkit-progress-value {
 .heroCopy {
   max-width: 100%;
 }
+.homeSearch,
+.buyerTools {
+  width: min(100%, 550px);
+}
 .homeSearch {
   display: flex;
   align-items: center;
   gap: 11px;
-  width: min(100%, 550px);
   background: white;
   box-shadow: 0 6px 24px #0002;
   color: #333b35;
   border-radius: 9px;
   padding: 7px 7px 7px 20px;
-  margin: 35px 0 16px;
+  margin: 35px 0 14px;
 }
 .homeSearch input {
   padding: 0;
@@ -1536,15 +1539,35 @@ progress::-webkit-progress-value {
 .homeSearch .btn {
   padding-inline: 20px;
 }
-.budgetLink {
-  display: inline-block;
-  font-size: 0.95rem;
-  margin: 0 0 0 1px;
-  padding-block: 3px;
-  border-bottom: 1px solid #ecce9a9c;
+.buyerTools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
-.budgetLink:hover {
-  color: #f4d8a5;
+.buyerTools a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 10px;
+  border: 1px solid #eac98da6;
+  border-radius: 9px;
+  background: #101510b8;
+  backdrop-filter: blur(8px);
+  text-align: center;
+  font-size: 0.94rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.buyerTools svg {
+  color: #f1ce91;
+}
+.buyerTools a:hover,
+.buyerTools a:focus-visible {
+  border-color: #f1ce91;
+  background: #27261df2;
+  outline-color: #f4d8a5;
 }
 .demoLabel {
   position: absolute;
@@ -1576,7 +1599,8 @@ progress::-webkit-progress-value {
   .hero h1 {
     font-size: 8.2vw;
   }
-  .homeSearch {
+  .homeSearch,
+  .buyerTools {
     max-width: 480px;
   }
   .featured .cards {
@@ -1593,7 +1617,7 @@ progress::-webkit-progress-value {
 @media (max-width: 740px) {
   .heroInner {
     min-height: clamp(505px, 69svh, 665px);
-    padding-block: calc(var(--bar) + 48px) 104px;
+    padding-block: calc(var(--bar) + 28px) 82px;
     align-items: center;
   }
   .heroCopy {
@@ -1621,8 +1645,15 @@ progress::-webkit-progress-value {
     padding: 10px 14px;
     font-size: 0.92rem;
   }
-  .budgetLink {
-    font-size: 0.91rem;
+  .buyerTools {
+    gap: 10px;
+  }
+  .buyerTools a {
+    flex-direction: column;
+    gap: 6px;
+    min-height: 72px;
+    padding: 9px 6px;
+    font-size: 0.875rem;
   }
   .wrap.featured .row {
     flex-direction: row;

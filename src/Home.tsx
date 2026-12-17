@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { MapPin, Search } from 'lucide-react'
+import { Calculator, HandCoins, MapPin, Search } from 'lucide-react'
 import { Cards, Split } from './ui'
 import { cities } from './data'
 import { articles } from './editorial'
@@ -56,9 +56,16 @@ function Hero() {
               <span>Search homes</span>
             </button>
           </form>
-          <Link className="budgetLink" to="/funding?goal=down-payment">
-            Need help with a down payment?
-          </Link>
+          <nav className="buyerTools" aria-label="Home buying tools">
+            <Link to="/funding?goal=down-payment">
+              <HandCoins size={23} aria-hidden="true" />
+              Down Payment Help
+            </Link>
+            <Link to="/financing">
+              <Calculator size={23} aria-hidden="true" />
+              Mortgage Calculator
+            </Link>
+          </nav>
         </div>
         <small className="demoLabel">Website preview · Illustrative homes</small>
       </div>
