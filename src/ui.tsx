@@ -1,0 +1,294 @@
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Heart, Menu, X, Phone, ChevronDown, BedDouble, Bath, Maximize, Check, MapPin } from 'lucide-react'
+import { homes, type Home, photo, number, money } from './data'
+
+export const savedContext = createContext<{ ids: string[]; toggle: (id: string) => void }>({
+  ids: [],
+  toggle: () => {},
+})
+export function Brand() {
+  return (
+    <Link className="brand" aria-label="Russ Realty Group home" to="/">
+      <svg viewBox="0 0 108 88" aria-hidden="true">
+        <defs>
+          <linearGradient id="gold" x1="0" y1="1" x2="1" y2="0">
+            <stop stopColor="#b77e27" />
+            <stop offset=".3" stopColor="#d9a84d" />
+            <stop offset=".52" stopColor="#ffdf95" />
+            <stop offset=".75" stopColor="#c4994c" />
+            <stop offset="1" stopColor="#fbe2a5" />
+          </linearGradient>
+        </defs>
+        <path
+          fill="url(#gold)"
+          d="M1 1H32C62 1 73 37 40 53L71 87H1ZM47 1H70C99 1 111 36 77 52L107 87H79L49 54C71 41 73 13 47 1Z"
+        />
+      </svg>
+      <span>
+        Russ Realty<small>Group</small>
+      </span>
+    </Link>
+  )
+}
+const mainLinks = [
+  ['Buy', '/buy'],
+  ['Sell', '/sell'],
+  ['Sold', '/sold'],
+  ['Financing', '/financing'],
+  ['Invest', '/invest'],
+]
+const moreLinks = [
+  ['Market Insights', '/insights'],
+  ['About Russ', '/about'],
+  ['Contact', '/contact'],
+]
+function links(items: string[][]) {
+  return items.map(([label, to]) => (
+    <NavLink key={to} to={to}>
+      {label}
+    </NavLink>
+  ))
+}
+export function Header() {
+  const { ids } = useContext(savedContext)
+  const [panel, set] = useState(''),
+    ref = useRef<HTMLElement>(null),
+    loc = useLocation()
+  useEffect(() => {
+    set('')
+  }, [loc])
+  useEffect(() => {
+    const close = (e: Event) => {
+      if (!ref.current?.contains(e.target as Node)) set('')
+    }
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') set('')
+    }
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('keydown', key)
+    return () => {
+      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('keydown', key)
+    }
+  }, [])
+  return (
+    <header ref={ref} className={loc.pathname === '/' ? 'over' : ''}>
+      <div className="bar wrap">
+        <Brand />
+        <nav className="desk">
+          {links(mainLinks)}
+          <div className="drop">
+            <button aria-expanded={panel === 'more'} onClick={() => set(panel ? '' : 'more')}>
+              More <ChevronDown size={15} />
+            </button>
+            {panel === 'more' && <div className="mini">{links(moreLinks)}</div>}
+          </div>
+        </nav>
+        <div className="barActions">
+          <NavLink to="/saved" className="icon saves" aria-label={'Saved properties, ' + ids.length}>
+            <Heart size={22} fill={ids.length ? 'currentColor' : 'none'} />
+            {!!ids.length && <b>{ids.length}</b>}
+          </NavLink>
+          <Link className="btn gold talk" aria-label="Talk to Russ" to="/contact">
+            <Phone size={16} />
+            Talk to Russ
+          </Link>
+          <button
+            className="burger icon"
+            aria-expanded={panel === 'nav'}
+            aria-label="Menu"
+            onClick={() => set(panel ? '' : 'nav')}
+          >
+            {panel === 'nav' ? <X /> : <Menu />}
+          </button>
+        </div>
+        {panel === 'nav' && (
+          <nav className="mobileNav">
+            {links([['Home', '/'], ...mainLinks, ...moreLinks])}
+            <Link to="/plan">Find my buying options</Link>
+          </nav>
+        )}
+      </div>
+    </header>
+  )
+}
+export function Footer() {
+  return (
+    <footer>
+      <div className="wrap">
+        <div className="footrow">
+          <div>
+            <Brand />
+            <p>Real Estate. Real Results.</p>
+          </div>
+          <nav>{links(mainLinks)}</nav>
+          <nav>
+            {links(moreLinks)}
+            <Link to="/saved">Saved homes</Link>
+            <Link to="/plan">Buying plan</Link>
+          </nav>
+          <div className="stack">
+            <b>Russ Realty Group</b>
+            <a href="tel:+14175015311">417-501-5311</a>
+            <a href="mailto:russ@yourpropertyagency.com">russ@yourpropertyagency.com</a>
+            <a href="https://yourpropertyagency.com">The Agency Real Estate</a>
+            <a href="tel:+14175072877">417-507-2877</a>
+          </div>
+        </div>
+        <div className="legal">
+          <span>Website preview · Homes and images are illustrative. Forms only simulate requests.</span>
+          <Link to="/credits">Image credits</Link>
+        </div>
+      </div>
+    </footer>
+  )
+}
+export function Save({ h, full = false }: { h: Home; full?: boolean }) {
+  const { ids, toggle } = useContext(savedContext),
+    on = ids.includes(h.id)
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      className={full ? 'btn outline' : 'fav icon'}
+      aria-label={(on ? 'Unsave ' : 'Save ') + h.name}
+      onClick={() => toggle(h.id)}
+    >
+      <Heart size={19} fill={on ? 'currentColor' : 'none'} />
+      {full && (on ? 'Saved' : 'Save home')}
+    </button>
+  )
+}
+export function Stats({ h }: { h: Home }) {
+  return (
+    <div className="stats">
+      <span>
+        <BedDouble />
+        {h.beds} beds
+      </span>
+      <span>
+        <Bath />
+        {h.baths} baths
+      </span>
+      <span>
+        <Maximize />
+        {number(h.area)} sq ft
+      </span>
+    </div>
+  )
+}
+export function Cards({ items = homes.slice(0, 3) }: { items?: Home[] }) {
+  return (
+    <div className="cards">
+      {items.map((h) => (
+        <article className="property" key={h.id}>
+          <Link to={'/homes/' + h.id}>
+            <div className="pic">
+              <img loading="lazy" src={photo(h)} alt={h.name + ' illustrative exterior'} />
+              <span className="status">
+                {h.flags.includes(4)
+                  ? 'Open house'
+                  : h.flags.includes(3)
+                    ? 'Price reduced'
+                    : h.flags.includes(0)
+                      ? 'New build'
+                      : 'For sale'}{' '}
+                · Demo
+              </span>
+            </div>
+            <div className="price">{money(h.price)}</div>
+            <div className="local">
+              <MapPin size={16} />
+              {h.name} · {h.city}, MO {h.zip}
+            </div>
+            <Stats h={h} />
+          </Link>
+          <Save h={h} />
+        </article>
+      ))}
+    </div>
+  )
+}
+export function Intro({ tag, title, children }: { tag: string; title: string; children?: ReactNode }) {
+  return (
+    <div className="intro">
+      <div className="eyebrow">{tag}</div>
+      <h1>{title}</h1>
+      {children}
+    </div>
+  )
+}
+export function Split({
+  img,
+  tag,
+  title,
+  children,
+  reverse = false,
+  dark = false,
+}: {
+  img: string
+  tag: string
+  title: string
+  children: ReactNode
+  reverse?: boolean
+  dark?: boolean
+}) {
+  return (
+    <section className={'split ' + (reverse ? 'reverse ' : '') + (dark ? 'night' : '')}>
+      <img loading="lazy" src={'/assets/' + img} alt="Illustrative residential photography" />
+      <div>
+        <div className="eyebrow">{tag}</div>
+        <h2>{title}</h2>
+        {children}
+      </div>
+    </section>
+  )
+}
+export function Modal({
+  title,
+  children,
+  close,
+  large = false,
+}: {
+  title: string
+  children: ReactNode
+  close: () => void
+  large?: boolean
+}) {
+  const el = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const dialog = el.current!
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+  return (
+    <dialog
+      ref={el}
+      className={large ? 'large' : ''}
+      aria-label={title}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === el.current) close()
+      }}
+    >
+      <div className="modalBody">
+        <div className="row">
+          <h2>{title}</h2>
+          <button aria-label="Close" className="icon" onClick={close}>
+            <X />
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  )
+}
+export function CheckLabel({ value, on, label }: { value: boolean; on: () => void; label: string }) {
+  return (
+    <button type="button" className="choice" aria-pressed={value} onClick={on}>
+      {label}
+      {value && <Check size={18} />}
+    </button>
+  )
+}

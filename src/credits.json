@@ -1,0 +1,94 @@
+{
+  "note": "Stock photos for illustrative preview content. They are not represented as Russ Realty listings or projects.",
+  "retrievedAt": "2026-12-17",
+  "images": [
+    {
+      "file": "hero.jpg",
+      "photographer": "Brian Babb",
+      "sourceUrl": "https://unsplash.com/photos/modern-house-with-garage-at-dusk-XbwHrt87mQ0",
+      "downloadUrl": "https://images.unsplash.com/photo-1494526585095-c41746248156?fm=jpg&fit=max&w=1600&q=82",
+      "license": "Unsplash License",
+      "licenseUrl": "https://unsplash.com/license",
+      "description": "This home is geothermal, super efficient, and modern. It is also available to book on Airbnb in the Salt Lake City area. \u2013 Download this photo by Brian Babb on Unsplash",
+      "purpose": "Illustrative stock photo, not an actual Russ Realty listing",
+      "bytes": 306615
+    },
+    {
+      "file": "home-1.jpg",
+      "photographer": "Tyrone Sanders",
+      "sourceUrl": "https://unsplash.com/photos/a-large-white-house-kEjrQ8h9Bgc",
+      "downloadUrl": "https://images.unsplash.com/photo-1662505899914-1000c566477b?fm=jpg&fit=max&w=1000&q=82",
+      "license": "Unsplash License",
+      "licenseUrl": "https://unsplash.com/license",
+      "description": "Download this free HD photo of grey, exterior, custom home, and united states in Raleigh, United States by Tyrone Sanders (@tyronesand)",
+      "purpose": "Illustrative stock photo, not an actual Russ Realty listing",
+      "bytes": 150378
+    },
+    {
+      "file": "home-2.jpg",
+      "photographer": "vu anh",
+      "sourceUrl": "https://unsplash.com/photos/brown-and-black-house-ExOmPidaHvY",
+      "downloadUrl": "https://images.unsplash.com/photo-1568605115459-4b731184f961?fm=jpg&fit=max&w=1000&q=82",
+      "license": "Unsplash License",
+      "licenseUrl": "https://unsplash.com/license",
+      "description": "Download this free HD photo of brown and house by vu anh (@naomi365photography)",
+      "purpose": "Illustrative stock photo, not an actual Russ Realty listing",
+      "bytes": 149244
+    },
+    {
+      "file": "home-3.jpg",
+      "photographer": "Roger Starnes Sr",
+      "sourceUrl": "https://unsplash.com/photos/a-large-white-farmhouse-with-a-wrap-around-porch-pGH1-iHveX0",
+      "downloadUrl": "https://images.unsplash.com/photo-1761013320045-d29e4f10bcbc?fm=jpg&fit=max&w=1000&q=82",
+      "license": "Unsplash License",
+      "licenseUrl": "https://unsplash.com/license",
+      "description": "Modern Country Home with dormers and front porch \u2013 Download this photo by Roger Starnes Sr on Unsplash",
+      "purpose": "Illustrative stock photo, not an actual Russ Realty listing",
+      "bytes": 113673
+    },
+    {
+      "file": "home-4.jpg",
+      "photographer": "Roger Starnes Sr",
+      "sourceUrl": "https://unsplash.com/photos/brown-and-white-concrete-house-under-white-clouds-during-daytime-DZ0c3nA3gnI",
+      "downloadUrl": "https://images.unsplash.com/photo-1596418139129-0726b7109974?fm=jpg&fit=max&w=1000&q=82",
+      "license": "Unsplash License",
+      "licenseUrl": "https://unsplash.com/license",
+      "description": "Historic brick farmhouse with tower \u2013 Download this photo by Roger Starnes Sr on Unsplash",
+      "purpose": "Illustrative stock photo, not an actual Russ Realty listing",
+      "bytes": 136755
+    },
+    {
+      "file": "home-5.jpg",
+      "photographer": "si nguyen",
+      "sourceUrl": "https://unsplash.com/photos/modern-house-with-outdoor-lights-at-night-7oAneWHzwwE",
+      "downloadUrl": "https://images.unsplash.com/photo-1762180075273-0527bdc7fa85?fm=jpg&fit=max&w=1000&q=82",
+      "license": "Unsplash License",
+      "licenseUrl": "https://unsplash.com/license",
+      "description": "Download this free HD photo of architecture, real estate, trees, and home decor by si nguyen (@si693933)",
+      "purpose": "Illustrative stock photo, not an actual Russ Realty listing",
+      "bytes": 309914
+    },
+    {
+      "file": "interior.jpg",
+      "photographer": "Francesca Tosolini",
+      "sourceUrl": "https://unsplash.com/photos/living-room-interior-6japTIjUQoI",
+      "downloadUrl": "https://images.unsplash.com/photo-1560185127-6ed189bf02f4?fm=jpg&fit=max&w=1200&q=82",
+      "license": "Unsplash License",
+      "licenseUrl": "https://unsplash.com/license",
+      "description": "Download this free HD photo of art, interior design, real estate, and living room by Francesca Tosolini (@fromitaly)",
+      "purpose": "Illustrative stock photo, not an actual Russ Realty listing",
+      "bytes": 158664
+    },
+    {
+      "file": "kitchen.jpg",
+      "photographer": "Aaron Huber",
+      "sourceUrl": "https://unsplash.com/photos/white-kitchen-room-set-G7sE2S4Lab4",
+      "downloadUrl": "https://images.unsplash.com/photo-1507089947368-19c1da9775ae?fm=jpg&fit=max&w=1200&q=82",
+      "license": "Unsplash License",
+      "licenseUrl": "https://unsplash.com/license",
+      "description": "White and Gold \u2013 Download this photo by Aaron Huber on Unsplash",
+      "purpose": "Illustrative stock photo, not an actual Russ Realty listing",
+      "bytes": 117741
+    }
+  ]
+}

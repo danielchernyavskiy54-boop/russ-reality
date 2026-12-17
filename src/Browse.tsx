@@ -1,0 +1,449 @@
+import { useState, useContext, useEffect, useRef } from 'react'
+import { Link, useSearchParams, useParams } from 'react-router-dom'
+import {
+  SlidersHorizontal,
+  Map,
+  List,
+  Search,
+  Share2,
+  Expand,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Minus,
+  MapPin,
+} from 'lucide-react'
+import { homes, photo, money, number, matches, types, flags, ranges, type Home } from './data'
+import { Cards, Intro, Modal, Save, Stats, savedContext } from './ui'
+import { LocationList } from './Home'
+import { Calculator, Programs } from './Finance'
+
+function DemoMap({ items }: { items: Home[] }) {
+  const [zoom, setZoom] = useState(1),
+    [shift, setShift] = useState([0, 0]),
+    [pick, select] = useState('')
+  const start = useRef<number[]>([])
+  const px = (v: number, axis: number) => 50 + (v - 50) * zoom + shift[axis]
+  const shown = items.filter(
+    (h) => px(h.x, 0) > 0 && px(h.x, 0) < 100 && px(h.y, 1) > 0 && px(h.y, 1) < 100,
+  )
+  const selected = shown.find((h) => h.id === pick)
+  return (
+    <>
+      <p className="muted">
+        Illustrative area map · Locations are approximate. Drag or zoom to filter homes in view.
+      </p>
+      <div
+        className="map"
+        onPointerDown={(e) => {
+          if ((e.target as HTMLElement).closest('button,a')) return
+          e.currentTarget.setPointerCapture(e.pointerId)
+          start.current = [e.clientX, e.clientY, ...shift]
+        }}
+        onPointerMove={(e) => {
+          if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
+          const [x, y, left, top] = start.current
+          setShift(
+            [
+              left + (100 * (e.clientX - x)) / e.currentTarget.clientWidth,
+              top + (100 * (e.clientY - y)) / e.currentTarget.clientHeight,
+            ].map((n) => Math.max(-50 * zoom, Math.min(n, 50 * zoom))),
+          )
+        }}
+      >
+        <div
+          className="terrain"
+          style={{
+            left: px(0, 0) + '%',
+            top: px(0, 1) + '%',
+            width: zoom * 100 + '%',
+            height: zoom * 100 + '%',
+          }}
+        >
+          <svg viewBox="0 0 800 400" preserveAspectRatio="none" aria-hidden="true">
+            <path
+              fill="#ccd7bf"
+              d="M0 0H190L60 130 0 190ZM480 400L800 180V400ZM260 260L310 300 240 400H0V350Z"
+            />
+            <g fill="none">
+              <path stroke="#a7c7c9" strokeWidth="9" d="M-50 310 Q90 200 230 240T460 200T870 155" />
+              <path
+                stroke="#fffdf4"
+                strokeWidth="8"
+                d="M-2 112L220 145 330 143 520 141 810 60M260 -2L340 110 355 173 170 204 -2 280M320 410L305 201 350 140 421 151 510 270 420 417M452 333L580 340 802 213"
+              />
+            </g>
+          </svg>
+        </div>
+        {shown.map((h) => (
+          <button
+            key={h.id}
+            className="pin"
+            aria-pressed={h.id === pick}
+            style={{ left: px(h.x, 0) + '%', top: px(h.y, 1) + '%' }}
+            onClick={() => select(h.id === pick ? '' : h.id)}
+          >
+            {money(h.price / 1000)}k
+          </button>
+        ))}
+        <div className="zoom">
+          <button className="icon" aria-label="Zoom in" onClick={() => setZoom(Math.min(4, zoom + 0.5))}>
+            <Plus />
+          </button>
+          <button className="icon" aria-label="Zoom out" onClick={() => setZoom(Math.max(1, zoom - 0.5))}>
+            <Minus />
+          </button>
+          <button
+            onClick={() => {
+              setZoom(1)
+              setShift([0, 0])
+            }}
+          >
+            Reset
+          </button>
+        </div>
+        {selected && (
+          <Link className="maplink" to={'/homes/' + selected.id}>
+            {selected.name}, {selected.city} · View home
+          </Link>
+        )}
+      </div>
+      <p>{shown.length} homes in view</p>
+      <Cards items={shown} />
+    </>
+  )
+}
+
+const sorters: Record<string, (a: Home, b: Home) => number> = {
+  Featured: () => 0,
+  Newest: (a, b) =>
+    Number(b.flags.includes(2)) - Number(a.flags.includes(2)) || homes.indexOf(b) - homes.indexOf(a),
+  'Lowest price': (a, b) => a.price - b.price,
+  'Highest price': (a, b) => b.price - a.price,
+  Largest: (a, b) => b.area - a.area,
+}
+export function Browse({ saved = false, invest = false }: { saved?: boolean; invest?: boolean }) {
+  const [q, setQ] = useSearchParams(),
+    [more, setMore] = useState(() =>
+      ['min', 'max', 'area', 'baths', 'garage', 'land', ...flags.map((_, i) => 'f' + i)].some((k) =>
+        q.has(k),
+      ),
+    ),
+    { ids } = useContext(savedContext)
+  const map = q.has('map')
+  const sort = q.get('sort') || 'Featured'
+  const set = (k: string, v: string) => {
+    const next = new URLSearchParams(q)
+    if (v) next.set(k, v)
+    else next.delete(k)
+    if (k === 'range') {
+      next.delete('min')
+      next.delete('max')
+    }
+    if (['min', 'max'].includes(k)) next.delete('range')
+    setQ(next, { replace: true })
+  }
+  const results = homes
+    .filter((h) => (!saved || ids.includes(h.id)) && (!invest || h.flags.includes(1)) && matches(h, q))
+    .sort(Object.hasOwn(sorters, sort) ? sorters[sort] : sorters.Featured)
+  const select = (k: string, label: string, options: string[], suffix = '') => (
+    <select aria-label={label} value={q.get(k) || ''} onChange={(e) => set(k, e.target.value)}>
+      <option value="">{label}</option>
+      {options.map((o) => (
+        <option value={o} key={o}>
+          {o}
+          {suffix}
+        </option>
+      ))}
+    </select>
+  )
+  const input = (key: string, title: string) => (
+    <label>
+      {title}
+      <input
+        type="number"
+        min="0"
+        placeholder="Any"
+        step={key === 'land' ? '0.1' : '1'}
+        value={q.get(key) || ''}
+        onChange={(e) => set(key, e.currentTarget.value)}
+      />
+    </label>
+  )
+  return (
+    <div className="wrap page">
+      <Intro
+        tag="Southwest Missouri"
+        title={saved ? 'Saved homes' : invest ? 'Investment properties' : 'Find a home'}
+      >
+        <p>
+          {saved
+            ? 'Favorites stay in this browser. '
+            : invest
+              ? 'Explore sample properties and compare carrying costs before estimating a return. '
+              : ''}
+          All listings and photos are illustrative. No homes are offered for sale here.
+        </p>
+      </Intro>
+      {invest && (
+        <div className="actions">
+          <Link className="lineLink" to="/financing#investment">
+            Investment financing
+          </Link>
+          <Link className="lineLink" to="/contact?topic=Investment">
+            Talk through an investment
+          </Link>
+        </div>
+      )}
+      <div className="filters">
+        <label className="loc">
+          <Search size={18} />
+          <input
+            type="search"
+            list="cities"
+            value={q.get('q') || ''}
+            placeholder="City, ZIP or home name"
+            aria-label="City, ZIP or home name"
+            onChange={(e) => set('q', e.target.value)}
+          />
+          <LocationList />
+        </label>
+        {select('range', 'Any price', ranges)}
+        {select('beds', 'Bedrooms', ['1', '2', '3', '4', '5'], '+ beds')}
+        {select('type', 'All types', types)}
+        <button className="btn outline" aria-expanded={more} onClick={() => setMore(!more)}>
+          <SlidersHorizontal size={18} />
+          Filters
+        </button>
+      </div>
+      {more && (
+        <div className="extras">
+          <div className="fields">
+            {input('min', 'Minimum price ($)')}
+            {input('max', 'Maximum price ($)')}
+            <label>Bathrooms{select('baths', 'Any', ['1', '1.5', '2', '2.5', '3', '3.5', '4'], '+')}</label>
+            {input('area', 'Minimum sq ft')}
+            {input('land', 'Minimum acres')}
+            {input('garage', 'Minimum garage spaces')}
+          </div>
+          <div className="actions">
+            {flags.map((flag, i) =>
+              invest && i === 1 ? null : (
+                <label className="tick" key={flag}>
+                  <input
+                    type="checkbox"
+                    checked={q.has('f' + i)}
+                    onChange={(e) => set('f' + i, e.target.checked ? 'yes' : '')}
+                  />
+                  {flag}
+                </label>
+              ),
+            )}
+          </div>
+        </div>
+      )}
+      <div className="row results">
+        <span>
+          {results.length} {results.length === 1 ? 'home' : 'homes'}{' '}
+          <button className="reset" onClick={() => setQ({})}>
+            Clear filters
+          </button>
+        </span>
+        <div className="actions">
+          <select value={sort} aria-label="Sort listings" onChange={(e) => set('sort', e.target.value)}>
+            {Object.keys(sorters).map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
+          <button onClick={() => set('map', map ? '' : '1')}>
+            {map ? (
+              <>
+                <List />
+                List
+              </>
+            ) : (
+              <>
+                <Map />
+                Map
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+      {!results.length ? (
+        <div className="empty">
+          <h2>{saved && !ids.length ? 'Keep your favorites here.' : 'No matches yet.'}</h2>
+          <p>
+            {saved && !ids.length
+              ? 'Tap the heart on a home to save it.'
+              : 'Try a wider price range or a different area.'}
+          </p>
+          {saved ? (
+            <Link className="btn ink" to="/buy">
+              Explore homes
+            </Link>
+          ) : (
+            <button className="btn ink" onClick={() => setQ({})}>
+              Reset search
+            </button>
+          )}
+        </div>
+      ) : map ? (
+        <DemoMap items={results} />
+      ) : (
+        <Cards items={results} />
+      )}
+    </div>
+  )
+}
+
+function Gallery({ home }: { home: Home }) {
+  const photos = [photo(home), '/assets/interior.jpg', '/assets/kitchen.jpg']
+  const [index, go] = useState(0),
+    [open, setOpen] = useState(false)
+  const move = (by: number) => go((i) => (i + by + photos.length) % photos.length)
+  useEffect(() => {
+    if (!open) return
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') move(1)
+      if (e.key === 'ArrowLeft') move(-1)
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [open])
+  return (
+    <>
+      <div className="gallery">
+        {photos.map((p, i) => (
+          <button
+            aria-label={'Open photo ' + (i + 1)}
+            key={p}
+            onClick={() => {
+              go(i)
+              setOpen(true)
+            }}
+          >
+            <img src={p} alt={['Exterior', 'Living room', 'Kitchen'][i]} />
+            {i === 0 && (
+              <span>
+                <Expand size={17} />
+                View all photos
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+      {open && (
+        <Modal
+          close={() => setOpen(false)}
+          title={home.name + ' · ' + (index + 1) + ' / ' + photos.length}
+          large
+        >
+          <div className="lightbox">
+            <img src={photos[index]} alt="Illustrative property view" />
+            <button className="icon" aria-label="Previous photo" onClick={() => move(-1)}>
+              <ChevronLeft />
+            </button>
+            <button className="icon" aria-label="Next photo" onClick={() => move(1)}>
+              <ChevronRight />
+            </button>
+          </div>
+          <small>Illustrative photos from different homes.</small>
+        </Modal>
+      )}
+    </>
+  )
+}
+export function Detail() {
+  const { id } = useParams()
+  const h = homes.find((v) => v.id === id)
+  const [copy, setCopy] = useState('Share')
+  if (!h) return <Missing />
+  const ask = '/contact?home=' + h.id + '&topic='
+  const share = async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: h.name, url: location.href })
+      else {
+        await navigator.clipboard.writeText(location.href)
+        setCopy('Link copied')
+      }
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') setCopy(location.href)
+    }
+  }
+  return (
+    <div className="wrap page listing">
+      <div className="row">
+        <Link to="/buy" className="lineLink">
+          Browse homes
+        </Link>
+        <div className="actions">
+          <Save h={h} full />
+          <button className="btn outline" onClick={share}>
+            <Share2 size={18} />
+            {copy}
+          </button>
+        </div>
+      </div>
+      <Gallery home={h} />
+      <div className="info">
+        <div>
+          <div className="eyebrow">For sale · Fictional listing</div>
+          <h1>{h.name}</h1>
+          <p className="local">
+            <MapPin size={16} />
+            {h.city}, MO {h.zip} · Southwest Missouri
+          </p>
+          <Stats h={h} />
+          <p>{h.copy}</p>
+          <dl>
+            {Object.entries({
+              Property: types[h.type],
+              'Year built': h.year,
+              Lot: h.land ? h.land + ' acres' : 'Shared grounds',
+              Garage: h.garage ? h.garage + ' spaces' : 'Off-street parking',
+              Inside: h.inside,
+              Outside: h.outside,
+              'Heating & cooling': 'Electric heat pump, central air',
+              Utilities: h.land > 2 ? 'Private well and septic' : 'Public water and sewer',
+              HOA: h.hoa ? money(h.hoa) + '/month' : 'None',
+            }).map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <Link to={'/buy?map=1&q=' + h.zip} className="lineLink">
+            See the illustrative area map
+          </Link>
+        </div>
+        <aside>
+          <small>Sample asking price</small>
+          <h2>{money(h.price)}</h2>
+          <Link className="btn gold" to={ask + 'Showing'}>
+            Schedule a showing
+          </Link>
+          <Link className="btn outline" to={ask + 'Property'}>
+            Ask Russ about this home
+          </Link>
+          <a className="lineLink" href="#payment">
+            Explore financing
+          </a>
+        </aside>
+      </div>
+      <Calculator home={h} />
+      <Programs home={h} />
+    </div>
+  )
+}
+export function Missing() {
+  return (
+    <div className="wrap page empty">
+      <h1>Page unavailable</h1>
+      <Link className="btn ink" to="/">
+        Return home
+      </Link>
+    </div>
+  )
+}
