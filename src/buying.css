@@ -26,8 +26,7 @@
 .cityLinks .row a {
   flex-shrink: 0;
 }
-.townGrid,
-.figures {
+.townGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(16px, 3vw, 48px);
@@ -161,20 +160,6 @@ main:has(.steps, .planWelcome) {
 .steps .amount {
   margin: 18px 0;
 }
-.amount > span {
-  display: flex;
-  align-items: center;
-  position: relative;
-}
-.amount span span {
-  position: absolute;
-  left: 18px;
-  font-size: 1.2rem;
-}
-.amount input {
-  padding-left: 40px;
-  font-size: 1.15rem;
-}
 .tick input {
   flex: none;
 }
@@ -233,49 +218,6 @@ main:has(.steps, .planWelcome) {
   background: white;
   border: 1px solid var(--rule);
   text-align: left;
-}
-.budgetPanel {
-  padding: clamp(22px, 3.5vw, 54px);
-  background: #fff;
-  border: 1px solid var(--rule);
-  border-radius: 12px;
-}
-.figures > div {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-.figures small {
-  font-weight: 650;
-  color: #73531b;
-}
-.figures strong {
-  font-size: clamp(2rem, 3.6vw, 3.4rem);
-  font-weight: 550;
-  letter-spacing: -0.055em;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-.figures span,
-.budgetPanel p {
-  font-size: 0.92rem;
-  color: var(--mute);
-}
-.budgetPanel p {
-  max-width: 100%;
-  margin-bottom: 0;
-}
-.budgetPanel details {
-  border-top: 1px solid var(--rule);
-  border-bottom: none;
-  margin-top: 20px;
-  padding-bottom: 0;
-}
-.budgetPanel .lineLink {
-  margin-top: 16px;
-}
-.budgetPanel .fields {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .planAdvice,
 .outcome section {
@@ -372,12 +314,6 @@ main:has(.steps, .planWelcome) {
     font-size: 0.855rem;
     padding-inline: 4px;
   }
-  .budgetPanel .fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .figures strong {
-    font-size: clamp(1.6rem, 3.8vw, 2.3rem);
-  }
   .nextPlan {
     gap: 36px;
   }
@@ -394,8 +330,7 @@ main:has(.steps, .planWelcome) {
     align-items: flex-end;
   }
   .townGrid,
-  .nextPlan,
-  .figures {
+  .nextPlan {
     grid-template-columns: 1fr;
   }
   .townGrid {
@@ -426,35 +361,21 @@ main:has(.steps, .planWelcome) {
   .compose .tick {
     align-items: flex-start;
   }
-  .figures > div:first-child strong {
-    font-size: 2.65rem;
-  }
-  .figures > div + div {
-    border-top: 1px solid var(--rule);
-    padding-top: 14px;
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    column-gap: 8px;
-  }
-  .figures > div + div span {
-    grid-column: 1/-1;
-  }
-  .figures strong {
-    font-size: 1.45rem;
-  }
-  .budgetPanel .fields {
-    grid-template-columns: 1fr;
-  }
   .compose .sheet .actions .btn {
     width: 100%;
   }
-  .guideSearch + .actions {
-    gap: 8px;
+}
+@media (max-width: 740px) and (min-height: 540px) {
+  .steps .stepActions {
+    position: sticky;
+    bottom: 0;
+    background: #fff;
+    border-top: 1px solid var(--rule);
+    padding: 12px 0 max(12px, env(safe-area-inset-bottom));
+    z-index: 1;
   }
-  .guideSearch + .actions .choice {
-    padding: 10px 14px;
-    font-size: 0.9rem;
+  .stepBody :is(input, button, select, summary) {
+    scroll-margin-bottom: 92px;
   }
 }
 @media (max-width: 380px) {
@@ -469,12 +390,7 @@ main:has(.steps, .planWelcome) {
     padding: 10px;
     font-size: 0.88rem;
   }
-  .budgetPanel,
   .compose .sheet {
     padding: 18px;
-  }
-  .figures > div + div {
-    display: flex;
-    align-items: flex-start;
   }
 }

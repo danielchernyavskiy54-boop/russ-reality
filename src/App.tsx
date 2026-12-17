@@ -8,12 +8,14 @@ import { Header, Footer, savedContext } from './ui'
 import { HomePage } from './Home'
 import { Browse, Detail, Missing } from './Browse'
 import { homes } from './data'
+import { articles } from './editorial'
 import { SellerPlan } from './Plan'
 import { BuyingPlan } from './BuyingPlan'
 import { JourneyProvider, useJourney } from './Journey'
 import { Contact } from './Contact'
 import { Finance } from './Finance'
-import { About, Sell, Sold, Article, Insights, Credits } from './Pages'
+import { Sell } from './Sell'
+import { About, Sold, Article, Insights, Credits } from './Pages'
 const Office = lazy(() => import('./Office'))
 const pages: Record<string, React.ReactNode> = {
   '/': <HomePage />,
@@ -36,8 +38,20 @@ const pages: Record<string, React.ReactNode> = {
   '/insights/:id': <Article />,
 }
 function ReturnToPlan() {
-  const { step } = useJourney()
+  const { step, saleStep, seller } = useJourney()
   const { pathname } = useLocation()
+  const sellerGuide = articles.some((a) => a.category === 'Selling' && pathname === '/insights/' + a.id)
+  if (
+    (saleStep || seller.city) &&
+    (sellerGuide || pathname === '/sold' || ((pathname === '/insights' || pathname === '/about') && !step))
+  )
+    return (
+      <div className="returnPlan">
+        <Link to="/valuation">
+          {saleStep === 3 ? 'View my selling plan' : 'Continue my selling plan'} <span aria-hidden>→</span>
+        </Link>
+      </div>
+    )
   return step && !['/plan', '/contact', '/', '/valuation', '/sell'].includes(pathname) ? (
     <div className="returnPlan">
       <Link to="/plan">
@@ -79,9 +93,13 @@ export function App() {
       ?.setAttribute('content', meta.article ? 'article' : 'website')
     const data = document.getElementById('page-data')
     if (data && JSON.parse(data.textContent || '{}').url !== meta.url) data.remove()
-    if (loc.hash) document.getElementById(loc.hash.slice(1))?.scrollIntoView()
-    else window.scrollTo({ top: 0, behavior: 'instant' })
-  }, [path, loc.hash])
+    const card = loc.state?.focusCard && document.getElementById('card-' + loc.state.focusCard)
+    if (loc.hash) document.getElementById(loc.hash.slice(1))?.scrollIntoView({ behavior: 'instant' })
+    else if (card) {
+      card.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+      card.querySelector('a')?.focus({ preventScroll: true })
+    } else window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [path, loc.hash, loc.hash && loc.key])
   if (path === '/admin')
     return (
       <Suspense

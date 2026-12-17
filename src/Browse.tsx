@@ -1,6 +1,10 @@
 import { useInventory } from './Inventory'
 import { useState, useContext, useEffect, useRef } from 'react'
-import { Link, useSearchParams, useParams } from 'react-router-dom'
+import { CompareHomes } from './CompareHomes'
+import { useJourney } from './Journey'
+import { budget, matchingHomes, paymentForHome, fitsLimits } from './buyer'
+import { loanLine } from './CostTools'
+import { Link, useSearchParams, useParams, useLocation } from 'react-router-dom'
 import {
   ChevronDown,
   SlidersHorizontal,
@@ -32,6 +36,7 @@ import { LocationList } from './Home'
 import { Calculator } from './Finance'
 
 function DemoMap({ items }: { items: Home[] }) {
+  const loc = useLocation()
   const [zoom, setZoom] = useState(1),
     [shift, setShift] = useState([0, 0]),
     [pick, select] = useState('')
@@ -116,12 +121,18 @@ function DemoMap({ items }: { items: Home[] }) {
           </button>
         </div>
         {selected && (
-          <Link className="maplink" to={'/homes/' + selected.id}>
+          <Link
+            className="maplink"
+            state={{ backTo: loc.pathname + loc.search }}
+            to={'/homes/' + selected.id}
+          >
             {selected.name}, {selected.city} · View home
           </Link>
         )}
       </div>
-      <p>{shown.length} homes in view</p>
+      <p>
+        {shown.length} {shown.length === 1 ? 'home' : 'homes'} in view
+      </p>
       <Cards items={shown} />
     </>
   )
@@ -158,7 +169,10 @@ export function Browse({ saved = false, invest = false }: { saved?: boolean; inv
     setQ(next, { replace: true })
   }
   const { homes } = useInventory()
-  const results = homes
+  const { active, step } = useJourney()
+  const withinPlan = !!active && q.get('plan') === '1'
+  const filtered = withinPlan ? matchingHomes(active, homes) : homes
+  const results = filtered
     .filter((h) => (!saved || ids.includes(h.id)) && (!invest || h.flags.includes(1)) && matches(h, q))
     .sort(Object.hasOwn(sorters, sort) ? sorters[sort] : sorters.Featured)
   const select = (k: string, label: string, options: string[], suffix = '') => (
@@ -193,19 +207,43 @@ export function Browse({ saved = false, invest = false }: { saved?: boolean; inv
       >
         <small>{saved ? 'Saved in this browser. ' : ''}Sample homes for this preview.</small>
       </Intro>
-      {saved && ids.length > 0 && (
-        <details>
-          <summary>
-            How to compare your saved homes <ChevronDown size={18} />
-          </summary>
-          <p>
-            Use the same loan terms for each home. Compare monthly payments, dues, repairs and what you’d
-            need upfront. Make a note of one question for each tour.
-          </p>
-          <Link className="lineLink" to="/insights/before-an-offer">
-            What to check on a tour
+      {saved && results.length > 1 && <CompareHomes items={results} />}
+      {saved && results.length === 1 && (
+        <p>
+          Save a second home to compare prices, payments and upfront costs side by side.{' '}
+          <Link to="/buy" className="lineLink">
+            Find another home
           </Link>
-        </details>
+        </p>
+      )}
+      {saved && results.length > 1 && <h2>Your shortlist</h2>}
+      {!saved && ids.length >= 2 && (
+        <Link className="lineLink compareLink" to="/saved">
+          Compare saved homes
+        </Link>
+      )}
+      {active && !saved && (
+        <div className="planFilter">
+          <label className="tick">
+            <input
+              type="checkbox"
+              checked={withinPlan}
+              onChange={(e) => set('plan', e.target.checked ? '1' : '')}
+            />
+            Only homes that fit my plan
+          </label>
+          <Link to="/plan" className="lineLink">
+            Review plan
+          </Link>
+        </div>
+      )}
+      {!active && q.get('plan') === '1' && (
+        <p>
+          This tab has no completed plan. Showing all preview homes.{' '}
+          <Link to="/plan" className="lineLink">
+            Start my plan
+          </Link>
+        </p>
       )}
       {invest && (
         <div className="actions">
@@ -217,99 +255,105 @@ export function Browse({ saved = false, invest = false }: { saved?: boolean; inv
           </Link>
         </div>
       )}
-      <div className={'filters' + (more ? ' expanded' : '')}>
-        <label className="loc">
-          <Search size={18} />
-          <input
-            type="search"
-            list="cities"
-            value={q.get('q') || ''}
-            placeholder="City or ZIP code"
-            aria-label="City, ZIP or home name"
-            onChange={(e) => set('q', e.target.value)}
-          />
-          <LocationList />
-        </label>
-        <div className="quickFilters">
-          {select('range', 'Any price', ranges)}
-          {select('beds', 'Bedrooms', ['1', '2', '3', '4', '5'], '+ beds')}
-          {select('type', 'All types', types)}
-        </div>
-        <button className="btn outline" aria-expanded={more} onClick={() => setMore(!more)}>
-          <SlidersHorizontal size={18} />
-          {more ? 'Close filters' : 'Filters'}
-        </button>
-      </div>
-      {more && (
-        <div className="extras">
-          <div className="fields">
-            {input('min', 'Minimum price ($)')}
-            {input('max', 'Maximum price ($)')}
-            <label>Bathrooms{select('baths', 'Any', ['1', '1.5', '2', '2.5', '3', '3.5', '4'], '+')}</label>
-            {input('area', 'Minimum sq ft')}
-            {input('land', 'Minimum acres')}
-            {input('garage', 'Minimum garage spaces')}
-          </div>
-          <div className="actions">
-            {flags.map((flag, i) =>
-              invest && i === 1 ? null : (
-                <label className="tick" key={flag}>
-                  <input
-                    type="checkbox"
-                    checked={q.has('f' + i)}
-                    onChange={(e) => set('f' + i, e.target.checked ? 'yes' : '')}
-                  />
-                  {flag}
-                </label>
-              ),
-            )}
-          </div>
-        </div>
-      )}
-      <div className="row results">
-        <span>
-          {results.length} {results.length === 1 ? 'home' : 'homes'}{' '}
-          {[...q.keys()].some((k) =>
-            [
-              'q',
-              'type',
-              'range',
-              'beds',
-              'min',
-              'max',
-              'garage',
-              'land',
-              'area',
-              'baths',
-              ...flags.map((_, i) => 'f' + i),
-            ].includes(k),
-          ) && (
-            <button className="reset" onClick={() => setQ({})}>
-              Clear filters
+      {(!saved || q.size > 0) && (
+        <>
+          <div className={'filters' + (more ? ' expanded' : '')}>
+            <label className="loc">
+              <Search size={18} />
+              <input
+                type="search"
+                list="cities"
+                value={q.get('q') || ''}
+                placeholder="City or ZIP code"
+                aria-label="City, ZIP or home name"
+                onChange={(e) => set('q', e.target.value)}
+              />
+              <LocationList />
+            </label>
+            <div className="quickFilters">
+              {select('range', 'Any price', ranges)}
+              {select('beds', 'Bedrooms', ['1', '2', '3', '4', '5'], '+ beds')}
+              {select('type', 'All types', types)}
+            </div>
+            <button className="btn outline" aria-expanded={more} onClick={() => setMore(!more)}>
+              <SlidersHorizontal size={18} />
+              {more ? 'Close filters' : 'Filters'}
             </button>
+          </div>
+          {more && (
+            <div className="extras">
+              <div className="fields">
+                {input('min', 'Minimum price ($)')}
+                {input('max', 'Maximum price ($)')}
+                <label>
+                  Bathrooms{select('baths', 'Any', ['1', '1.5', '2', '2.5', '3', '3.5', '4'], '+')}
+                </label>
+                {input('area', 'Minimum sq ft')}
+                {input('land', 'Minimum acres')}
+                {input('garage', 'Minimum garage spaces')}
+              </div>
+              <div className="actions">
+                {flags.map((flag, i) =>
+                  invest && i === 1 ? null : (
+                    <label className="tick" key={flag}>
+                      <input
+                        type="checkbox"
+                        checked={q.has('f' + i)}
+                        onChange={(e) => set('f' + i, e.target.checked ? 'yes' : '')}
+                      />
+                      {flag}
+                    </label>
+                  ),
+                )}
+              </div>
+            </div>
           )}
-        </span>
-        <div className="actions">
-          <select value={sort} aria-label="Sort listings" onChange={(e) => set('sort', e.target.value)}>
-            {Object.keys(sorters).map((k) => (
-              <option key={k}>{k}</option>
-            ))}
-          </select>
-          <button onClick={() => set('map', map ? '' : '1')}>
-            {map ? (
-              <>
-                <List />
-                List
-              </>
-            ) : (
-              <>
-                <Map />
-                Map
-              </>
-            )}
-          </button>
-        </div>
-      </div>
+          <div className="row results">
+            <span>
+              {results.length} {results.length === 1 ? 'home' : 'homes'}{' '}
+              {[...q.keys()].some((k) =>
+                [
+                  'q',
+                  'type',
+                  'range',
+                  'beds',
+                  'min',
+                  'max',
+                  'garage',
+                  'land',
+                  'area',
+                  'baths',
+                  ...flags.map((_, i) => 'f' + i),
+                ].includes(k),
+              ) && (
+                <button className="reset" onClick={() => setQ({})}>
+                  Clear filters
+                </button>
+              )}
+            </span>
+            <div className="actions">
+              <select value={sort} aria-label="Sort listings" onChange={(e) => set('sort', e.target.value)}>
+                {Object.keys(sorters).map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+              <button onClick={() => set('map', map ? '' : '1')}>
+                {map ? (
+                  <>
+                    <List />
+                    List
+                  </>
+                ) : (
+                  <>
+                    <Map />
+                    Map
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
       {!results.length ? (
         <div className="empty">
           <h2>{saved && !ids.length ? 'Keep your favorites here.' : 'No matches yet.'}</h2>
@@ -323,15 +367,40 @@ export function Browse({ saved = false, invest = false }: { saved?: boolean; inv
               Explore homes
             </Link>
           ) : (
-            <button className="btn ink" onClick={() => setQ({})}>
-              Reset search
-            </button>
+            <div className="actions emptyActions">
+              <button className="btn ink" onClick={() => setQ({})}>
+                Reset search
+              </button>
+              <Link className="lineLink" to="/plan">
+                {step ? 'Review my plan' : 'Try a buying plan'}
+              </Link>
+            </div>
           )}
         </div>
       ) : map ? (
         <DemoMap items={results} />
       ) : (
         <Cards items={results} />
+      )}
+      {results.length > 0 && !saved && (
+        <div className="actions">
+          {ids.length === 1 ? (
+            <Link to="/saved" className="btn outline">
+              View saved home
+            </Link>
+          ) : ids.length === 0 ? (
+            <small>Save two homes with the heart to compare their monthly costs.</small>
+          ) : (
+            <Link className="btn outline" to="/saved">
+              See my shortlist
+            </Link>
+          )}
+          {!active && (
+            <Link className="lineLink" to="/plan">
+              {step ? 'Continue my plan' : 'Which homes fit my budget?'}
+            </Link>
+          )}
+        </div>
       )}
       <div className="discovery">
         <h3>Have a different home in mind?</h3>
@@ -362,7 +431,7 @@ function Gallery({ home }: { home: Home }) {
       <div className="gallery">
         {photos.map((p, i) => (
           <button
-            aria-label={'Open photo ' + (i + 1)}
+            aria-label={i === 0 ? 'View all photos of ' + home.name : 'Open photo ' + (i + 1)}
             key={p}
             onClick={() => {
               go(i)
@@ -405,7 +474,14 @@ export function Detail() {
   const { homes } = useInventory()
   const h = homes.find((v) => v.id === id)
   const [copy, setCopy] = useState('Share')
+  const { active } = useJourney()
+  const { ids } = useContext(savedContext)
+  const { state } = useLocation()
+  const from = typeof state?.backTo === 'string' ? state.backTo : ''
+  const back = /^\/(?:buy|saved|invest|plan)?(?:\?|$)/.test(from) ? from : '/buy'
   if (!h) return <Missing />
+  const costs = paymentForHome(h, active)
+  const limited = active && Number.isFinite(budget(active, h.hoa).cap)
   const ask = '/contact?home=' + h.id + '&topic='
   const share = async () => {
     try {
@@ -421,8 +497,16 @@ export function Detail() {
   return (
     <div className="wrap page listing">
       <div className="row">
-        <Link to="/buy" className="lineLink">
-          Browse homes
+        <Link to={back} state={{ focusCard: h.id }} className="lineLink">
+          {back.startsWith('/saved')
+            ? 'Saved homes'
+            : back.startsWith('/plan')
+              ? 'My buying plan'
+              : back === '/'
+                ? 'Featured homes'
+                : back === '/buy'
+                  ? 'Browse homes'
+                  : 'Back to results'}
         </Link>
         <div className="actions">
           <Save h={h} full />
@@ -441,6 +525,16 @@ export function Detail() {
             <MapPin size={16} />
             {h.city}, MO {h.zip} · Southwest Missouri
           </p>
+          <div className="listingCost">
+            <strong>{money(h.price)}</strong>
+            <a href="#payment">{money(costs.monthly)}/mo est.</a>
+          </div>
+          {limited && (
+            <small>
+              {fitsLimits(active, h) ? 'Within your budget' : 'Outside your budget'} · {money(costs.cash)}{' '}
+              upfront
+            </small>
+          )}
           <Stats h={h} />
           <p>{h.copy}</p>
           <ListingSource home={h} />
@@ -462,7 +556,7 @@ export function Detail() {
           </details>
           <details>
             <summary>
-              All property details <ChevronDown size={18} />
+              Home details <ChevronDown size={18} />
             </summary>
             <dl>
               {Object.entries({
@@ -488,8 +582,14 @@ export function Detail() {
           </Link>
         </div>
         <aside>
-          <small>Sample asking price</small>
-          <h2>{money(h.price)}</h2>
+          <small>{active ? 'Based on your plan' : 'Payment example'}</small>
+          <h2>
+            {money(costs.monthly)}
+            <small> / mo</small>
+          </h2>
+          <small>
+            {loanLine(costs.terms)} · {money(costs.cash)} upfront
+          </small>
           <Link className="btn gold" to={ask + 'Showing'}>
             Ask about touring similar homes
           </Link>
@@ -497,7 +597,7 @@ export function Detail() {
             Ask about this example
           </Link>
           <a className="lineLink" href="#payment">
-            Estimate my payment
+            See the breakdown
           </a>
           <div className="officeContact">
             The Agency Real Estate · <a href="tel:+14175072877">417-507-2877</a>
@@ -505,9 +605,37 @@ export function Detail() {
         </aside>
       </div>
       <Calculator key={h.price} home={h} />
-      <Link className="lineLink" to="/funding">
-        Need help with the down payment?
-      </Link>
+      <div className="detailLinks">
+        {ids.includes(h.id) && (
+          <Link className="lineLink" to="/saved">
+            {ids.length > 1 ? 'Compare saved homes' : 'View saved home'}
+          </Link>
+        )}
+        <Link className="lineLink" to="/funding?goal=down-payment">
+          Need help with the down payment?
+        </Link>
+      </div>
+      {homes.length > 1 && (
+        <section className="nextHomes">
+          <h2>{active ? 'More homes in your plan' : 'Keep exploring'}</h2>
+          {(() => {
+            const choices = (active ? matchingHomes(active, homes) : homes)
+              .filter((x) => x.id !== h.id)
+              .sort((x, y) => Math.abs(h.price - x.price) - Math.abs(h.price - y.price))
+              .slice(0, 3)
+            return choices.length ? (
+              <Cards items={choices} />
+            ) : (
+              <p>
+                No more matches in this preview.{' '}
+                <Link className="lineLink" to="/plan">
+                  Review your plan
+                </Link>
+              </p>
+            )
+          })()}
+        </section>
+      )}
     </div>
   )
 }

@@ -1,81 +1,13 @@
 import { Link, useParams } from 'react-router-dom'
 import { useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ArrowUpRight, ArrowRight } from 'lucide-react'
 import { Market } from './Resources'
 import { Intro, Split, Brand } from './ui'
-import { InsightsGrid } from './Home'
 import { Missing } from './Browse'
 import { citiesForGuides } from './guides'
 import { articles, researchedAt } from './editorial'
 import { sold } from './data'
 import credits from './credits.json'
-export function Sell() {
-  return (
-    <div className="wrap page">
-      <Split primary tag="Sell with Russ" img="kitchen.jpg" title="What could your home sell for?" dark>
-        <p>
-          Tell Russ about the property and any recent work. He can help you compare it with nearby sales.
-        </p>
-        <Link className="btn gold" to="/valuation">
-          Start a pricing review
-        </Link>
-      </Split>
-      <section className="section">
-        <h2>How a sale works</h2>
-        <div className="saleSteps">
-          {[
-            [
-              'Set a price',
-              'Start with recent sales nearby. Compare finished space, lot size and condition. Then check competing listings and discuss how quickly you need to move. Ask Russ for the sales behind the suggested range.',
-            ],
-            [
-              'Prepare the rooms',
-              'Walk through the home and prioritize repairs, lighting and presentation before photography.',
-            ],
-            [
-              'Plan the launch',
-              'Choose the photographs, listing description and marketing channels that best explain the property.',
-            ],
-            [
-              'Organize showings',
-              'Agree on viewing windows, coordinate access and review feedback together.',
-            ],
-            [
-              'Compare offers',
-              'Weigh price alongside financing, contingencies, timing and the estimated proceeds from each offer.',
-            ],
-            ['Get to closing', 'Track inspections, repair agreements, documents and key handoff dates.'],
-          ].map(([title, text]) => (
-            <details key={title}>
-              <summary>
-                {title}
-                <ChevronDown size={18} />
-              </summary>
-              <p>{text}</p>
-            </details>
-          ))}
-        </div>
-        <details>
-          <summary>
-            Buying your next home too? <ChevronDown size={18} />
-          </summary>
-          <p>Plan around your net proceeds and the date you’ll need your next set of keys.</p>
-          <Link className="lineLink" to="/insights/buy-and-sell">
-            Coordinate both moves
-          </Link>
-        </details>
-        <div className="actions">
-          <Link to="/contact?topic=Valuation" className="btn ink">
-            Request a pricing review
-          </Link>
-          <Link className="lineLink" to="/sold">
-            Sample sold portfolio
-          </Link>
-        </div>
-      </section>
-    </div>
-  )
-}
 export function Sold() {
   const [filter, set] = useState('')
   return (
@@ -112,7 +44,7 @@ export function Sold() {
 export function About() {
   return (
     <div className="wrap page">
-      <div className="contact">
+      <div className="contact aboutRuss">
         <div className="identity night">
           <Brand />
           <p>Real Estate. Real Results.</p>
@@ -120,12 +52,12 @@ export function About() {
         <div>
           <Intro tag="The Agency Real Estate" title="Meet Russ" />
           <p>
-            Before real estate, Russ worked in automotive sales at Select Motor Company. Today, he brings
-            that sales background to Russ Realty Group in Southwest Missouri.
+            Russ helps people buy and sell homes in Southwest Missouri through The Agency Real Estate.
+            Before real estate, he worked in sales at Select Motor Company.
           </p>
           <p>
-            Have a home in mind? Send Russ the listing link and one question. Ask what similar homes sold
-            for or what to look for during a visit.
+            Send him a listing link or the address of a home you’re thinking of selling. Ask which nearby
+            sales he’d compare it with and why.
           </p>
           <div className="stack">
             <a href="tel:+14175015311">417-501-5311</a>
@@ -141,6 +73,34 @@ export function About() {
           </div>
         </div>
       </div>
+      <div className="discovery">
+        <h3>Before you talk</h3>
+        <Link className="lineLink" to="/plan">
+          Plan a purchase <ArrowRight size={15} />
+        </Link>
+        <Link className="lineLink" to="/valuation">
+          Prepare to sell <ArrowRight size={15} />
+        </Link>
+      </div>
+    </div>
+  )
+}
+const categories = ['All', ...new Set(articles.map((a) => a.category))]
+const spotlight = ['250k-monthly-payment', 'buy-and-sell', 'springfield-buyer-guide']
+function GuideList({ items }: { items: typeof articles }) {
+  return (
+    <div className="guideList">
+      {items.map((a) => (
+        <Link key={a.id} to={'/insights/' + a.id}>
+          <div>
+            <small>
+              {a.category} · {a.readTime}
+            </small>
+            <h3>{a.title}</h3>
+          </div>
+          <ArrowUpRight size={19} aria-hidden />
+        </Link>
+      ))}
     </div>
   )
 }
@@ -161,27 +121,43 @@ export function Insights() {
             .includes(word),
         ),
   )
+  const featured = (!term && category === 'All' ? spotlight : []).flatMap((slug) =>
+    found.filter((a) => a.id === slug),
+  )
+  const rest = found.filter((a) => !featured.includes(a))
   return (
-    <div className="wrap page">
+    <div className="wrap page guides">
       <Intro tag="Southwest Missouri" title="Buyer and seller guides">
         <p>
-          Explore a local market, plan a purchase or prepare to sell.{' '}
+          Look up a question or explore the Springfield area.{' '}
           <a href="#local-market" className="lineLink">
             See market trends
           </a>
         </p>
       </Intro>
-      <label className="guideSearch">
-        Search guides
-        <input
-          type="search"
-          value={term}
-          onChange={(e) => search(e.target.value)}
-          placeholder="Try Nixa, down payment or preapproval"
-        />
-      </label>
+      <div className="guideFilters">
+        <label className="guideSearch">
+          Search guides
+          <input
+            type="search"
+            value={term}
+            onChange={(e) => search(e.target.value)}
+            placeholder="Try Nixa or down payment"
+          />
+        </label>
+        <label className="guideCategory">
+          Topic
+          <select value={category} onChange={(e) => select(e.target.value)}>
+            {categories.map((c) => (
+              <option key={c} value={c}>
+                {c === 'All' ? 'All topics' : c}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       <div className="actions">
-        {['All', ...new Set(articles.map((a) => a.category))].map((c) => (
+        {categories.map((c) => (
           <button key={c} className="choice" aria-pressed={c === category} onClick={() => select(c)}>
             {c}
           </button>
@@ -203,7 +179,46 @@ export function Insights() {
           </button>
         )}
       </div>
-      <InsightsGrid items={found} />
+      {featured.length > 0 && (
+        <div className="cards guideFeatures">
+          {featured.map((a) => (
+            <Link key={a.id} className="article" to={'/insights/' + a.id}>
+              <div className="pic">
+                <img src={a.image} alt="" loading="lazy" />
+              </div>
+              <div>
+                <small>
+                  {a.category} · {a.readTime}
+                </small>
+                <h3>{a.title}</h3>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+      {!!rest.length && <GuideList items={rest} />}
+      {found.length > 0 && (
+        <div className="discovery">
+          <h3>
+            {category === 'Selling'
+              ? 'Considering a sale?'
+              : category === 'Financing'
+                ? 'What would you pay?'
+                : 'Ready to plan your move?'}
+          </h3>
+          <Link
+            className="lineLink"
+            to={category === 'Selling' ? '/sell' : category === 'Financing' ? '/financing' : '/plan'}
+          >
+            {category === 'Selling'
+              ? 'Sell with Russ'
+              : category === 'Financing'
+                ? 'Compare payments'
+                : 'My buying plan'}{' '}
+            <ArrowRight size={16} />
+          </Link>
+        </div>
+      )}
       <div id="local-market">
         <Market />
       </div>
@@ -218,7 +233,9 @@ export function Article() {
   const next = town
     ? ['/buy?q=' + town, 'Explore ' + town + ' examples']
     : a.category === 'Selling'
-      ? ['/valuation', 'Prepare a pricing review']
+      ? a.id === 'buy-and-sell'
+        ? ['/sell#proceeds', 'Estimate my proceeds']
+        : ['/valuation', 'Prepare a pricing review']
       : a.id === '250k-monthly-payment'
         ? ['/financing?example=250k&down=5', 'Adjust this example']
         : a.id === 'missouri-down-payment' || a.id === 'low-down-payment'
@@ -226,6 +243,7 @@ export function Article() {
           : a.category === 'Financing'
             ? ['/financing', 'Estimate a payment']
             : ['/plan', 'Build my buying plan']
+  const related = articles.filter((s) => s.category === a.category && s !== a).slice(0, 2)
   return (
     <article className="wrap page reading">
       <Link className="lineLink" to="/insights">
@@ -262,10 +280,24 @@ export function Article() {
         <Link className="btn ink" to={next[0]}>
           {next[1]}
         </Link>
-        <Link className="lineLink" to={'/contact?article=' + a.id}>
+        <Link
+          className="lineLink"
+          to={
+            '/contact?article=' +
+            a.id +
+            '&topic=' +
+            (a.category === 'Selling' ? 'Valuation' : a.category === 'Financing' ? 'Financing' : 'Buying')
+          }
+        >
           Discuss with Russ
         </Link>
       </div>
+      {related.length > 0 && (
+        <section className="relatedGuides">
+          <h2>Read next</h2>
+          <GuideList items={related} />
+        </section>
+      )}
     </article>
   )
 }

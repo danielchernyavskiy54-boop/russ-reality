@@ -1,16 +1,17 @@
-import { useEffect, useState, useRef } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useContext, useEffect, useState, useRef } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Mail, Phone, Copy } from 'lucide-react'
 import { useJourney } from './Journey'
-import { sellerSummary } from './Plan'
+import { sellerSummary, proceedsSummary } from './proceeds'
 import { useInventory } from './Inventory'
 import { officeRequest } from './officeApi'
 import { campaignLabel } from './entry'
 import { articles } from './editorial'
+import { needs } from './Resources'
 import { money } from './data'
 import { estimate } from './math'
 import { describeBuyer } from './buyer'
-import { Intro } from './ui'
+import { Intro, savedContext } from './ui'
 
 const topics: Record<string, string> = {
   Consultation: 'General consultation',
@@ -33,32 +34,47 @@ const questions: Record<string, string> = {
   Investment: 'What expenses should I factor into my property search?',
 }
 export function Contact() {
-  const [params] = useSearchParams(),
-    location = useLocation()
-  const topic: string = Object.hasOwn(topics, params.get('topic') || '')
-    ? params.get('topic')!
-    : 'Consultation'
-  const { buyer, step, seller, calculation } = useJourney()
+  const [params] = useSearchParams()
+  const need = needs.find(([key]) => key === params.get('need'))?.[1]
+  const [topic, chooseTopic] = useState(
+    Object.hasOwn(topics, params.get('topic') || '') ? params.get('topic')! : 'Consultation',
+  )
+  const { buyer, step, seller, saleStep, saleCosts, alternative, comparison, calculation } = useJourney()
   const source = params.get('from')
   const plan = source === 'plan' && step === 8 ? describeBuyer(buyer) : null
-  const sale = source === 'seller' && seller.answers.length ? sellerSummary(seller.answers) : null
-  const loan = source === 'calculator' ? calculation : null
+  const sale = source === 'seller' && saleStep === 3 ? sellerSummary(seller) : null
+  const net = source === 'proceeds' ? proceedsSummary(saleCosts, alternative) : null
+  const loan = source === 'calculator' ? calculation?.loan : null
   const costs = loan && estimate(loan)
   const financial =
     plan?.privateDetails ??
+    net ??
     (loan && costs
       ? {
           'Example price': money(loan.price),
-          'Down payment': money(costs.down),
+          ...(loan.percent === 100 ? {} : { 'Down payment': money(costs.down) }),
           'Monthly estimate': money(costs.monthly),
           'Upfront estimate': money(costs.cash),
-          Term: loan.years + ' years at ' + loan.rate + '%',
+          'Closing costs': money(costs.closing),
+          'Monthly HOA': money(loan.hoa),
+          Term: loan.percent === 100 ? 'Cash purchase' : loan.years + ' years at ' + loan.rate + '%',
         }
       : null)
   const article = articles.find((a) => a.id === params.get('article'))
   const { homes } = useInventory(),
     home = homes.find((h) => h.id === params.get('home'))
-  const context = plan?.general ?? sale ?? (article ? { Guide: article.title } : location.state?.summary)
+  const { ids } = useContext(savedContext)
+  const pair = comparison.map((id) => homes.find((h) => h.id === id && ids.includes(id)))
+  const saved =
+    source === 'saved' && pair.length === 2 && pair.every(Boolean)
+      ? { 'Sample homes': pair.map((h) => h!.name + ' in ' + h!.city).join(' and ') }
+      : null
+  const context =
+    plan?.general ??
+    sale ??
+    saved ??
+    (article ? { Guide: article.title } : need ? { Interest: need } : null)
+  const showAddress = !home && !saved && !plan && !article && topic !== 'Financing'
   const [address, setAddress] = useState('')
   const [message, write] = useState(
     plan
@@ -67,9 +83,17 @@ export function Contact() {
         : buyer.stage === 'Preapproved'
           ? 'Which homes should I look at first, and what should I check before a tour?'
           : 'Could we review what I should ask a lender before I start looking?'
-      : questions[topic],
+      : saved
+        ? 'Could we compare these two examples and find similar homes for sale?'
+        : source === 'proceeds'
+          ? 'Could we review my estimated sale proceeds and which selling costs to check?'
+          : article
+            ? 'Could we talk about how this guide applies to my move?'
+            : need
+              ? 'Could we review what to ask a lender about my options?'
+              : questions[topic],
   )
-  const [include, includeContext] = useState(!!context)
+  const [include, includeContext] = useState(!!context && !need)
   const [addBudget, allow] = useState(false)
   const [notice, say] = useState('')
   const draftEl = useRef<HTMLTextAreaElement>(null)
@@ -81,7 +105,7 @@ export function Contact() {
   const body = [
     'Hi Russ,',
     message.trim(),
-    address.trim() ? 'Property — ' + address.trim() : '',
+    showAddress && address.trim() ? 'Property — ' + address.trim() : '',
     home ? 'Illustrative example — ' + home.name + ', ' + home.city + ' (website preview)' : '',
     include && context ? rows(context) : '',
     addBudget && financial ? rows(financial) : '',
@@ -95,6 +119,8 @@ export function Contact() {
       await navigator.clipboard.writeText(body)
       say('Message copied. Paste it into your email app.')
     } catch {
+      const preview = draftEl.current?.closest('details')
+      if (preview) preview.open = true
       draftEl.current?.select()
       say('Select and copy the draft, then paste it into your email app.')
     }
@@ -129,8 +155,9 @@ export function Contact() {
       <div>
         <Intro tag="Contact" title="Talk to Russ">
           <p>
-            Call Russ or prepare an email. He can help you compare homes, plan a tour or work out what to
-            ask a lender.
+            {topic === 'Valuation'
+              ? 'Give Russ a call or ask about pricing, selling costs and the timing of your move.'
+              : 'Call Russ or start an email with your question. You can tailor the draft before sending.'}
           </p>
         </Intro>
         <div className="stack">
@@ -153,7 +180,22 @@ export function Contact() {
         )}
         {sale && (
           <Link className="lineLink" to="/valuation">
-            Back to my pricing review
+            Back to my selling plan
+          </Link>
+        )}
+        {source === 'proceeds' && (
+          <Link className="lineLink" to="/sell#proceeds">
+            Back to my estimate
+          </Link>
+        )}
+        {saved && (
+          <Link className="lineLink" to="/saved">
+            Back to saved homes
+          </Link>
+        )}
+        {loan && (
+          <Link className="lineLink" to={calculation!.backTo}>
+            Back to the calculator
           </Link>
         )}
         <details>
@@ -172,18 +214,43 @@ export function Contact() {
             ? 'Share your plan'
             : sale
               ? 'Request a pricing review'
-              : topic === 'Property' && !home
-                ? 'Ask about a home'
-                : 'Prepare a message'}
+              : saved
+                ? 'Compare saved homes'
+                : source === 'proceeds'
+                  ? 'Review my proceeds'
+                  : topic === 'Property' && !home
+                    ? 'Ask about a home'
+                    : 'Prepare a message'}
         </h2>
         {home && (
           <p>
             {home.name} is a sample home. Ask about similar homes available in {home.city}.
           </p>
         )}
-        {!home && (
+        {!source && !home && !article && (
           <label>
-            Property address or listing link (optional)
+            What do you need help with?
+            <select
+              value={topic}
+              onChange={(e) => {
+                const key = e.target.value
+                if (!message.trim() || message === questions[topic]) write(questions[key])
+                chooseTopic(key)
+              }}
+            >
+              {Object.entries(topics).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {showAddress && (
+          <label>
+            {topic === 'Valuation'
+              ? 'Property address or parcel (optional)'
+              : 'Property address or listing link (optional)'}
             <input
               type="text"
               value={address}
@@ -205,25 +272,32 @@ export function Contact() {
               ? 'Include my home preferences'
               : sale
                 ? 'Include my property details'
-                : 'Include what I was reading'}
+                : saved
+                  ? 'Include these sample homes'
+                  : need
+                    ? 'Include my financing question'
+                    : 'Include what I was reading'}
           </label>
         )}
         {financial && (
           <label className="tick">
-            <input type="checkbox" checked={addBudget} onChange={(e) => allow(e.target.checked)} /> Include
-            budget and financing details
+            <input type="checkbox" checked={addBudget} onChange={(e) => allow(e.target.checked)} />{' '}
+            {net ? 'Include my proceeds estimate' : 'Include budget and financing details'}
           </label>
         )}
-        <label>
-          Review your draft
+        <details className="draftReview">
+          <summary>
+            Review your draft<span>+</span>
+          </summary>
           <textarea
+            aria-label="Review your draft"
             className="draft"
             ref={draftEl}
             rows={Math.min(14, body.split('\n').length + 1)}
             readOnly
             value={body}
           />
-        </label>
+        </details>
         <small>
           Only you can send this in your email app. Leave out account numbers and private documents.
         </small>

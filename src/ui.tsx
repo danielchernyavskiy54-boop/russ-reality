@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Heart, Menu, X, Phone, BedDouble, Bath, Maximize, Check, MapPin } from 'lucide-react'
+import { useJourney } from './Journey'
+import { paymentForHome, fitsLimits } from './buyer'
 import { useInventory } from './Inventory'
 import { ListingSource } from './ListingSource'
 import { type Home, photo, number, money } from './data'
@@ -28,7 +30,7 @@ function Logo() {
         />
       </svg>
       <span>
-        Russ Realty<small>Group</small>
+        Russ Realty <small>Group</small>
       </span>
     </Link>
   )
@@ -66,6 +68,7 @@ function links(items: string[][]) {
 }
 export function Header() {
   const { ids } = useContext(savedContext)
+  const menuButton = useRef<HTMLButtonElement>(null)
   const [panel, set] = useState(''),
     ref = useRef<HTMLElement>(null),
     loc = useLocation()
@@ -77,15 +80,20 @@ export function Header() {
       if (!ref.current?.contains(e.target as Node)) set('')
     }
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') set('')
+      if (e.key === 'Escape' && panel) {
+        set('')
+        menuButton.current?.focus()
+      }
     }
+    document.addEventListener('focusin', close)
     document.addEventListener('pointerdown', close)
     document.addEventListener('keydown', key)
     return () => {
+      document.removeEventListener('focusin', close)
       document.removeEventListener('pointerdown', close)
       document.removeEventListener('keydown', key)
     }
-  }, [])
+  }, [panel])
   return (
     <header ref={ref} className={loc.pathname === '/' ? 'over' : ''}>
       <div className="bar wrap">
@@ -102,6 +110,8 @@ export function Header() {
           </Link>
           <button
             className="burger icon"
+            ref={menuButton}
+            aria-controls={panel ? 'primary-menu' : undefined}
             aria-expanded={panel === 'nav'}
             aria-label="Menu"
             onClick={() => set(panel ? '' : 'nav')}
@@ -110,9 +120,39 @@ export function Header() {
           </button>
         </div>
         {panel === 'nav' && (
-          <nav className="mobileNav">
-            {links([['Home', '/'], ...mainLinks, ...moreLinks])}
-            <Link to="/contact">Talk to Russ</Link>
+          <nav id="primary-menu" className="mobileNav" aria-label="Main navigation">
+            <div className="wrap">
+              <div>
+                <small>Buying</small>
+                {links([
+                  ['Homes', '/buy'],
+                  ['Buying plan', '/plan'],
+                  ['Financing', '/financing'],
+                  ['Down payment help', '/funding'],
+                  ['Invest', '/invest'],
+                ])}
+              </div>
+              <div>
+                <small>Selling</small>
+                {links([
+                  ['Sell with Russ', '/sell'],
+                  ['Selling plan', '/valuation'],
+                ])}
+                <Link to="/sell#proceeds">Seller proceeds</Link>
+                {links([['Sold homes', '/sold']])}
+              </div>
+              <div className="menuMore">
+                {links([
+                  ['Home', '/'],
+                  ['Guides', '/insights'],
+                  ['About Russ', '/about'],
+                  ['Saved homes' + (ids.length ? ' (' + ids.length + ')' : ''), '/saved'],
+                ])}
+              </div>
+              <Link className="btn gold" to="/contact">
+                <Phone size={17} /> Talk to Russ
+              </Link>
+            </div>
           </nav>
         )}
       </div>
@@ -163,7 +203,13 @@ export function Save({ h, full = false }: { h: Home; full?: boolean }) {
       type="button"
       aria-pressed={on}
       className={full ? 'btn outline' : 'fav icon'}
-      aria-label={(on ? 'Unsave ' : 'Save ') + h.name}
+      aria-label={
+        full
+          ? on
+            ? 'Saved — remove ' + h.name
+            : 'Save home — ' + h.name
+          : (on ? 'Unsave ' : 'Save ') + h.name
+      }
       onClick={() => toggle(h.id)}
     >
       <Heart size={19} fill={on ? 'currentColor' : 'none'} />
@@ -176,7 +222,7 @@ export function Stats({ h }: { h: Home }) {
     <div className="stats">
       <span>
         <BedDouble />
-        {h.beds} beds
+        {h.beds} {h.beds === 1 ? 'bed' : 'beds'}
       </span>
       <span>
         <Bath />
@@ -192,11 +238,14 @@ export function Stats({ h }: { h: Home }) {
 export function Cards({ items, explain }: { items?: Home[]; explain?: (home: Home) => ReactNode }) {
   const { featured } = useInventory()
   const rows = items ?? featured
+  const { active } = useJourney()
+  const { pathname, search } = useLocation()
+  const backTo = pathname + search
   return (
     <div className="cards">
       {rows.map((h) => (
-        <article className="property" key={h.id}>
-          <Link to={'/homes/' + h.id}>
+        <article className="property" key={h.id} id={'card-' + h.id}>
+          <Link to={'/homes/' + h.id} state={{ backTo }}>
             <div className="pic">
               <img loading="lazy" src={photo(h)} alt={h.name + ' illustrative exterior'} />
               <span className="status">
@@ -210,7 +259,15 @@ export function Cards({ items, explain }: { items?: Home[]; explain?: (home: Hom
                 · Demo
               </span>
             </div>
-            <div className="price">{money(h.price)}</div>
+            <div className="price">
+              {money(h.price)}
+              {active && !explain && (
+                <span className="monthlyTag">{money(paymentForHome(h, active).monthly)}/mo est.</span>
+              )}
+            </div>
+            {active && !explain && !fitsLimits(active, h) && (
+              <small className="exceeds">Above your budget</small>
+            )}
             <div className="local">
               <MapPin size={16} />
               {h.name} · {h.city}, MO {h.zip}

@@ -470,8 +470,7 @@ footer a:hover {
 }
 .pic img,
 .gallery img,
-.split img,
-.quizPhoto img {
+.split img {
   width: 100%;
   height: 100%;
   transition: transform 0.55s;
@@ -538,8 +537,7 @@ footer a:hover {
 .duo,
 .info,
 .contact,
-.calcGrid,
-.quiz {
+.calcGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
@@ -557,8 +555,7 @@ footer a:hover {
 .split > div {
   padding: clamp(36px, 6vw, 115px);
 }
-.split img,
-.quizPhoto {
+.split img {
   height: 100%;
   min-height: 330px;
   max-height: 640px;
@@ -1011,18 +1008,6 @@ details .fields {
 .breakdown details dl {
   margin-bottom: 0;
 }
-.pie {
-  width: 100px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  mask: radial-gradient(transparent 49%, black 50%);
-}
-.comparison {
-  margin-top: 24px;
-}
-.comparison > div {
-  overflow-x: auto;
-}
 table {
   width: 100%;
   border-collapse: collapse;
@@ -1043,24 +1028,6 @@ th:first-child {
 .programs p {
   max-width: 80ch;
 }
-.quiz {
-  grid-template-columns: 0.8fr 1fr;
-  gap: 6%;
-  padding-block: 60px;
-}
-.quizPhoto {
-  overflow: hidden;
-  border-radius: 12px;
-  height: 100%;
-  max-height: 740px;
-}
-.quizContent .row {
-  margin: 0;
-}
-.quizContent .eyebrow {
-  margin: 0;
-}
-.quiz h1,
 .contact h1 {
   font-size: clamp(2.65rem, 4vw, 4.8rem);
 }
@@ -1120,12 +1087,6 @@ progress::-webkit-progress-value {
 }
 .summary small {
   display: block;
-}
-.planResult section {
-  margin-block: 45px;
-}
-.planResult .lineLink {
-  margin-right: 18px;
 }
 .callout {
   margin-top: 35px;
@@ -1236,10 +1197,6 @@ progress::-webkit-progress-value {
   .filters {
     grid-template-columns: 1.3fr 1fr 1fr 1fr auto;
   }
-  .quiz {
-    grid-template-columns: 0.6fr 1fr;
-    gap: 4%;
-  }
   .contact {
     grid-template-columns: 0.7fr 1fr;
     gap: 4%;
@@ -1271,16 +1228,9 @@ progress::-webkit-progress-value {
   .filters .btn {
     padding-inline: 10px;
   }
-  .calcGrid,
-  .quiz {
+  .calcGrid {
     grid-template-columns: 1fr;
     gap: 32px;
-  }
-  .quizPhoto {
-    display: none;
-  }
-  .quiz {
-    max-width: 680px;
   }
   .split > div {
     padding: 32px;
@@ -1409,18 +1359,6 @@ progress::-webkit-progress-value {
   }
   .payment h2 {
     font-size: 2.7rem;
-  }
-  .pie {
-    width: 69px;
-  }
-  .quiz {
-    padding-block: 34px;
-  }
-  .quizContent .eyebrow {
-    font-size: 0.7rem;
-  }
-  .quiz h1 {
-    font-size: 2.55rem;
   }
   .options .choice {
     font-size: 0.94rem;
@@ -1747,8 +1685,7 @@ progress::-webkit-progress-value {
 .funding {
   max-width: 850px;
 }
-.needList,
-.saleSteps {
+.needList {
   border-top: 1px solid var(--rule);
   margin-top: 36px;
 }
@@ -1833,15 +1770,13 @@ progress::-webkit-progress-value {
 .localData {
   margin-bottom: clamp(44px, 6vw, 88px);
 }
-.localData details,
-.saleSteps details {
+.localData details {
   padding: 22px 0;
 }
 .localData details:first-of-type {
   border-top: 1px solid var(--rule);
 }
-.localData summary,
-.saleSteps summary {
+.localData summary {
   font-size: 1.08rem;
   font-weight: 500;
 }
@@ -1875,13 +1810,6 @@ progress::-webkit-progress-value {
 }
 .calcGrid details summary {
   font-weight: 500;
-}
-.planResult > details {
-  margin: 18px 0;
-}
-.planResult > details summary {
-  list-style: revert;
-  display: list-item;
 }
 .listing .info details {
   margin-bottom: 20px;

@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
 import { money } from './data'
+import { useJourney } from './Journey'
+import { budget, kinds } from './buyer'
 import snapshot from './market.json'
 
 const date = (day: string) =>
@@ -138,7 +140,7 @@ export function Market() {
   )
 }
 
-const needs = [
+export const needs = [
   ['down-payment', 'I need help with the down payment'],
   ['monthly', 'I want a lower monthly payment'],
   ['first-home', 'I’m buying my first home'],
@@ -147,6 +149,9 @@ export function Funding() {
   const [params, set] = useSearchParams()
   const selected = needs.find(([id]) => id === params.get('goal'))?.[0]
   const { hud } = useSnapshot()
+  const { active } = useJourney()
+  const model =
+    active && active.mode !== 'Cash purchase' && active.kind !== kinds[4] ? budget(active) : null
   const change = (id: string) => {
     const next = new URLSearchParams(params)
     if (selected === id) next.delete('goal')
@@ -169,9 +174,24 @@ export function Funding() {
             <div hidden={selected !== id} id={'goal-' + id}>
               {id === 'down-payment' ? (
                 <>
+                  {model && model.goal && model.shortfall >= 1 && (
+                    <div className="fundGoal">
+                      <b>From your buying plan</b>
+                      <p>
+                        At {money(model.target)}, you’re about {money(model.shortfall)} short{' '}
+                        {model.downOnly
+                          ? 'on the down payment, with closing costs still to cover'
+                          : 'of estimated upfront costs'}
+                        . Your plan hasn’t counted any assistance.
+                      </p>
+                      <Link className="lineLink" to="/plan">
+                        Adjust my estimate
+                      </Link>
+                    </div>
+                  )}
                   <p>
-                    Two Missouri programs may help with your down payment and closing costs. A participating
-                    lender can check eligibility.
+                    First Place and Next Step may help with your down payment and closing costs. A
+                    participating lender can check eligibility.
                   </p>
                   <p>
                     <a
@@ -257,13 +277,7 @@ export function Funding() {
           · Checked {date(hud.checked)}
         </small>
       </details>
-      <Link
-        className="lineLink"
-        to="/contact?topic=Financing"
-        state={{
-          summary: { Interest: needs.find(([id]) => id === selected)?.[1] || 'Missouri home financing' },
-        }}
-      >
+      <Link className="lineLink" to={'/contact?topic=Financing' + (selected ? '&need=' + selected : '')}>
         Ask Russ about financing
       </Link>
     </div>

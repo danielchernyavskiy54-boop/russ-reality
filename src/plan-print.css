@@ -1,0 +1,161 @@
+.printPlan {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+}
+.printCosts,
+.printFacts {
+  display: none;
+}
+@media print {
+  @page {
+    margin: 0.52in;
+  }
+  body:has(.outcome),
+  html:has(.outcome) {
+    background: #fff;
+    font-size: 11pt;
+  }
+  body:has(.outcome) :is(.desk, .barActions, .skip, .mobileNav, footer, .returnPlan),
+  .outcome
+    :is(
+      .outcomeNav,
+      details,
+      .editLimits,
+      .tryDown,
+      .lineLink,
+      .btn,
+      .nextPlan .callout,
+      .sellerNext,
+      .planAdvice,
+      #matches
+    ) {
+    display: none;
+  }
+  body:has(.outcome) header {
+    background: #fff;
+    color: black;
+    border-bottom: 1pt solid #b49350;
+  }
+  body:has(.outcome) .bar {
+    height: auto;
+    margin: 0;
+    width: 100%;
+    padding: 0 0 12pt;
+  }
+  body:has(.outcome) .brand,
+  body:has(.outcome) .brokerCredit {
+    color: #121512;
+  }
+  body:has(.outcome) :is(.brand small, .brokerCredit strong) {
+    color: #795616;
+  }
+  .outcome {
+    width: 100%;
+    padding: 16pt 0;
+  }
+  .outcome .eyebrow {
+    margin-bottom: 5pt;
+  }
+  .outcome h1 {
+    font-size: 31pt;
+  }
+  .outcome h2 {
+    font-size: 21pt;
+  }
+  .outcome h3 {
+    font-size: 16pt;
+  }
+  .outcome
+    :is(
+      p,
+      li,
+      small,
+      dl > div,
+      .numberLead span,
+      .costPair small,
+      .numberBody .fine,
+      .gapExplanation .fitSplit,
+      .sellerOutcome li p
+    ) {
+    font-size: 10.5pt;
+    line-height: 1.35;
+    color: #23271e;
+  }
+  .outcome .printFacts {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 14pt;
+    font-size: 10pt;
+    margin-top: 12pt;
+  }
+  .printFacts > div + div {
+    text-align: right;
+  }
+  .outcome .planNumbers {
+    margin-top: 15pt;
+    border-radius: 0;
+  }
+  .outcome .numberHeader {
+    grid-template-columns: 1fr 1fr;
+    gap: 8pt;
+    padding: 10pt 14pt;
+    border-bottom: 1px solid var(--rule);
+    background: #fff;
+    color: var(--ink);
+  }
+  .outcome .numberLead strong {
+    font-size: 25pt;
+    color: #795616;
+  }
+  .outcome .numberLead span {
+    font-size: 9.5pt;
+  }
+  .outcome .costPair {
+    padding: 0;
+    gap: 10pt;
+    border: none;
+  }
+  .outcome .costPair > div {
+    padding: 0;
+  }
+  .outcome .costPair b {
+    font-size: 18pt;
+  }
+  .outcome .numberBody {
+    padding: 12pt 14pt;
+  }
+  .outcome .numberBody :is(p, dl) {
+    margin: 6pt 0;
+  }
+  .gapLedger {
+    max-width: 100%;
+  }
+  .gapLedger > div {
+    padding: 3pt 0;
+  }
+  .printCosts {
+    display: grid;
+    gap: 2pt;
+    font-size: 10pt;
+    line-height: 1.35;
+    margin-top: 10pt;
+  }
+  .outcome .nextPlan {
+    display: block;
+    border-top: 1px solid var(--rule);
+    margin-top: 16pt;
+    padding-top: 10pt;
+  }
+  .outcome .nextPlan ol {
+    margin-top: 9pt;
+  }
+  .outcome .nextPlan li {
+    padding-bottom: 5pt;
+  }
+  .sellerOutcome .nextPlan li p {
+    font-size: 11pt;
+    line-height: 1.45;
+    max-width: 90ch;
+  }
+}

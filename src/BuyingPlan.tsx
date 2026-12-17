@@ -5,12 +5,14 @@ import { CheckLabel, Cards } from './ui'
 import { useJourney } from './Journey'
 import { useInventory } from './Inventory'
 import { cities, money } from './data'
-import { estimate, type Loan } from './math'
+import { DownChoices, Dollars } from './CostTools'
+import { PlanNumbers } from './PlanNumbers'
+import { PrintPlan, PrintFacts } from './PlanCopy'
+import { paymentForHome } from './buyer'
 import {
   newBuyer,
   budget,
   matchingHomes,
-  termsFor,
   priorities,
   kinds,
   modes,
@@ -56,15 +58,15 @@ const questions = [
   ],
   [
     'Budget',
-    'Where should we start your budget?',
+    'Which limit do you have in mind?',
     'Use the amount that leaves room for your everyday expenses.',
     'The monthly estimate includes principal, interest, taxes, insurance and any HOA dues. Leave room for utilities and repairs. You can change the assumptions in your results.',
   ],
   [
     'Savings',
-    'How much can you put toward the purchase?',
-    'Keep moving costs and emergency savings separate.',
-    'Include the down payment and closing costs. If you have $15,000 available and closing costs are $6,000, that leaves $9,000 for the down payment.',
+    'How much cash have you set aside?',
+    'Leave out moving costs and emergency savings.',
+    'Choose all upfront costs if this amount also has to cover closing. Pick down payment only if you’ve budgeted separately for closing.',
   ],
   [
     'Financing',
@@ -113,6 +115,7 @@ export function BuyingPlan() {
           See what fits your monthly budget, how much cash to set aside and which sample homes match your
           plans.
         </p>
+        {a.city && <p className="prefillCity">Starting in {a.city}. You can change the area.</p>}
         <button className="btn ink" onClick={() => go(1)}>
           Build my plan <ArrowRight size={19} />
         </button>
@@ -122,25 +125,20 @@ export function BuyingPlan() {
     )
   if (step === 8) return <Results />
   const [label, title, tip, extra] = questions[step - 1]
-  const amount = (name: string, key: 'limit' | 'funds') => (
-    <label className="amount">
-      {name}
-      <span>
-        <span aria-hidden="true">$</span>
-        <input
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          maxLength={10}
-          value={a[key] ? Number(a[key]).toLocaleString('en-US') : ''}
-          placeholder="Enter amount"
-          onChange={(e) => {
-            const v = e.target.value.replace(/[,$\s]/g, '')
-            if (/^\d{0,8}$/.test(v)) set(key === 'limit' ? { limit: v } : { funds: v, unknownFunds: false })
-          }}
-        />
-      </span>
-    </label>
+  const amount = (label: string, key: 'limit' | 'funds') => (
+    <div
+      className="amount"
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && ready && !(e.target as HTMLInputElement).matches('[aria-invalid=true]'))
+          advance()
+      }}
+    >
+      <Dollars
+        label={label}
+        value={a[key]}
+        onChange={(v) => set(key === 'limit' ? { limit: v } : { funds: v, unknownFunds: false })}
+      />
+    </div>
   )
   let content: ReactNode
   let ready = false
@@ -165,7 +163,14 @@ export function BuyingPlan() {
             set({
               kind,
               help: kind === kinds[4] ? false : a.help,
-              terms: kind === a.kind ? a.terms : { ...a.terms, percent: kind === kinds[4] ? 20 : 5 },
+              terms:
+                kind === a.kind
+                  ? a.terms
+                  : kind === kinds[4]
+                    ? { ...a.terms, percent: 20 }
+                    : a.kind === kinds[4]
+                      ? { ...a.terms, percent: newBuyer().terms.percent }
+                      : a.terms,
             })
           }
         />
@@ -183,7 +188,9 @@ export function BuyingPlan() {
                 set({
                   mode: modes.find((x) => x === v)!,
                   limit: '',
-                  ...(cash !== (v === 'Cash purchase') ? { funds: '', unknownFunds: false } : {}),
+                  ...(v === 'Cash purchase' && a.fundsUse === 'down'
+                    ? { funds: '', unknownFunds: false, fundsUse: 'total' }
+                    : {}),
                   stage: v === 'Cash purchase' ? '' : a.stage,
                   help: v === 'Cash purchase' ? false : a.help,
                 })
@@ -199,6 +206,16 @@ export function BuyingPlan() {
                   : 'Maximum home price',
               'limit',
             )}
+          {a.mode === 'Monthly payment' && Number(a.limit) > 20000 && (
+            <button className="lineLink" onClick={() => set({ mode: 'Purchase price' })}>
+              Use {money(+a.limit)} as a home price instead
+            </button>
+          )}
+          {a.mode === 'Purchase price' && Number(a.limit) > 0 && Number(a.limit) < 20000 && (
+            <button className="lineLink" onClick={() => set({ mode: 'Monthly payment' })}>
+              Use {money(+a.limit)} as a monthly payment instead
+            </button>
+          )}
           {a.limit && Number(a.limit) === 0 && (
             <small role="alert">Choose a positive amount or select “Not sure yet”.</small>
           )}
@@ -209,8 +226,22 @@ export function BuyingPlan() {
       ready = !!a.funds || a.unknownFunds
       content = (
         <>
+          {!cash && (
+            <div className="fundUse" role="group" aria-label="What does your cash cover?">
+              <button aria-pressed={a.fundsUse === 'total'} onClick={() => set({ fundsUse: 'total' })}>
+                All upfront costs
+              </button>
+              <button aria-pressed={a.fundsUse === 'down'} onClick={() => set({ fundsUse: 'down' })}>
+                Down payment only
+              </button>
+            </div>
+          )}
           {amount(
-            cash ? 'Total cash including closing costs' : 'Savings for down payment and closing costs',
+            cash
+              ? 'Total cash including closing costs'
+              : a.fundsUse === 'down'
+                ? 'Down payment budget'
+                : 'Savings for down payment and closing costs',
             'funds',
           )}
           <label className="tick">
@@ -221,6 +252,22 @@ export function BuyingPlan() {
             />{' '}
             I’m not sure yet
           </label>
+          {!cash && (
+            <div className="stepDown">
+              <b>Example down payment</b>
+              <DownChoices loan={a.terms} invest={a.kind === kinds[4]} change={(terms) => set({ terms })} />
+              <small>
+                {a.fundsUse === 'total'
+                  ? 'We’ll split the total between ' +
+                    +a.terms.percent.toFixed(3) +
+                    '% down and ' +
+                    a.terms.closing +
+                    '% closing costs.'
+                  : 'We’ll budget ' + a.terms.closing + '% closing costs separately.'}{' '}
+                You can adjust both in your plan.
+              </small>
+            </div>
+          )}
           {!cash && a.kind !== kinds[4] && (
             <label className="tick">
               <input type="checkbox" checked={a.help} onChange={(e) => set({ help: e.target.checked })} />{' '}
@@ -251,6 +298,8 @@ export function BuyingPlan() {
         />
       )
   }
+  const editing = step < 7 && !!canUpdate
+  const advance = () => go(editing ? 8 : step === 4 && cash ? 6 : step + 1)
   const position = cash && step > 5 ? step - 1 : step,
     total = cash ? 6 : 7
   return (
@@ -262,7 +311,7 @@ export function BuyingPlan() {
         </small>
       </div>
       <progress value={position} max={total} aria-label="Buying plan progress" />
-      <div className="question" key={step}>
+      <div className="question stepBody" key={step}>
         <h1 tabIndex={-1} ref={heading}>
           {title}
         </h1>
@@ -279,85 +328,28 @@ export function BuyingPlan() {
           </p>
         </details>
       </div>
-      {step < 7 && canUpdate && ready && (
-        <button className="lineLink updatePlan" onClick={() => go(8)}>
-          Update my plan
-        </button>
-      )}
-      <div className="row">
+      <div className="row stepActions">
         <button className="prev" onClick={() => go(step === 6 && cash ? 4 : step - 1)}>
           <ArrowLeft size={17} /> Back
         </button>
-        <button className="btn ink" disabled={!ready} onClick={() => go(step === 4 && cash ? 6 : step + 1)}>
-          {step === 7 ? 'See my plan' : 'Continue'}
+        <button className="btn ink" disabled={!ready} onClick={advance}>
+          {step === 7 ? 'See my plan' : editing ? 'Update my plan' : 'Continue'}
           <ArrowRight size={17} />
         </button>
       </div>
+      {editing && (
+        <button
+          className="lineLink updatePlan"
+          disabled={!ready}
+          onClick={() => go(step === 4 && cash ? 6 : step + 1)}
+        >
+          Continue editing answers
+        </button>
+      )}
     </section>
   )
 }
 
-function Assumptions({ cash }: { cash: boolean }) {
-  const { buyer: a, update } = useJourney()
-  const field = (key: keyof Loan, name: string, min = 0, max = 1000000) => (
-    <label>
-      {name}
-      <input
-        type="number"
-        min={min}
-        max={max}
-        step="any"
-        inputMode="decimal"
-        value={a.terms[key] || ''}
-        placeholder="0"
-        onChange={(e) =>
-          update({
-            ...a,
-            terms: { ...a.terms, [key]: Math.min(max, Math.max(min, Number(e.target.value))) },
-          })
-        }
-      />
-    </label>
-  )
-  return (
-    <details>
-      <summary>
-        Adjust these estimates <ChevronDown size={18} />
-      </summary>
-      <div className="fields">
-        {!cash && (
-          <>
-            {field('percent', 'Down payment (%)', 0, 99)}
-            {field('rate', 'Interest rate (%)', 0, 100)}
-            <label>
-              Fixed term
-              <select
-                value={a.terms.years}
-                onChange={(e) => update({ ...a, terms: { ...a.terms, years: Number(e.target.value) } })}
-              >
-                {[10, 15, 20, 25, 30].map((n) => (
-                  <option key={n} value={n}>
-                    {n} years
-                  </option>
-                ))}
-              </select>
-            </label>
-            {a.terms.percent < 20 && field('mi', 'Mortgage insurance ($/mo)')}
-          </>
-        )}
-        {field('closing', 'Closing costs (%)', 0, 100)}
-        {field('tax', 'Taxes ($/year)')}
-        {field('insurance', 'Home insurance ($/year)')}
-        {field('hoa', 'Example HOA ($/mo)')}
-      </div>
-      <small>
-        Sample homes use their own HOA dues.{' '}
-        {!cash &&
-          'The mortgage insurance example drops to zero at 20% down. Check your actual terms with a lender.'}
-      </small>
-    </details>
-  )
-}
 function nextSteps(a: Buyer) {
   const cash = a.mode === 'Cash purchase',
     soon = timeline.indexOf(a.timing) < 2
@@ -388,16 +380,16 @@ function Results() {
   const { homes } = useInventory()
   const cash = a.mode === 'Cash purchase',
     invest = a.kind === kinds[4]
-  const { terms: t, cost: m, cap, reason } = budget(a)
-  const sample = !Number.isFinite(cap)
-  const items = matchingHomes(a, homes).slice(0, 3)
+  const { terms: t, cap } = budget(a)
+  const all = matchingHomes(a, homes)
+  const items = all.slice(0, 3)
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => heading.current?.focus({ preventScroll: true }), [])
   const rows = [
     a.city,
     a.kind,
     a.limit ? money(+a.limit) + (a.mode === 'Monthly payment' ? ' / month' : ' maximum') : a.mode,
-    a.funds ? money(+a.funds) : 'Unsure',
+    a.funds ? money(+a.funds) + (a.fundsUse === 'down' ? ' down' : ' total') : 'Unsure',
     a.stage,
     a.timing,
     a.wants.join(', '),
@@ -410,15 +402,23 @@ function Results() {
           ? 'Your starting point'
           : 'Your plan for ' + a.city}
       </h1>
+      <PrintFacts>
+        <b>
+          {a.city} · {a.kind}
+        </b>
+        <br />
+        {a.timing} · {a.wants.join(', ')}
+      </PrintFacts>
       <div className="outcomeNav">
         <a className="lineLink" href="#matches">
           {items.length
-            ? 'See ' + items.length + ' matching ' + (items.length === 1 ? 'home' : 'homes')
-            : 'Review search'}
+            ? 'See ' + all.length + ' matching ' + (all.length === 1 ? 'home' : 'homes')
+            : 'Adjust my search'}
         </a>
         <a className="lineLink" href="#steps">
           My next steps
         </a>
+        <PrintPlan />
       </div>
       <details className="reviewPlan">
         <summary>
@@ -447,49 +447,69 @@ function Results() {
           Start over
         </button>
       </details>
-      <div className="budgetPanel">
-        {cap > 0 ? (
-          <div className="figures">
-            <div>
-              <small>{sample ? 'Illustrative price' : 'Estimated price limit'}</small>
-              <strong>{money(t.price)}</strong>
-              {(sample || reason !== 'Your price limit') && (
-                <span>{sample ? 'No budget set' : reason}</span>
-              )}
-            </div>
-            <div>
-              <small>{cash ? 'Monthly ownership costs' : 'Monthly estimate'}</small>
-              <strong>{money(m.monthly)}</strong>
-              <span>{cash ? 'Taxes, insurance and HOA' : 'Includes taxes, insurance and HOA'}</span>
-            </div>
-            <div>
-              <small>Estimated upfront cash</small>
-              <strong>{money(m.cash)}</strong>
-              <span>
-                {money(m.down)} {cash ? 'price' : 'down'} + {money(m.closing)} closing
-              </span>
-            </div>
-          </div>
+      <PlanNumbers />
+      <section id="matches">
+        <h2>{items.length ? 'Homes that fit' : 'No matching sample homes'}</h2>
+        {items.length ? (
+          <>
+            <p>Sample homes sorted by your priorities. Each uses its own HOA dues.</p>
+            <Cards
+              items={items}
+              explain={(h) => {
+                const cost = paymentForHome(h, a)
+                return (
+                  <span className="matchNote">
+                    <Check size={16} /> {cap === Infinity ? 'Example costs' : 'Within your limits'} ·{' '}
+                    {money(cost.monthly)}/mo · {money(cost.cash)} upfront
+                  </span>
+                )
+              }}
+            />
+          </>
         ) : (
-          <div>
-            <h2>These costs exceed your limits</h2>
+          <>
             <p>
-              Try different assumptions or review your budget. You can still explore your next steps below.
+              {a.city === 'Another area'
+                ? 'The sample collection covers only the listed towns.'
+                : 'None of the sample homes meet every selection. Russ can help you check what’s available.'}{' '}
+              Choose which preferences to change, or ask Russ about your search.
             </p>
-          </div>
+            <div className="actions">
+              <button className="lineLink" onClick={() => go(1)}>
+                Change area
+              </button>
+              <button className="lineLink" onClick={() => go(2)}>
+                Change property type
+              </button>
+              <button className="lineLink" onClick={() => go(3)}>
+                Review budget
+              </button>
+            </div>
+          </>
         )}
-        <p>
-          {cash ? 'Cash purchase' : t.percent + '% down at ' + t.rate + '% for ' + t.years + ' years'} ·{' '}
-          {t.closing}% closing costs. Illustrative figures only.{' '}
-          {cash ? '' : 'A lender must confirm loan terms and eligibility.'}
-        </p>
-        <Assumptions cash={cash} />
-        {!cash && cap > 0 && (
-          <Link to="/financing?from=plan" className="lineLink">
-            Compare payment options
+      </section>
+      {all.length > items.length && (
+        <Link id="moreMatches" to="/buy?plan=1" className="btn outline">
+          See all {all.length} matches
+        </Link>
+      )}
+      <section className="nextPlan" id="steps">
+        <div>
+          <h2>Your next 3 steps</h2>
+          <ol>
+            {nextSteps(a).map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ol>
+        </div>
+        <div className="callout night">
+          <h3>Talk through your plan with Russ</h3>
+          <p>Review a draft first. Your financial details stay out unless you add them.</p>
+          <Link className="btn gold" to="/contact?topic=Buying&from=plan">
+            Ask Russ about my plan
           </Link>
-        )}
-      </div>
+        </div>
+      </section>
       <div className="planAdvice">
         <h2>
           {cash ? 'Before you buy with cash' : invest ? 'Financing an investment' : 'Financing to explore'}
@@ -533,63 +553,6 @@ function Results() {
           </>
         )}
       </div>
-      <section id="matches">
-        <h2>{items.length ? 'Homes that fit' : 'No matching sample homes'}</h2>
-        {items.length ? (
-          <>
-            <p>Illustrative properties sorted by your priorities. Each uses its own HOA dues.</p>
-            <Cards
-              items={items}
-              explain={(h) => {
-                const cost = estimate(termsFor(a, h.price, h.hoa))
-                return (
-                  <span className="matchNote">
-                    <Check size={16} /> {cap === Infinity ? 'Example costs' : 'Within your limits'} ·{' '}
-                    {money(cost.monthly)}/mo · {money(cost.cash)} upfront
-                  </span>
-                )
-              }}
-            />
-          </>
-        ) : (
-          <>
-            <p>
-              {a.city === 'Another area'
-                ? 'The sample collection covers only the listed towns.'
-                : 'The preview has no homes that meet all your selections. This says nothing about real availability.'}{' '}
-              Choose which preferences to change, or ask Russ about your search.
-            </p>
-            <div className="actions">
-              <button className="lineLink" onClick={() => go(1)}>
-                Change area
-              </button>
-              <button className="lineLink" onClick={() => go(2)}>
-                Change property type
-              </button>
-              <button className="lineLink" onClick={() => go(3)}>
-                Review budget
-              </button>
-            </div>
-          </>
-        )}
-      </section>
-      <section className="nextPlan" id="steps">
-        <div>
-          <h2>Your next 3 steps</h2>
-          <ol>
-            {nextSteps(a).map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ol>
-        </div>
-        <div className="callout night">
-          <h3>Talk through your plan with Russ</h3>
-          <p>Review a draft first. Your financial details stay out unless you add them.</p>
-          <Link className="btn gold" to="/contact?topic=Buying&from=plan">
-            Ask Russ about my plan
-          </Link>
-        </div>
-      </section>
     </div>
   )
 }

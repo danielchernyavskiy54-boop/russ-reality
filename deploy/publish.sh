@@ -5,6 +5,11 @@ cd "$(dirname "$0")/.."
 test -s dist/index.html
 test -s dist/assets/ozarks.webp
 test -s dist/plan/index.html
+test -s dist/buy/index.html
+test -s dist/saved/index.html
+test -s dist/sell/index.html
+test -s dist/valuation/index.html
+test -s dist/contact/index.html
 test -s dist/financing/index.html
 test -s dist/funding/index.html
 test -s dist/insights/index.html

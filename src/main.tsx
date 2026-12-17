@@ -8,6 +8,10 @@ import '@fontsource/cormorant-garamond/latin-500-italic.css'
 import '@fontsource/cormorant-garamond/latin-600.css'
 import './style.css'
 import './buying.css'
+import './costs.css'
+import './selling.css'
+import './discovery.css'
+import './plan-print.css'
 
 const root = document.getElementById('root')!
 const app = (

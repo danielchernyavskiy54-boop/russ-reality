@@ -8,6 +8,9 @@ The homepage leads with a city or ZIP search. A visitor following a more specifi
 | Explore Missouri down payment help | [Google search example](https://russ.chillyx.com/funding?goal=down-payment&utm_source=google&utm_medium=cpc&utm_campaign=down_payment) | Review First Place and Next Step, then compare an illustrative down payment |
 | Budget for a first home | [Facebook example](https://russ.chillyx.com/funding?goal=first-home&utm_source=facebook&utm_medium=paid_social&utm_campaign=first_home) | See the cash costs guide |
 | Check monthly costs | [Mortgage calculator](https://russ.chillyx.com/financing) | Compare payments and cash needed at closing |
+| Compare two homes | [Saved homes](https://russ.chillyx.com/saved) | Save two example properties and compare monthly costs and cash needed |
+| Prepare to sell | [Selling plan](https://russ.chillyx.com/valuation) | Describe the property, select priorities and prepare for a pricing review |
+| Compare offers | [Seller proceeds](https://russ.chillyx.com/sell#proceeds) | Estimate net proceeds and explore buying another home |
 | Understand local prices | [Springfield market](https://russ.chillyx.com/insights) | Read the dated trend or explore a payment |
 
 Use these for preview testing only. The app reads simple campaign labels from the landing URL into memory and maps the source to an allowed practice category for signed-in staff. It has no conversion reporting, pixel or live form delivery. Keep personal information out of campaign URLs.
@@ -23,6 +26,14 @@ Use these for preview testing only. The app reads simple campaign labels from th
 | Seller search | How do I sell and buy at the same time? | [Two moves](https://russ.chillyx.com/insights/buy-and-sell) | Prepare a pricing review |
 
 Use approved production URLs for promotion. Validate original page content, sources, titles, social previews and canonical URLs before sharing. Check county report dates monthly and program information before advertising. The article library uses dated examples. Refresh the associated text and review date together.
+
+## Preview checks before sharing
+
+1. Enter $2,500 a month, then $10,000 for all upfront costs with the standard example. Check that the plan explains why a $331,410 payment target gives a $125,000 search price. Change the savings to down payment only. The new limit is $200,000 with $6,000 more for closing.
+2. With a $375,000 price limit and $30,000 for all upfront costs, compare the plan, Clover Field and the calculator. Expect $2,762 per month in all three under the initial assumptions. Try 10% down in the calculator and check that the original plan stays unchanged until applied.
+3. Start a plan from Oak Terrace. Its $95 monthly HOA should follow the price into the plan. Other sample homes keep their own dues.
+4. Try a sale with a $347,000 price, $201,208 payoff, $14,211 fees, $4,712 other costs and $3,900 credits. The net is $122,969. A $350,000 offer with $9,000 credits yields $2,100 less using the same other costs.
+5. Inspect email drafts with financial sharing off and on. Test the return links and both print layouts. Use only synthetic values. Do not send test drafts.
 
 ## Measurement specification for production
 

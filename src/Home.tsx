@@ -1,9 +1,22 @@
+import { useContext, useState, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Calculator, HandCoins, MapPin, Search, Compass, ArrowUpRight } from 'lucide-react'
-import { Cards, Split } from './ui'
-import { cities } from './data'
+import {
+  Calculator,
+  HandCoins,
+  MapPin,
+  Search,
+  Compass,
+  ArrowUpRight,
+  ArrowRight,
+  ArrowLeft,
+} from 'lucide-react'
+import { Cards, Split, savedContext } from './ui'
+import { cities, money } from './data'
+import { useJourney } from './Journey'
+import { budget, matchingHomes, newBuyer } from './buyer'
+import { useInventory } from './Inventory'
+import { Dollars, loanLine } from './CostTools'
 import { citiesForGuides } from './guides'
-import { articles } from './editorial'
 export function LocationList() {
   return (
     <datalist id="cities">
@@ -16,6 +29,8 @@ export function LocationList() {
 
 function Hero() {
   const navigate = useNavigate()
+  const { step, update, buyer, saleStep } = useJourney()
+  const city = useRef<HTMLInputElement>(null)
   return (
     <section className="hero">
       <div className="backdrop">
@@ -45,6 +60,7 @@ function Hero() {
             <MapPin size={21} />
             <input
               name="q"
+              ref={city}
               type="search"
               list="cities"
               autoComplete="off"
@@ -60,63 +76,199 @@ function Hero() {
           <nav className="buyerTools" aria-label="Home buying tools">
             <Link to="/funding?goal=down-payment">
               <HandCoins size={23} aria-hidden="true" />
-              Down Payment Help
+              <span>Down Payment Help</span>
             </Link>
-            <Link className="planTool" to="/plan">
+            <Link
+              className="planTool"
+              to="/plan"
+              onClick={() => {
+                const t = cities.find((c) => c.toLowerCase() === city.current?.value.trim().toLowerCase())
+                if (t && !step && !buyer.city) update({ ...buyer, city: t })
+              }}
+            >
               <Compass size={23} aria-hidden="true" />
-              My Buying Plan
+              <span>{step === 8 ? 'View My Plan' : step ? 'Resume My Plan' : 'My Buying Plan'}</span>
             </Link>
             <Link to="/financing">
               <Calculator size={23} aria-hidden="true" />
-              Mortgage Calculator
+              <span>Mortgage Calculator</span>
             </Link>
           </nav>
+          <Link to="/sell" className="heroSell">
+            {saleStep ? 'My selling plan' : 'Selling a home?'}{' '}
+            <span>
+              {saleStep ? 'Continue' : 'Start here'} <ArrowRight size={16} />
+            </span>
+          </Link>
         </div>
         <small className="demoLabel">Website preview · Illustrative homes</small>
       </div>
     </section>
   )
 }
-export function InsightsGrid({ items = articles }) {
+function Featured() {
+  const { active } = useJourney()
+  const { homes, featured } = useInventory()
+  const { ids } = useContext(savedContext)
+  const matching = active ? matchingHomes(active, homes) : []
+  const plan = matching.length > 0
+  const items = plan ? matching.slice(0, 3) : featured
+  const rail = useRef<HTMLDivElement>(null)
+  const [index, setIndex] = useState(0)
+  const step = (by: number) => {
+    const el = rail.current?.querySelector('.cards')
+    if (!el) return
+    const child = el.children[Math.max(0, Math.min(items.length - 1, index + by))] as HTMLElement
+    el.scrollTo({
+      left: child.offsetLeft,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    })
+  }
   return (
-    <div className="cards">
-      {items.map((a) => (
-        <Link key={a.id} className="article" to={'/insights/' + a.id}>
-          <div className="pic">
-            <img loading="lazy" src={a.image} alt="" />
-          </div>
-          <small>
-            {a.category} · {a.readTime}
-          </small>
-          <h3>{a.title}</h3>
+    <section className="wrap section featured" id="featured">
+      <div className="row">
+        <h2>{plan ? 'Homes that fit' : 'Featured homes'}</h2>
+        <Link className="lineLink" to={plan ? '/buy?plan=1' : '/buy'}>
+          {plan ? 'See matches' : 'See all homes'}
         </Link>
-      ))}
-    </div>
+      </div>
+      <div
+        ref={rail}
+        className="featureRail"
+        onScrollCapture={(e) => {
+          const el = e.target as HTMLElement
+          if (el.classList.contains('cards'))
+            setIndex(
+              Math.min(items.length - 1, Math.round(el.scrollLeft / Math.max(el.clientWidth * 0.9, 1))),
+            )
+        }}
+      >
+        <Cards items={items} />
+      </div>
+      <div className="railEnd">
+        {ids.length > 0 ? (
+          <Link className="lineLink" to="/saved">
+            {ids.length > 1 ? 'Compare saved homes' : 'View saved home'} <ArrowRight size={16} />
+          </Link>
+        ) : (
+          <small>Save two homes to compare costs.</small>
+        )}
+        {items.length > 1 && (
+          <div className="railControls">
+            <button
+              className="icon"
+              aria-label="Previous home"
+              disabled={index === 0}
+              onClick={() => step(-1)}
+            >
+              <ArrowLeft size={18} />
+            </button>
+            <button
+              className="icon"
+              aria-label="Next home"
+              disabled={index === items.length - 1}
+              onClick={() => step(1)}
+            >
+              <ArrowRight size={18} />
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+function HomeBudget() {
+  const { step, buyer, update, go, active } = useJourney()
+  const navigate = useNavigate()
+  const [limit, set] = useState('')
+  const trial = { ...newBuyer(), mode: 'Monthly payment' as const, limit, unknownFunds: true }
+  const numbers = budget(active ?? trial)
+  const viable = !!numbers.cap && Number.isFinite(numbers.cap)
+  function start() {
+    if (!step && +limit > 0 && viable) {
+      update({ ...buyer, mode: 'Monthly payment', limit })
+      go(1)
+    }
+    navigate('/plan')
+  }
+  return (
+    <section className="wrap homePlan">
+      <Split
+        img="interior.jpg"
+        tag="Buying a home"
+        title={active ? 'Your buying plan' : step ? 'Pick up where you left off' : 'What fits your budget?'}
+        dark
+      >
+        {step ? (
+          <p>
+            {active
+              ? viable
+                ? 'Your plan points to ' +
+                  money(numbers.cap) +
+                  ' at about ' +
+                  money(numbers.cost.monthly) +
+                  ' per month. Review your costs and the homes that fit.'
+                : 'Review your numbers and decide what to check with Russ.'
+              : 'Your answers are still here. Finish your plan to compare upfront costs and see which homes fit.'}
+          </p>
+        ) : (
+          <>
+            <p>Start with a monthly payment. See a price before you factor in savings.</p>
+            <Dollars label="Monthly budget" value={limit} onChange={set} placeholder="Enter a payment" />
+            <div className="trialResult" role="status">
+              {limit &&
+                (+limit > 20000 ? (
+                  'That’s a large monthly amount. Check that you entered a payment.'
+                ) : viable ? (
+                  <>
+                    <strong>{money(numbers.cap)}</strong> estimated price{' '}
+                    <small>About {money(numbers.cost.cash)} upfront</small>
+                  </>
+                ) : (
+                  'The monthly cost estimate starts at ' + money(numbers.fixed) + ' before the loan.'
+                ))}
+            </div>
+            <small>
+              {loanLine(trial.terms)}. Includes {money(numbers.fixed)}/mo in example tax and insurance.
+            </small>
+          </>
+        )}
+        <button className="btn gold" onClick={start}>
+          {active
+            ? 'Review my plan'
+            : step
+              ? 'Continue my plan'
+              : limit && viable
+                ? 'Use this payment in my plan'
+                : 'Build my buying plan'}{' '}
+          <ArrowRight size={17} />
+        </button>
+      </Split>
+    </section>
   )
 }
 
 export function HomePage() {
+  const { saleStep } = useJourney()
   return (
     <>
       <Hero />
-      <section className="wrap section featured">
-        <div className="row">
-          <h2>Featured homes</h2>
-          <Link className="lineLink" to="/buy">
-            See all homes
-          </Link>
-        </div>
-        <Cards />
-      </section>
-      <section className="wrap homePlan">
-        <Split img="interior.jpg" tag="Buying a home" title="What fits your budget?" dark>
+      <Featured />
+      <HomeBudget />
+      <section className="wrap section sellerInvite">
+        <Split reverse img="kitchen.jpg" tag="Selling a home" title="What would you keep after the sale?">
           <p>
-            Start with a monthly payment or a price. See what you’d need upfront and which sample homes fit.
-            No email required.
+            Compare two offers after selling costs, then ask Russ how recent sales in your area could shape
+            your asking price.
           </p>
-          <Link className="btn gold" to="/plan">
-            Build my buying plan
-          </Link>
+          <div className="actions">
+            <Link className="btn ink" to="/sell">
+              Sell with Russ
+            </Link>
+            <Link className="lineLink" to={saleStep ? '/valuation' : '/sell#proceeds'}>
+              {saleStep ? 'My selling plan' : 'Estimate my proceeds'}
+            </Link>
+          </div>
         </Split>
       </section>
       <section className="wrap duo meetRuss">
@@ -169,14 +321,6 @@ export function HomePage() {
             See Springfield market trends
           </Link>
         </div>
-      </section>
-      <section className="wrap section">
-        <Split reverse img="kitchen.jpg" tag="Selling a home" title="Planning your next move?">
-          <p>See how nearby sales, improvements and your timing can shape a pricing conversation.</p>
-          <Link className="btn ink" to="/sell">
-            Sell with Russ
-          </Link>
-        </Split>
       </section>
     </>
   )

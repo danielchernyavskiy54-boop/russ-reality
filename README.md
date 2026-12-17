@@ -4,6 +4,14 @@
 
 An interactive Southwest Missouri real estate website built with React, TypeScript and Vite. Public routes have pre-rendered HTML, a canonical URL, social preview metadata and structured data. The sitemap omits individual sample listings, sold examples, credits and saved homes. Search filters live in the URL. Only saved home IDs use local storage. Buyer and seller plans stay in React memory across internal navigation. The buyer model uses the fixed-rate calculator to cap purchase price by monthly payment and upfront cash. Property matching uses each sample’s own HOA. A draft can include selected preferences, an outside listing address and a question. Financial fields require an explicit opt-in for each new draft. Calling, copying or opening email uses the visitor’s device. There is no customer submission or delivery confirmation endpoint.
 
+## How the estimates connect
+
+- The buying plan shows a price based on the monthly target or purchase price, then applies the cash limit. Buyers choose whether savings cover the whole purchase or just the down payment. Unknown savings and zero savings are different. Assistance is never added automatically.
+- The plan, calculator, articles and saved-home comparison share a 5% down, 30-year, 6.5% fixed example with 3% closing costs. Property tax and home insurance are fixed examples of $3,000 and $1,800 per year. The conventional example includes $110 in monthly mortgage insurance below 20% down. Every amount can be adjusted. These figures are illustrative and do not track current rates.
+- The saved page compares two homes using the active plan and each home’s HOA. A price change in the calculator keeps the last edited down payment in dollars or percent. Applying a calculator scenario to a plan uses its percentage across properties. The plan’s budget limits remain in place unless the visitor chooses a different limit or changes payment method.
+- The selling plan produces a checklist. The proceeds calculator subtracts the entered payoff, agreed fees, other costs and buyer credits from a proposed price. All cost fields need values before a net can be used. A second offer keeps the same payoff, fees and other costs. Only the visitor can choose to carry positive proceeds into a buying plan.
+- The browser can print a plan or save a copy where supported. Copies include the displayed financial assumptions. Refreshing clears all plan answers and calculator scenarios. A visitor must opt into including financial details in a draft.
+
 ## Run locally
 
 Use Node 24.12+ and pnpm 11. The data updater and preview deployment also need Python 3.9+ with time zone data.

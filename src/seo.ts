@@ -18,8 +18,8 @@ const sections: Record<string, [string, string, string?]> = {
   ],
   '/sell': [
     'Selling a Home in Southwest Missouri',
-    'Prepare for a pricing conversation with Russ. Share your home’s condition, recent work and preferred sale date.',
-    'kitchen.jpg',
+    'Build a selling plan, estimate net proceeds and compare offers. Ask Russ to review nearby sales for your Southwest Missouri home.',
+    'home-3.jpg',
   ],
   '/sold': [
     'Sold Homes Portfolio Preview',
@@ -56,10 +56,13 @@ const sections: Record<string, [string, string, string?]> = {
   ],
   '/valuation': [
     'Prepare for a Missouri Home Pricing Review',
-    'Describe property features and improvements to prepare for a comparable sales review with Russ.',
+    'Plan a sale in three steps. Get a checklist based on your property, timing and priorities and prepare for a pricing review with Russ.',
     'kitchen.jpg',
   ],
-  '/saved': ['Saved Homes', 'Revisit your favorite example homes on this device.'],
+  '/saved': [
+    'Compare Saved Homes',
+    'Compare two saved homes by monthly estimate, upfront costs, dues and features on this device.',
+  ],
   '/privacy': ['Privacy', 'How this preview handles saved homes, calculators and email drafts.'],
   '/terms': ['Terms and copyright', 'Preview terms, property information and copyright concerns.'],
   '/admin': ['Office sign-in', 'Private preview workspace for Russ and the site administrator.'],

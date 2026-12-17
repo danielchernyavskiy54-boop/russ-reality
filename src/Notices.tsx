@@ -57,7 +57,9 @@ export function Terms() {
       <h2>Estimates and local data</h2>
       <p>
         Payment examples depend on the assumptions you enter. Confirm rates, fees and program eligibility
-        with a lender. Area trends describe a market and cannot determine an individual property’s value.
+        with a lender. Seller estimates use the price, payoff and expenses you enter. Verify the figures
+        with your closing company. Area trends describe a market and cannot determine an individual
+        property’s value.
       </p>
       <h2>Images and corrections</h2>
       <p>
