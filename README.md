@@ -1,6 +1,6 @@
 # Russ Realty Group
 
-[Open the public preview](https://russ.chillyx.com/)
+[Open the public preview](https://russrealty417.com/)
 
 An interactive Southwest Missouri real estate website built with React, TypeScript and Vite. Public routes have pre-rendered HTML, a canonical URL, social preview metadata and structured data. The sitemap omits individual sample listings, sold examples, credits and saved homes. Search filters live in the URL. Only saved home IDs use local storage. Buyer and seller plans stay in React memory across internal navigation. The buyer model uses the fixed-rate calculator to cap purchase price by monthly payment and upfront cash. Property matching uses each sample’s own HOA. A draft can include selected preferences, an outside listing address and a question. Financial fields require an explicit opt-in for each new draft. Calling, copying or opening email uses the visitor’s device. There is no customer submission or delivery confirmation endpoint.
 
@@ -30,11 +30,13 @@ The build generates directory indexes and a sitemap. Preview pages request no in
 
 The current host runs a dedicated, loopback-only Caddy service behind a Cloudflare tunnel. See [the Caddy configuration](deploy/Caddyfile) and [release script](deploy/publish.sh). On the configured host, set `RUSS_ROOT` to the dedicated release directory and run `bash deploy/publish.sh` after a successful build. The script switches the current symlink and retains the prior release as previous. To revert, atomically replace current with a symlink to the previous release. No change to DNS is needed for content updates.
 
-For a fresh deployment, configure a static server with the release directory as its working directory, create an isolated tunnel for the preview hostname, set its host header to match, and route it to the loopback address in the Caddyfile. Verify the home page, a detail URL, a direct article link and the robots header over HTTPS. The preview uses user services that start at sign-in.
+Use `https://russrealty417.com` for public links. GoDaddy holds the registration. The Cloudflare configuration routes the apex, `www.russrealty417.com` and `russ.chillyx.com` through the dedicated Russ tunnel. Preserve each incoming hostname on its own route to `http://127.0.0.1:18791` so Caddy can redirect both aliases to the apex and keep paths and query strings intact. The last tunnel rule returns 404 for unmatched hosts.
+
+Before enabling permanent redirects, verify valid HTTPS certificates for the apex and both aliases. Check a direct link such as `/buy?q=Nixa` through each hostname, then check the home page, a property, an article, the office sign-in page and the robots header. Keep the indexing block while sample homes are public. The preview uses user services that start at sign-in.
 
 ## Private demo office
 
-The [office](https://russ.chillyx.com/admin) has its own API. Vite by itself only serves the static preview. On the configured host run `bash deploy/office.sh` with `RUSS_ROOT` set before running `bash deploy/configure.sh`. Repeat the office step after changes to the service or sample catalog. The installer uses the absolute path of the current Node runtime. Check that path after runtime upgrades. The office runs as its own user service, restricted to Unix sockets. The production preview origin for authenticated writes is fixed to the ChillyX preview in the office entry point.
+The [office](https://russrealty417.com/admin) has its own API. Vite by itself only serves the static preview. On the configured host run `bash deploy/office.sh` with `RUSS_ROOT` set before running `bash deploy/configure.sh`. Repeat the office step after changes to the service or sample catalog. The installer uses the absolute path of the current Node runtime. Check that path after runtime upgrades. The office runs as its own user service, restricted to Unix sockets. Authenticated writes require the canonical HTTPS origin defined in [src/data.ts](src/data.ts). Republish both the site and the office when that origin changes.
 
 The server creates two random access codes in separate owner-only files under `$RUSS_ROOT/private`, outside the release. Danny and Russ both manage samples. Only Danny records launch reviews. To rotate a code, move only that user's access file to protected storage and restart `russ-realty-office.service` to create its replacement. A service restart invalidates all sessions. Keep codes out of URLs, version control, screenshots and logs. Session cookies expire after one hour. Access files are for a limited preview. Require individual production identities, MFA, recovery and revocation procedures before enabling customer data.
 
@@ -44,7 +46,7 @@ The browser applies demo pricing, visibility and featured order after loading th
 
 ## Local housing data
 
-Run `python3 scripts/refresh.py src/market.json` before a new build to update the dated fallback. The [funding page](https://russ.chillyx.com/funding) and [market page](https://russ.chillyx.com/insights) check the site's own `/market.json` for newer data. Visitors contact no third-party data services to load it. Sources and check dates are included in the snapshot.
+Run `python3 scripts/refresh.py src/market.json` before a new build to update the dated fallback. The [funding page](https://russrealty417.com/funding) and [market page](https://russrealty417.com/insights) check the site's own `/market.json` for newer data. Visitors contact no third-party data services to load it. Sources and check dates are included in the snapshot.
 
 On the existing preview host, set `CADDY_BIN` and `RUSS_ROOT` and run `bash deploy/configure.sh` after publishing to install the data updater and the Caddy configuration. Repeat when those files change. The user timer checks daily at 7:10 a.m. Central. News refreshes daily, HUD and FHFA weekly, and the fixed Census 2020–2024 table every 90 days. Review the ACS vintage, labels and source links before switching tables. A failed source retains its previous value and signals a service failure. Check `journalctl --user -u russ-realty-data.service`. New releases preserve newer compatible data from the active release.
 

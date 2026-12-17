@@ -4,14 +4,14 @@ The homepage leads with a city or ZIP search. A visitor following a more specifi
 
 | Intent | Preview link | Next step |
 | --- | --- | --- |
-| Search Springfield homes | [City results](https://russ.chillyx.com/buy?q=Springfield) | Open a sample home, estimate payments and ask about similar properties |
-| Explore Missouri down payment help | [Google search example](https://russ.chillyx.com/funding?goal=down-payment&utm_source=google&utm_medium=cpc&utm_campaign=down_payment) | Review First Place and Next Step, then compare an illustrative down payment |
-| Budget for a first home | [Facebook example](https://russ.chillyx.com/funding?goal=first-home&utm_source=facebook&utm_medium=paid_social&utm_campaign=first_home) | See the cash costs guide |
-| Check monthly costs | [Mortgage calculator](https://russ.chillyx.com/financing) | Compare payments and cash needed at closing |
-| Compare two homes | [Saved homes](https://russ.chillyx.com/saved) | Save two example properties and compare monthly costs and cash needed |
-| Prepare to sell | [Selling plan](https://russ.chillyx.com/valuation) | Describe the property, select priorities and prepare for a pricing review |
-| Compare offers | [Seller proceeds](https://russ.chillyx.com/sell#proceeds) | Estimate net proceeds and explore buying another home |
-| Understand local prices | [Springfield market](https://russ.chillyx.com/insights) | Read the dated trend or explore a payment |
+| Search Springfield homes | [City results](https://russrealty417.com/buy?q=Springfield) | Open a sample home, estimate payments and ask about similar properties |
+| Explore Missouri down payment help | [Google search example](https://russrealty417.com/funding?goal=down-payment&utm_source=google&utm_medium=cpc&utm_campaign=down_payment) | Review First Place and Next Step, then compare an illustrative down payment |
+| Budget for a first home | [Facebook example](https://russrealty417.com/funding?goal=first-home&utm_source=facebook&utm_medium=paid_social&utm_campaign=first_home) | See the cash costs guide |
+| Check monthly costs | [Mortgage calculator](https://russrealty417.com/financing) | Compare payments and cash needed at closing |
+| Compare two homes | [Saved homes](https://russrealty417.com/saved) | Save two example properties and compare monthly costs and cash needed |
+| Prepare to sell | [Selling plan](https://russrealty417.com/valuation) | Describe the property, select priorities and prepare for a pricing review |
+| Compare offers | [Seller proceeds](https://russrealty417.com/sell#proceeds) | Estimate net proceeds and explore buying another home |
+| Understand local prices | [Springfield market](https://russrealty417.com/insights) | Read the dated trend or explore a payment |
 
 Use these for preview testing only. The app reads simple campaign labels from the landing URL into memory and maps the source to an allowed practice category for signed-in staff. It has no conversion reporting, pixel or live form delivery. Keep personal information out of campaign URLs.
 
@@ -19,11 +19,11 @@ Use these for preview testing only. The app reads simple campaign labels from th
 
 | Channel | Offer | Destination | Next action |
 | --- | --- | --- | --- |
-| Organic search | What can I buy on my monthly budget? | [Buying plan](https://russ.chillyx.com/plan) | Review costs and ask Russ about next steps |
-| Facebook | What does a $250,000 home cost each month? | [Payment example](https://russ.chillyx.com/insights/250k-monthly-payment?utm_source=facebook&utm_medium=social&utm_campaign=monthly_cost) | Adjust the example |
-| Local search | What to check when buying in Nixa | [Nixa guide](https://russ.chillyx.com/insights/nixa-buyer-guide) | View available examples |
-| Referral | Found a listing somewhere else? | [Ask Russ](https://russ.chillyx.com/contact?topic=Property) | Bring the link to an email conversation |
-| Seller search | How do I sell and buy at the same time? | [Two moves](https://russ.chillyx.com/insights/buy-and-sell) | Prepare a pricing review |
+| Organic search | What can I buy on my monthly budget? | [Buying plan](https://russrealty417.com/plan) | Review costs and ask Russ about next steps |
+| Facebook | What does a $250,000 home cost each month? | [Payment example](https://russrealty417.com/insights/250k-monthly-payment?utm_source=facebook&utm_medium=social&utm_campaign=monthly_cost) | Adjust the example |
+| Local search | What to check when buying in Nixa | [Nixa guide](https://russrealty417.com/insights/nixa-buyer-guide) | View available examples |
+| Referral | Found a listing somewhere else? | [Ask Russ](https://russrealty417.com/contact?topic=Property) | Bring the link to an email conversation |
+| Seller search | How do I sell and buy at the same time? | [Two moves](https://russrealty417.com/insights/buy-and-sell) | Prepare a pricing review |
 
 Use approved production URLs for promotion. Validate original page content, sources, titles, social previews and canonical URLs before sharing. Check county report dates monthly and program information before advertising. The article library uses dated examples. Refresh the associated text and review date together.
 

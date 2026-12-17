@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto'
 import { lstatSync, mkdirSync, readFileSync, unlinkSync, writeFileSync, chmodSync } from 'node:fs'
 import { openStore, inventory, overview, change, Problem, check } from './store.mjs'
+import { base as siteOrigin } from '../src/data.ts'
 
 const cookie = '__Host-russ'
 const ttl = 60 * 60
@@ -134,7 +135,7 @@ if (import.meta.main) {
   process.umask(0o077)
   mkdirSync('private', { recursive: true, mode: 0o700 })
   const db = openStore('private/office.sqlite')
-  const server = officeServer(db, 'https://russ.chillyx.com', {
+  const server = officeServer(db, siteOrigin, {
     Danny: accessFile('Danny'),
     Russ: accessFile('Russ'),
   })

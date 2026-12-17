@@ -39,20 +39,21 @@ test('office roles, separate fields, stale edits, rollback and persistence', () 
 })
 test('office sessions require authentication, same-origin actions, and respect sign-out', async (t) => {
   const db = openStore(':memory:')
-  const server = officeServer(db, 'https://russ.chillyx.com', { Russ: 'fixture-only' })
+  const server = officeServer(db, 'https://russrealty417.com', { Russ: 'fixture-only' })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   t.after(() => {
     server.close()
     db.close()
   })
   const base = 'http://127.0.0.1:' + server.address().port + '/api/office'
-  const post = (action, body, cookie = '', origin = 'https://russ.chillyx.com') =>
+  const post = (action, body, cookie = '', origin = 'https://russrealty417.com') =>
     fetch(base + '/' + action, {
       method: 'POST',
       headers: { origin, 'Content-Type': 'application/json', 'X-Russ-Office': '1', cookie },
       body: JSON.stringify(body),
     })
   assert.equal((await fetch(base)).status, 401)
+  assert.equal((await post('login', { code: 'fixture-only' }, '', 'https://russ.chillyx.com')).status, 403)
   assert.equal((await post('sample', {})).status, 401)
   const logged = await post('login', { code: 'fixture-only' })
   assert.equal(logged.status, 200)

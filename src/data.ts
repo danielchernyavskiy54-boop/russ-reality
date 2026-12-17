@@ -1,4 +1,4 @@
-export const base = 'https://russ.chillyx.com'
+export const base = 'https://russrealty417.com'
 export const money = (n: number) =>
   n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
 export const number = (n: number) => n.toLocaleString('en-US')

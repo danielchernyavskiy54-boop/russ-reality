@@ -3,8 +3,14 @@
 	persist_config off
 	auto_https off
 }
-http://127.0.0.1:18791, http://russ.chillyx.com:18791 {
+http://www.russrealty417.com:18791, http://russ.chillyx.com:18791 {
 	bind 127.0.0.1
+	redir https://russrealty417.com{uri} 308
+}
+http://127.0.0.1:18791, http://russrealty417.com:18791 {
+	bind 127.0.0.1
+	@insecure header X-Forwarded-Proto http
+	redir @insecure https://russrealty417.com{uri} 308
 	root * ./current
 	encode zstd gzip
 	header {

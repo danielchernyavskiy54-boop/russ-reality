@@ -86,6 +86,13 @@ test('Email summary separates private answers from general preferences', () => {
   assert.match(JSON.stringify(summary.privateDetails), /14,789/)
   assert.match(JSON.stringify(summary.privateDetails), /Preapproved/)
 })
+test('Canonical links and shared images use the official HTTPS domain on every page', () => {
+  for (const path of paths) {
+    const { url, image } = metadata(path)
+    assert.equal(url, 'https://russrealty417.com' + path)
+    assert.equal(new URL(image).origin, 'https://russrealty417.com')
+  }
+})
 test('Guide URLs are unique, sourced, pre-renderable and have their own descriptions', () => {
   assert.equal(paths.length, new Set(paths).size)
   for (const a of articles) {
