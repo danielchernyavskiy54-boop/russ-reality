@@ -1,6 +1,7 @@
 import { useState, useContext, useEffect, useRef } from 'react'
 import { Link, useSearchParams, useParams } from 'react-router-dom'
 import {
+  ChevronDown,
   SlidersHorizontal,
   Map,
   List,
@@ -16,7 +17,7 @@ import {
 import { homes, photo, money, number, matches, types, flags, ranges, type Home } from './data'
 import { Cards, Intro, Modal, Save, Stats, savedContext } from './ui'
 import { LocationList } from './Home'
-import { Calculator, Programs } from './Finance'
+import { Calculator } from './Finance'
 
 function DemoMap({ items }: { items: Home[] }) {
   const [zoom, setZoom] = useState(1),
@@ -171,19 +172,12 @@ export function Browse({ saved = false, invest = false }: { saved?: boolean; inv
     </label>
   )
   return (
-    <div className="wrap page">
+    <div className="wrap page browse">
       <Intro
         tag="Southwest Missouri"
-        title={saved ? 'Saved homes' : invest ? 'Investment properties' : 'Find a home'}
+        title={saved ? 'Saved homes' : invest ? 'Investment properties' : 'Homes for sale'}
       >
-        <p>
-          {saved
-            ? 'Favorites stay in this browser. '
-            : invest
-              ? 'Explore sample properties and compare carrying costs before estimating a return. '
-              : ''}
-          All listings and photos are illustrative. No homes are offered for sale here.
-        </p>
+        <small>{saved ? 'Saved in this browser. ' : ''}Sample homes for this preview.</small>
       </Intro>
       {invest && (
         <div className="actions">
@@ -195,25 +189,27 @@ export function Browse({ saved = false, invest = false }: { saved?: boolean; inv
           </Link>
         </div>
       )}
-      <div className="filters">
+      <div className={'filters' + (more ? ' expanded' : '')}>
         <label className="loc">
           <Search size={18} />
           <input
             type="search"
             list="cities"
             value={q.get('q') || ''}
-            placeholder="City, ZIP or home name"
+            placeholder="City or ZIP code"
             aria-label="City, ZIP or home name"
             onChange={(e) => set('q', e.target.value)}
           />
           <LocationList />
         </label>
-        {select('range', 'Any price', ranges)}
-        {select('beds', 'Bedrooms', ['1', '2', '3', '4', '5'], '+ beds')}
-        {select('type', 'All types', types)}
+        <div className="quickFilters">
+          {select('range', 'Any price', ranges)}
+          {select('beds', 'Bedrooms', ['1', '2', '3', '4', '5'], '+ beds')}
+          {select('type', 'All types', types)}
+        </div>
         <button className="btn outline" aria-expanded={more} onClick={() => setMore(!more)}>
           <SlidersHorizontal size={18} />
-          Filters
+          {more ? 'Close filters' : 'Filters'}
         </button>
       </div>
       {more && (
@@ -245,9 +241,25 @@ export function Browse({ saved = false, invest = false }: { saved?: boolean; inv
       <div className="row results">
         <span>
           {results.length} {results.length === 1 ? 'home' : 'homes'}{' '}
-          <button className="reset" onClick={() => setQ({})}>
-            Clear filters
-          </button>
+          {[...q.keys()].some((k) =>
+            [
+              'q',
+              'type',
+              'range',
+              'beds',
+              'min',
+              'max',
+              'garage',
+              'land',
+              'area',
+              'baths',
+              ...flags.map((_, i) => 'f' + i),
+            ].includes(k),
+          ) && (
+            <button className="reset" onClick={() => setQ({})}>
+              Clear filters
+            </button>
+          )}
         </span>
         <div className="actions">
           <select value={sort} aria-label="Sort listings" onChange={(e) => set('sort', e.target.value)}>
@@ -388,7 +400,7 @@ export function Detail() {
       <Gallery home={h} />
       <div className="info">
         <div>
-          <div className="eyebrow">For sale · Fictional listing</div>
+          <div className="eyebrow">Sample listing</div>
           <h1>{h.name}</h1>
           <p className="local">
             <MapPin size={16} />
@@ -396,26 +408,31 @@ export function Detail() {
           </p>
           <Stats h={h} />
           <p>{h.copy}</p>
-          <dl>
-            {Object.entries({
-              Property: types[h.type],
-              'Year built': h.year,
-              Lot: h.land ? h.land + ' acres' : 'Shared grounds',
-              Garage: h.garage ? h.garage + ' spaces' : 'Off-street parking',
-              Inside: h.inside,
-              Outside: h.outside,
-              'Heating & cooling': 'Electric heat pump, central air',
-              Utilities: h.land > 2 ? 'Private well and septic' : 'Public water and sewer',
-              HOA: h.hoa ? money(h.hoa) + '/month' : 'None',
-            }).map(([k, v]) => (
-              <div key={k}>
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
-          </dl>
+          <details>
+            <summary>
+              All property details <ChevronDown size={18} />
+            </summary>
+            <dl>
+              {Object.entries({
+                Property: types[h.type],
+                'Year built': h.year,
+                Lot: h.land ? h.land + ' acres' : 'Shared grounds',
+                Garage: h.garage ? h.garage + ' spaces' : 'Off-street parking',
+                Inside: h.inside,
+                Outside: h.outside,
+                'Heating & cooling': 'Electric heat pump, central air',
+                Utilities: h.land > 2 ? 'Private well and septic' : 'Public water and sewer',
+                HOA: h.hoa ? money(h.hoa) + '/month' : 'None',
+              }).map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
           <Link to={'/buy?map=1&q=' + h.zip} className="lineLink">
-            See the illustrative area map
+            View sample map
           </Link>
         </div>
         <aside>
@@ -428,12 +445,14 @@ export function Detail() {
             Ask Russ about this home
           </Link>
           <a className="lineLink" href="#payment">
-            Explore financing
+            Estimate my payment
           </a>
         </aside>
       </div>
       <Calculator home={h} />
-      <Programs home={h} />
+      <Link className="lineLink" to="/funding">
+        Need help with the down payment?
+      </Link>
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { campaignLabel } from './entry'
 import { useState } from 'react'
 import { useLocation, useSearchParams, Link } from 'react-router-dom'
 import { Phone, Mail, CheckCircle2 } from 'lucide-react'
@@ -35,7 +36,7 @@ export function Contact() {
     <div className="wrap page contact">
       <div>
         <Intro tag="Contact" title="Talk to Russ">
-          <p>Buying, selling or weighing your options? Start with the question on your mind.</p>
+          <p>Call or email Russ directly. If you’re asking about a home, include the address.</p>
         </Intro>
         <div className="stack">
           <a href="tel:+14175015311">
@@ -52,7 +53,6 @@ export function Contact() {
           <br />
           <a href="tel:+14175072877">417-507-2877</a>
         </p>
-        <small>Phone and email links open your own apps.</small>
       </div>
       <div className="sheet">
         {done ? (
@@ -67,15 +67,16 @@ export function Contact() {
         ) : (
           <>
             <div className="eyebrow">Demo only</div>
-            <h2>{review ? 'Review your request' : 'Plan a conversation'}</h2>
-            <p className="muted">Use sample details. This preview sends and saves nothing.</p>
+            <h2>{review ? 'Review your request' : 'Request a consultation'}</h2>
+            <p className="muted">Use sample details. Nothing will be sent.</p>
             <form
               hidden={!!review}
               autoComplete="off"
               onSubmit={(e) => {
                 e.preventDefault()
                 const values = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>
-                setReview({ ...values, ...context })
+                const campaign = campaignLabel()
+                setReview({ ...values, ...context, ...(campaign ? { Campaign: campaign } : {}) })
                 top()
               }}
             >
@@ -154,7 +155,7 @@ export function Contact() {
               <div className="fields">
                 <label>
                   Preferred date{!showing && ' (optional)'}
-                  <input type="date" name="Date" min={date} required={showing} />
+                  <input type="date" name="Date" suppressHydrationWarning min={date} required={showing} />
                 </label>
                 <label>
                   Preferred time

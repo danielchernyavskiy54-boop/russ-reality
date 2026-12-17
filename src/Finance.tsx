@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { Calculator as Calc, ChevronDown } from 'lucide-react'
+import { Link, useSearchParams, useLocation } from 'react-router-dom'
+import { ChevronDown } from 'lucide-react'
 import { homes, money, type Home } from './data'
 import { estimate, defaults, type Loan } from './math'
 import { programs } from './editorial'
@@ -88,10 +88,7 @@ export function Calculator({
   const summary = { ...s, monthly: Math.round(m.monthly), cash: Math.round(m.cash) }
   return (
     <section id="payment" className="calc">
-      <div className="eyebrow">
-        <Calc size={17} /> Payment planner{home ? ' · ' + home.name : ''}
-      </div>
-      <h2>Estimate your mortgage</h2>
+      {home && <h2>Monthly payment for {home.name}</h2>}
       <div className="calcGrid">
         <div>
           <div className="fields">
@@ -109,25 +106,26 @@ export function Calculator({
                 ))}
               </select>
             </label>
-            {field('Monthly HOA ($)', 'hoa')}
           </div>
           <details>
             <summary>
-              Taxes, insurance & closing costs
+              Taxes, insurance, HOA & closing costs
               <ChevronDown />
             </summary>
-            <div className="fields">
-              {rows.filter(([, key]) => key !== 'hoa').map(([name, key]) => field(name, key))}
-            </div>
+            <div className="fields">{rows.map(([name, key]) => field(name, key))}</div>
           </details>
           <p className="muted">
-            Illustration only. The rate and costs are editable examples. At 20% down, the model removes
-            mortgage insurance. Below 20%, it starts at $110 a month. Confirm costs and eligibility with a
-            lender.
+            Example costs only. Below 20% down, we assume {money(defaults.mi)} a month for mortgage
+            insurance.
           </p>
-          <button className="lineLink" onClick={() => set(starting)}>
-            Reset estimates
-          </button>
+          <div className="rateTools">
+            <button className="lineLink" onClick={() => set(starting)}>
+              Reset
+            </button>
+            <a className="lineLink" href="https://www.freddiemac.com/pmms" target="_blank" rel="noreferrer">
+              Freddie Mac weekly rates
+            </a>
+          </div>
         </div>
         <div className="breakdown night">
           <div className="payment">
@@ -152,7 +150,7 @@ export function Calculator({
               </div>
             ))}
           </dl>
-          <details open>
+          <details>
             <summary>
               Loan & upfront costs
               <ChevronDown />
@@ -176,7 +174,7 @@ export function Calculator({
       </div>
       <div className="actions">
         <button className="btn outline" aria-expanded={compare} onClick={() => show(!compare)}>
-          {compare ? 'Hide comparison' : 'Compare scenarios'}
+          {compare ? 'Hide comparison' : 'Compare payments'}
         </button>
         <Link
           className="btn ink"
@@ -191,7 +189,7 @@ export function Calculator({
             },
           }}
         >
-          Explore financing with Russ
+          Ask Russ about financing
         </Link>
       </div>
       {compare && (
@@ -240,15 +238,11 @@ export function Calculator({
     </section>
   )
 }
-export function Programs({ home }: { home?: Home }) {
+export function Programs() {
+  const location = useLocation()
   return (
     <section className="programs">
-      <div className="eyebrow">Buyer resources</div>
-      <h2>Explore loan programs</h2>
-      <p>
-        Open two or more options to compare them. Russ can help you bring your questions to a qualified
-        lender.
-      </p>
+      <h2>Loan options</h2>
       {programs.map((p) => (
         <details key={p.id} id={p.id} open={location.hash === '#' + p.id || undefined}>
           <summary>
@@ -263,14 +257,6 @@ export function Programs({ home }: { home?: Home }) {
           </a>
         </details>
       ))}
-      <div className="actions">
-        <Link className="btn ink" to="/plan">
-          Find my buying options
-        </Link>
-        <Link className="lineLink" to={'/contact?topic=Financing' + (home ? '&home=' + home.id : '')}>
-          Talk to Russ
-        </Link>
-      </div>
     </section>
   )
 }
@@ -278,21 +264,25 @@ export function Finance() {
   const [q] = useSearchParams()
   const h = homes.find((v) => v.id === q.get('home'))
   return (
-    <div className="wrap page">
-      <Intro tag="Financing" title="Plan your purchase">
-        <p>
-          Start with a monthly payment, then compare the cash you’d need at closing. All figures are
-          examples.
-        </p>
+    <div className="wrap page financePage">
+      <Intro tag="Financing" title="Mortgage calculator">
+        <Link to="/funding?goal=down-payment" className="lineLink">
+          Find help with a down payment
+        </Link>
       </Intro>
       <Calculator
         home={h}
         pct={[3, 5, 10, 15, 20].includes(Number(q.get('down'))) ? Number(q.get('down')) : 10}
       />
-      <Programs home={h} />
+      <Programs />
       <div className="programs">
-        <h2>First home questions</h2>
+        <h2>Common questions</h2>
         {[
+          [
+            'What’s the difference between interest rate and APR?',
+            'The interest rate is the cost of borrowing before fees. APR also includes certain loan charges. Enter the interest rate in the calculator. Use APR to compare similar loans.',
+            'payment-beyond-the-rate',
+          ],
           [
             'What should I budget for beyond the down payment?',
             'Include lender fees, prepaid insurance, taxes and other closing expenses. Keep room for moving and immediate repairs.',
@@ -320,11 +310,6 @@ export function Finance() {
             </Link>
           </details>
         ))}
-        <p>
-          <a className="lineLink" href="https://www.freddiemac.com/pmms" target="_blank" rel="noreferrer">
-            See weekly mortgage rate trends from Freddie Mac
-          </a>
-        </p>
       </div>
     </div>
   )

@@ -5,3 +5,4 @@ dist/
 *.tsbuildinfo
 .deployment/
 test-results/
+__pycache__/

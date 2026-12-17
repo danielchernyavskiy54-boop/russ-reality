@@ -1,5 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { useState } from 'react'
+import { ChevronDown } from 'lucide-react'
+import { Market } from './Resources'
 import { Intro, Split, Brand } from './ui'
 import { InsightsGrid } from './Home'
 import { Missing } from './Browse'
@@ -9,18 +11,17 @@ import credits from './credits.json'
 export function Sell() {
   return (
     <div className="wrap page">
-      <Split tag="Sell with Russ" img="kitchen.jpg" title="What could your home sell for?" dark>
+      <Split primary tag="Sell with Russ" img="kitchen.jpg" title="What could your home sell for?" dark>
         <p>
-          Start with the details a price estimate can miss, from the condition of the roof to a newly
-          finished kitchen.
+          Tell Russ about the property and any recent work. He can help you compare it with nearby sales.
         </p>
         <Link className="btn gold" to="/valuation">
-          Discover what your home could sell for
+          Start a pricing review
         </Link>
       </Split>
       <section className="section">
-        <h2>From pricing to closing</h2>
-        <div className="cards">
+        <h2>How a sale works</h2>
+        <div className="saleSteps">
           {[
             [
               'Set a price',
@@ -44,10 +45,13 @@ export function Sell() {
             ],
             ['Get to closing', 'Track inspections, repair agreements, documents and key handoff dates.'],
           ].map(([title, text]) => (
-            <div className="step" key={title}>
-              <h3>{title}</h3>
+            <details key={title}>
+              <summary>
+                {title}
+                <ChevronDown size={18} />
+              </summary>
               <p>{text}</p>
-            </div>
+            </details>
           ))}
         </div>
         <div className="actions">
@@ -67,9 +71,7 @@ export function Sold() {
   return (
     <div className="wrap page">
       <Intro tag="Illustrative portfolio" title="Sold homes">
-        <p>
-          These examples show how a sale could be presented. They do not represent Russ’s sales history.
-        </p>
+        <p>Sample properties only. Verified sales will appear here.</p>
       </Intro>
       <div className="actions">
         {['', ...sold.map((h) => h.city)].map((c) => (
@@ -111,10 +113,7 @@ export function About() {
             Before real estate, Russ worked in automotive sales at Select Motor Company. Today, he brings
             that sales background to Russ Realty Group in Southwest Missouri.
           </p>
-          <p>
-            Whether you’re comparing your first two homes, preparing to sell or looking at an investment, a
-            conversation can start with what you want to change about where you live.
-          </p>
+          <p>Have a home in mind? Send Russ the address and the first thing you want to know about it.</p>
           <div className="actions">
             <Link className="btn ink" to="/contact">
               Talk to Russ
@@ -132,9 +131,8 @@ export function Insights() {
   const [category, select] = useState('All')
   return (
     <div className="wrap page">
-      <Intro tag="The journal" title="Market insights">
-        <p>Practical reading for your next move in Southwest Missouri.</p>
-      </Intro>
+      <Market />
+      <h2>Buyer and seller guides</h2>
       <div className="actions">
         {['All', ...new Set(articles.map((a) => a.category))].map((c) => (
           <button key={c} className="choice" aria-pressed={c === category} onClick={() => select(c)}>

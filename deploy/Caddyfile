@@ -1,26 +1,26 @@
 {
- admin off
- persist_config off
- auto_https off
+	admin off
+	persist_config off
+	auto_https off
 }
 http://127.0.0.1:18791, http://russ.chillyx.com:18791 {
- bind 127.0.0.1
- root * ./current
- encode zstd gzip
- header {
-  X-Robots-Tag "noindex, nofollow, noarchive"
-  Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
-  X-Content-Type-Options "nosniff"
-  Referrer-Policy "no-referrer"
-  Permissions-Policy "camera=(), microphone=(), geolocation=()"
-  Cache-Control "no-cache"
-  -Server
- }
- @unsupported not method GET HEAD
- respond @unsupported "Method not allowed" 405
- @page file {path}/index.html
- rewrite @page {path}/index.html
- file_server {
-  disable_canonical_uris
- }
+	bind 127.0.0.1
+	root * ./current
+	encode zstd gzip
+	header {
+		X-Robots-Tag "noindex, nofollow, noarchive"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Cache-Control "no-cache"
+		-Server
+	}
+	@unsupported not method GET HEAD
+	respond @unsupported "Method not allowed" 405
+	@page file {path}/index.html
+	rewrite @page {path}/index.html
+	file_server {
+		disable_canonical_uris
+	}
 }

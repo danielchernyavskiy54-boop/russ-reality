@@ -77,7 +77,7 @@ export const programs = [
 export const articles = [
   {
     id: 'payment-beyond-the-rate',
-    title: 'Look beyond the interest rate.',
+    title: 'What goes into a monthly mortgage payment?',
     category: 'Financing',
     excerpt:
       'A comfortable home budget starts with the whole payment. Here is what to include before you fall in love with a price.',
@@ -114,7 +114,7 @@ export const articles = [
   },
   {
     id: 'first-home-cash-costs',
-    title: 'Your first home: plan for more than the down payment.',
+    title: 'How much cash do you need to buy your first home?',
     category: 'Buying',
     excerpt:
       'A practical way to organize the money you may need before closing, at the table, and after move-in.',
@@ -151,7 +151,7 @@ export const articles = [
   },
   {
     id: 'buying-acreage',
-    title: 'More room to roam. A few more things to check.',
+    title: 'What to check before buying acreage in Missouri',
     category: 'Land & acreage',
     excerpt:
       'Buying acreage means understanding the land, access, water, and wastewater systems as well as the home.',
@@ -192,7 +192,7 @@ export const articles = [
   },
   {
     id: 'prepare-to-sell',
-    title: 'Make the first impression feel like home.',
+    title: 'How to prepare your home for listing photos',
     category: 'Selling',
     excerpt:
       'Thoughtful preparation helps buyers see the space clearly. Start with a focused plan before spending on improvements.',
@@ -221,7 +221,7 @@ export const articles = [
   },
   {
     id: 'compare-financing',
-    title: 'How to compare two mortgage offers.',
+    title: 'How to compare two mortgage offers',
     category: 'Financing',
     excerpt:
       'Use the same assumptions, read the complete estimate, and ask questions that make each offer easier to understand.',

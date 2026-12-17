@@ -1,75 +1,54 @@
-import { readFile, writeFile, mkdir } from 'node:fs/promises'
-import { homes, photo, base } from '../src/data.ts'
-import { articles } from '../src/editorial.ts'
+import { build } from 'vite'
+import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises'
+import { paths, metadata } from '../src/seo.ts'
+process.env.NODE_ENV = 'production'
+await build({
+  build: { ssr: 'src/render.tsx', outDir: '.deployment/render', copyPublicDir: false, emptyOutDir: true },
+})
+const { render } = await import('../.deployment/render/render.js')
 const template = await readFile('dist/index.html', 'utf8')
-const escape = (value) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
-const pages = [
-  [
-    '/',
-    'Real Estate. Real Results.',
-    'Explore the Russ Realty Group preview for Southwest Missouri. All homes and images are illustrative.',
-    '/assets/ozarks.webp',
-  ],
-  ...Object.entries({
-    buy: 'Explore homes',
-    invest: 'Invest',
-    sell: 'Sell your home',
-    sold: 'Sold portfolio',
-    financing: 'Financing',
-    about: 'Meet Russ',
-    insights: 'Market insights',
-    contact: 'Talk to Russ',
-    plan: 'Your buying plan',
-    valuation: 'Your selling plan',
-    saved: 'Saved homes',
-    credits: 'Image credits',
-  }).map(([path, name]) => [
-    '/' + path,
+const escape = (v) => v.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
+await copyFile('src/market.json', 'dist/market.json')
+for (const path of paths) {
+  const { url, title, description, image, article, name } = metadata(path)
+  const json = {
+    '@context': 'https://schema.org',
+    '@type': article ? 'Article' : 'WebPage',
     name,
-    name + ' with Russ Realty Group in Southwest Missouri. Interactive preview only.',
-    '/assets/ozarks.webp',
-  ]),
-  ...homes.map((h) => [
-    '/homes/' + h.id,
-    h.name + ' in ' + h.city,
-    'Fictional home for demonstration. ' + h.copy,
-    photo(h),
-  ]),
-  ...articles.map((a) => ['/insights/' + a.id, a.title, a.excerpt, a.image]),
-]
-for (const [path, title, description, img] of pages) {
-  const url = base + path,
-    safe = escape(title + ' | Russ Realty Group')
+    description,
+    url,
+    image,
+    ...(article ? { headline: name } : {}),
+  }
+  const head = [
+    '<title>' + escape(title) + '</title>',
+    '<meta name="description" content="' + escape(description) + '"/>',
+    '<link rel="canonical" href="' + url + '"/>',
+    ...Object.entries({
+      title,
+      description,
+      url,
+      image,
+      type: article ? 'article' : 'website',
+      site_name: 'Russ Realty Group',
+    }).map(([k, v]) => '<meta property="og:' + k + '" content="' + escape(v) + '"/>'),
+    '<meta name="twitter:card" content="summary_large_image"/>',
+    '<script type="application/ld+json" id="page-data">' +
+      JSON.stringify(json).replaceAll('<', '\\u003c') +
+      '</script>',
+  ].join('\n')
   const html = template
-    .replace(/<title>.*?<\/title>/, '<title>' + safe + '</title>')
-    .replace(
-      /(<meta (?:name="description"|property="og:description") content=")[^"]*/g,
-      '$1' + escape(description),
-    )
-    .replace(/(property="og:title" content=")[^"]*/, '$1' + safe)
-    .replace(/(property="og:image" content=")[^"]*/, '$1' + base + img)
-    .replace(/(rel="canonical" href=")[^"]*/, '$1' + url)
-    .replace(
-      '</head>',
-      '<meta property="og:url" content="' +
-        url +
-        '"/><meta name="twitter:card" content="summary_large_image"/><script type="application/ld+json">' +
-        JSON.stringify({
-          '@context': 'https://schema.org',
-          '@type': path.startsWith('/insights/') ? 'Article' : 'WebPage',
-          name: title,
-          description,
-          url,
-          image: base + img,
-        }) +
-        '</script></head>',
-    )
+    .replace('</head>', () => head + '</head>')
+    .replace('<div id="root"></div>', () => '<div id="root">' + render(path) + '</div>')
   await mkdir('dist' + path, { recursive: true })
   await writeFile('dist' + path + '/index.html', html)
 }
+const eligible = paths.filter(
+  (path) => !path.startsWith('/homes/') && !['/credits', '/saved', '/sold'].includes(path),
+)
 await writeFile(
   'dist/sitemap.xml',
   '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-    pages.map(([path]) => '<url><loc>' + base + path + '</loc></url>').join('') +
+    eligible.map((path) => '<url><loc>' + metadata(path).url + '</loc></url>').join('') +
     '</urlset>',
 )

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { Heart, Menu, X, Phone, ChevronDown, BedDouble, Bath, Maximize, Check, MapPin } from 'lucide-react'
+import { Heart, Menu, X, Phone, BedDouble, Bath, Maximize, Check, MapPin } from 'lucide-react'
 import { homes, type Home, photo, number, money } from './data'
 
 export const savedContext = createContext<{ ids: string[]; toggle: (id: string) => void }>({
@@ -32,16 +32,17 @@ export function Brand() {
   )
 }
 const mainLinks = [
-  ['Buy', '/buy'],
+  ['Homes', '/buy'],
   ['Sell', '/sell'],
-  ['Sold', '/sold'],
   ['Financing', '/financing'],
-  ['Invest', '/invest'],
+  ['Market', '/insights'],
+  ['About Russ', '/about'],
 ]
 const moreLinks = [
-  ['Market Insights', '/insights'],
-  ['About Russ', '/about'],
-  ['Contact', '/contact'],
+  ['Buying plan', '/plan'],
+  ['Down payment help', '/funding'],
+  ['Invest', '/invest'],
+  ['Sold homes', '/sold'],
 ]
 function links(items: string[][]) {
   return items.map(([label, to]) => (
@@ -76,15 +77,7 @@ export function Header() {
     <header ref={ref} className={loc.pathname === '/' ? 'over' : ''}>
       <div className="bar wrap">
         <Brand />
-        <nav className="desk">
-          {links(mainLinks)}
-          <div className="drop">
-            <button aria-expanded={panel === 'more'} onClick={() => set(panel ? '' : 'more')}>
-              More <ChevronDown size={15} />
-            </button>
-            {panel === 'more' && <div className="mini">{links(moreLinks)}</div>}
-          </div>
-        </nav>
+        <nav className="desk">{links(mainLinks)}</nav>
         <div className="barActions">
           <NavLink to="/saved" className="icon saves" aria-label={'Saved properties, ' + ids.length}>
             <Heart size={22} fill={ids.length ? 'currentColor' : 'none'} />
@@ -106,7 +99,7 @@ export function Header() {
         {panel === 'nav' && (
           <nav className="mobileNav">
             {links([['Home', '/'], ...mainLinks, ...moreLinks])}
-            <Link to="/plan">Find my buying options</Link>
+            <Link to="/contact">Talk to Russ</Link>
           </nav>
         )}
       </div>
@@ -126,7 +119,6 @@ export function Footer() {
           <nav>
             {links(moreLinks)}
             <Link to="/saved">Saved homes</Link>
-            <Link to="/plan">Buying plan</Link>
           </nav>
           <div className="stack">
             <b>Russ Realty Group</b>
@@ -226,6 +218,7 @@ export function Split({
   children,
   reverse = false,
   dark = false,
+  primary = false,
 }: {
   img: string
   tag: string
@@ -233,13 +226,14 @@ export function Split({
   children: ReactNode
   reverse?: boolean
   dark?: boolean
+  primary?: boolean
 }) {
   return (
     <section className={'split ' + (reverse ? 'reverse ' : '') + (dark ? 'night' : '')}>
       <img loading="lazy" src={'/assets/' + img} alt="Illustrative residential photography" />
       <div>
         <div className="eyebrow">{tag}</div>
-        <h2>{title}</h2>
+        {primary ? <h1>{title}</h1> : <h2>{title}</h2>}
         {children}
       </div>
     </section>

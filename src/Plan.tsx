@@ -166,33 +166,36 @@ export function Plan({ selling = false }: { selling?: boolean }) {
     return (
       <div className="wrap page planResult">
         <div className="eyebrow">Your {selling ? 'selling' : 'buying'} plan</div>
-        <h1>{selling ? 'A plan for your property' : 'Your path to a home'}</h1>
-        <div className="summary">
-          {Object.entries(summary).map(([key, value], n) => (
-            <button key={key} onClick={() => go(n)}>
-              <small>{key}</small>
-              {value}
+        <h1>{selling ? 'Your pricing review' : 'Your home search'}</h1>
+        <details>
+          <summary>Review or change your answers</summary>
+          <div className="summary">
+            {Object.entries(summary).map(([key, value], n) => (
+              <button key={key} onClick={() => go(n)}>
+                <small>{key}</small>
+                {value}
+              </button>
+            ))}
+          </div>
+          <div className="actions">
+            <button className="lineLink" onClick={() => go(0)}>
+              Edit answers
             </button>
-          ))}
-        </div>
-        <div className="actions">
-          <button className="lineLink" onClick={() => go(0)}>
-            Edit answers
-          </button>
-          <button
-            className="lineLink"
-            onClick={() => {
-              save([])
-              go(0)
-            }}
-          >
-            Start over
-          </button>
-        </div>
+            <button
+              className="lineLink"
+              onClick={() => {
+                save([])
+                go(0)
+              }}
+            >
+              Start over
+            </button>
+          </div>
+        </details>
         {selling ? <SellerNext answers={answers} /> : <BuyerNext answers={answers} />}
         <div className="callout night">
           <h2>{selling ? 'Discuss a home valuation' : 'Talk through your plan with Russ'}</h2>
-          <p>Preview how your answers would accompany a request. Nothing is sent.</p>
+          <p>Review your answers with the request. Nothing is sent.</p>
           <Link
             className="btn gold"
             to={'/contact?topic=' + (selling ? 'Valuation' : 'Buying')}
@@ -218,7 +221,7 @@ export function Plan({ selling = false }: { selling?: boolean }) {
         <progress value={i + 1} max={qs.length} />
         <div key={i} className="question" aria-live="polite">
           <h1>{q.title}</h1>
-          <p>{q.many ? 'Select all that apply.' : 'Choose one answer.'} Try it with sample details.</p>
+          <p>{q.many ? 'Select all that apply.' : 'Choose one answer.'} </p>
           <div className="options">
             {q.options.map((o) => (
               <CheckLabel key={o} value={picks.includes(o)} on={() => pick(o)} label={o} />
@@ -306,8 +309,8 @@ function BuyerNext({ answers: a }: { answers: Answers }) {
       <h2>{exact.length ? 'Homes to explore' : 'Closest examples'}</h2>
       <p>
         {exact.length
-          ? 'These illustrative homes fit your search.'
-          : 'No sample fits every criterion. Compare these alternatives by location, price and type.'}
+          ? 'Sample homes matching your preferences.'
+          : 'No exact matches. These sample homes come closest.'}
       </p>
       <Cards items={items} />
       <div className="duo">
@@ -327,17 +330,21 @@ function BuyerNext({ answers: a }: { answers: Answers }) {
           </p>
           {!cash && (
             <>
-              <h3>Options to discuss</h3>
+              <h3>Loan options</h3>
               <p>
                 {programs
                   .filter((p) => picks.includes(p.id))
                   .map((p) => (
-                    <Link className="lineLink" key={p.id} to={'/financing#' + p.id}>
+                    <Link
+                      className="lineLink"
+                      key={p.id}
+                      to={p.id === 'assistance' ? '/funding?goal=down-payment' : '/financing#' + p.id}
+                    >
                       {p.title}
                     </Link>
                   ))}
               </p>
-              <small>Educational suggestions only. A lender determines eligibility.</small>
+              <small>A lender can check eligibility.</small>
             </>
           )}
         </div>

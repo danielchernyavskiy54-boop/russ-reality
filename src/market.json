@@ -1,0 +1,41 @@
+{
+  "fhfa": {
+    "source": "https://www.fhfa.gov/hpi/download/quarterly_datasets/hpi_at_metro.csv",
+    "checked": "2026-12-16",
+    "year": 2026,
+    "quarter": 3,
+    "points": [307.53, 314.27, 316.59, 320.42, 323.57],
+    "annual": 5.2
+  },
+  "census": {
+    "source": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25077.dat",
+    "checked": "2026-12-16",
+    "median": 177700,
+    "margin": 6658,
+    "period": "2020–2024"
+  },
+  "hud": {
+    "source": "https://data.hud.gov/Housing_Counselor/search?AgencyName=&City=Springfield&State=MO",
+    "checked": "2026-12-16",
+    "offices": [
+      {
+        "name": "Cambridge Credit Counseling Corporation - Springfield Branch",
+        "phone": "417-889-7474"
+      }
+    ]
+  },
+  "fed": {
+    "source": "https://www.federalreserve.gov/feeds/press_monetary.xml",
+    "checked": "2026-12-16",
+    "title": "Federal Reserve issues FOMC statement",
+    "date": "2026-12-09",
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm"
+  },
+  "cfpb": {
+    "source": "https://www.consumerfinance.gov/about-us/newsroom/feed/",
+    "checked": "2026-12-16",
+    "title": "CFPB Announces Finalization of Rule to Streamline Mortgage Servicing for Borrowers Experiencing Payment Difficulties",
+    "date": "2026-12-10",
+    "url": "https://www.consumerfinance.gov/about-us/newsroom/cfpb-announces-finalization-of-rule-to-streamline-mortgage-servicing-for-borrowers-experiencing-payment-difficulties/"
+  }
+}
