@@ -193,6 +193,20 @@ export function Browse({ saved = false, invest = false }: { saved?: boolean; inv
       >
         <small>{saved ? 'Saved in this browser. ' : ''}Sample homes for this preview.</small>
       </Intro>
+      {saved && ids.length > 0 && (
+        <details>
+          <summary>
+            How to compare your saved homes <ChevronDown size={18} />
+          </summary>
+          <p>
+            Use the same loan terms for each home. Compare monthly payments, dues, repairs and what you’d
+            need upfront. Make a note of one question for each tour.
+          </p>
+          <Link className="lineLink" to="/insights/before-an-offer">
+            What to check on a tour
+          </Link>
+        </details>
+      )}
       {invest && (
         <div className="actions">
           <Link className="lineLink" to="/financing#investment">
@@ -319,6 +333,12 @@ export function Browse({ saved = false, invest = false }: { saved?: boolean; inv
       ) : (
         <Cards items={results} />
       )}
+      <div className="discovery">
+        <h3>Have a different home in mind?</h3>
+        <Link className="lineLink" to="/contact?topic=Property">
+          Ask Russ about a listing
+        </Link>
+      </div>
     </div>
   )
 }
@@ -426,6 +446,22 @@ export function Detail() {
           <ListingSource home={h} />
           <details>
             <summary>
+              What to check on a tour <ChevronDown size={18} />
+            </summary>
+            <p>
+              {h.land > 2
+                ? 'Ask about access, the well and septic records.'
+                : h.hoa
+                  ? 'Ask for the association budget, what the dues cover and any planned assessments.'
+                  : 'Ask when the roof, heating and cooling were last serviced.'}{' '}
+              Look for signs of water damage and ask about past repairs.
+            </p>
+            <Link to="/insights/before-an-offer" className="lineLink">
+              Before making an offer
+            </Link>
+          </details>
+          <details>
+            <summary>
               All property details <ChevronDown size={18} />
             </summary>
             <dl>
@@ -448,17 +484,17 @@ export function Detail() {
             </dl>
           </details>
           <Link to={'/buy?map=1&q=' + h.zip} className="lineLink">
-            View sample map
+            View illustrative map
           </Link>
         </div>
         <aside>
           <small>Sample asking price</small>
           <h2>{money(h.price)}</h2>
           <Link className="btn gold" to={ask + 'Showing'}>
-            Schedule a showing
+            Ask about touring similar homes
           </Link>
           <Link className="btn outline" to={ask + 'Property'}>
-            Ask Russ about this home
+            Ask about this example
           </Link>
           <a className="lineLink" href="#payment">
             Estimate my payment

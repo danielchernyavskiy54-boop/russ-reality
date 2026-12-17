@@ -1,3 +1,4 @@
+import { moreGuides } from './guides.ts'
 export const researchedAt = '2026-12-17'
 
 export const programs = [
@@ -114,7 +115,7 @@ export const articles = [
   },
   {
     id: 'first-home-cash-costs',
-    title: 'How much cash do you need to buy your first home?',
+    title: 'How much cash do you need to buy a home in Missouri?',
     category: 'Buying',
     excerpt:
       'A practical way to organize the money you may need before closing, at the table, and after move-in.',
@@ -256,4 +257,5 @@ export const articles = [
       },
     ],
   },
+  ...moreGuides,
 ]

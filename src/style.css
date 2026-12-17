@@ -1154,11 +1154,7 @@ progress::-webkit-progress-value {
 .sheet h2 {
   font-size: 2.8rem;
 }
-.sheet form:not([hidden]) {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: minmax(0, 1fr);
-}
+
 .sheet .lineLink {
   justify-self: start;
 }
@@ -1566,7 +1562,7 @@ progress::-webkit-progress-value {
 }
 .buyerTools {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
 .buyerTools a {
@@ -1601,8 +1597,8 @@ progress::-webkit-progress-value {
   color: #ffffffd6;
   font-size: 0.78rem;
 }
-.homePlan {
-  padding-bottom: clamp(40px, 6vw, 92px);
+.homePlan .split img {
+  width: 100%;
 }
 .talk {
   background: none;
@@ -1740,7 +1736,7 @@ progress::-webkit-progress-value {
 .browse .intro h1,
 .financePage .intro h1,
 .funding h1,
-.trend h1,
+.trend h2,
 .split h1 {
   font-size: clamp(2.7rem, 4.6vw, 5rem);
 }
@@ -1804,7 +1800,7 @@ progress::-webkit-progress-value {
   gap: 7%;
   margin: 0 0 44px;
 }
-.trend h1 {
+.trend h2 {
   font-size: clamp(3.1rem, 5.5vw, 6rem);
 }
 .trend figure {

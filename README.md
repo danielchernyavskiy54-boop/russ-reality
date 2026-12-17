@@ -2,7 +2,7 @@
 
 [Open the public preview](https://russ.chillyx.com/)
 
-An interactive Southwest Missouri real estate website built with React, TypeScript and Vite. Public routes have pre-rendered HTML, a canonical URL, social preview metadata and structured data. The sitemap omits individual sample listings, sold examples, credits and saved homes. Search filters live in the URL. Only saved home IDs use local storage. The consultation flow runs in memory, with no submission endpoint. Phone and email links launch the visitor’s apps.
+An interactive Southwest Missouri real estate website built with React, TypeScript and Vite. Public routes have pre-rendered HTML, a canonical URL, social preview metadata and structured data. The sitemap omits individual sample listings, sold examples, credits and saved homes. Search filters live in the URL. Only saved home IDs use local storage. Buyer and seller plans stay in React memory across internal navigation. The buyer model uses the fixed-rate calculator to cap purchase price by monthly payment and upfront cash. Property matching uses each sample’s own HOA. A draft can include selected preferences, an outside listing address and a question. Financial fields require an explicit opt-in for each new draft. Calling, copying or opening email uses the visitor’s device. There is no customer submission or delivery confirmation endpoint.
 
 ## Run locally
 
@@ -30,7 +30,7 @@ The [office](https://russ.chillyx.com/admin) has its own API. Vite by itself onl
 
 The server creates two random access codes in separate owner-only files under `$RUSS_ROOT/private`, outside the release. Danny and Russ both manage samples. Only Danny records launch reviews. To rotate a code, move only that user's access file to protected storage and restart `russ-realty-office.service` to create its replacement. A service restart invalidates all sessions. Keep codes out of URLs, version control, screenshots and logs. Session cookies expire after one hour. Access files are for a limited preview. Require individual production identities, MFA, recovery and revocation procedures before enabling customer data.
 
-Practice notes and review history persist in `private/office.sqlite`. Use SQLite's online backup mechanism for a consistent backup, and restore only with the office stopped. Review activity is for convenience and is capped at 200 events. No MLS or customer data belongs in this database. An authenticated user can save only a sample topic, sample home and source category from a request. The public form has no customer submission endpoint.
+Practice notes and review history persist in `private/office.sqlite`. Use SQLite's online backup mechanism for a consistent backup, and restore only with the office stopped. Review activity is for convenience and is capped at 200 events. No MLS or customer data belongs in this database. An authenticated user can save only a sample topic, sample home and source category from a request. For a signed-in staff member, expand Office practice below the draft to create a sample. The draft and its financial fields never enter the sample payload.
 
 The browser applies demo pricing, visibility and featured order after loading the public sample catalog. If the office is offline, the original static examples remain available. Hiding an example is a display preference. Its original details are still in the static build. Never place licensed data, credentials or customer information in that build.
 

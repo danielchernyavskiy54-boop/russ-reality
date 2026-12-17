@@ -40,14 +40,14 @@ export function Market() {
       <div className="trend">
         <div>
           <div className="eyebrow">Springfield metro · {period}</div>
-          <h1>
+          <h2>
             Home prices{' '}
             {f.annual === 0
               ? 'held steady'
               : f.annual > 0
                 ? 'rose ' + f.annual + '%'
                 : 'fell ' + Math.abs(f.annual) + '%'}
-          </h1>
+          </h2>
           <p>
             Compared with the same quarter last year. The index combines sales and appraisals across the
             metro area.
@@ -226,6 +226,14 @@ export function Funding() {
             </div>
           </section>
         ))}
+      </div>
+      <div className="actions">
+        <Link to="/plan" className="btn ink">
+          My buying plan
+        </Link>
+        <Link to="/insights/missouri-down-payment" className="lineLink">
+          How Missouri assistance works
+        </Link>
       </div>
       <details className="counselor">
         <summary>

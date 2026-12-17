@@ -41,7 +41,7 @@ const sections: Record<string, [string, string, string?]> = {
     'Learn about Russ Realty Group, its affiliation with The Agency Real Estate and how to reach Russ.',
   ],
   '/insights': [
-    'Springfield, MO Housing Market and Home Prices',
+    'Southwest Missouri Homebuyer Guides & Springfield Market',
     'Follow Springfield metro home price trends and local home values with sources, dates and guides to buying and selling.',
     'home-3.jpg',
   ],
@@ -51,7 +51,7 @@ const sections: Record<string, [string, string, string?]> = {
   ],
   '/plan': [
     'Build a Home Buying Plan',
-    'Answer seven questions to compare example properties and monthly payment options. No email required.',
+    'Compare a monthly budget with upfront costs, see matching Southwest Missouri home examples and plan your next three steps. No email required.',
     'home-2.jpg',
   ],
   '/valuation': [
@@ -60,7 +60,7 @@ const sections: Record<string, [string, string, string?]> = {
     'kitchen.jpg',
   ],
   '/saved': ['Saved Homes', 'Revisit your favorite example homes on this device.'],
-  '/privacy': ['Privacy', 'How this preview handles saved homes, calculators and sample requests.'],
+  '/privacy': ['Privacy', 'How this preview handles saved homes, calculators and email drafts.'],
   '/terms': ['Terms and copyright', 'Preview terms, property information and copyright concerns.'],
   '/admin': ['Office sign-in', 'Private preview workspace for Russ and the site administrator.'],
   '/credits': ['Image Credits', 'Sources for the illustrative home photography used in this preview.'],

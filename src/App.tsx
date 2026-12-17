@@ -1,5 +1,5 @@
 import { useState, useEffect, lazy, Suspense } from 'react'
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import { Privacy, Terms } from './Notices'
 import { InventoryProvider } from './Inventory'
 import { metadata } from './seo'
@@ -8,7 +8,9 @@ import { Header, Footer, savedContext } from './ui'
 import { HomePage } from './Home'
 import { Browse, Detail, Missing } from './Browse'
 import { homes } from './data'
-import { Plan } from './Plan'
+import { SellerPlan } from './Plan'
+import { BuyingPlan } from './BuyingPlan'
+import { JourneyProvider, useJourney } from './Journey'
 import { Contact } from './Contact'
 import { Finance } from './Finance'
 import { About, Sell, Sold, Article, Insights, Credits } from './Pages'
@@ -25,13 +27,24 @@ const pages: Record<string, React.ReactNode> = {
   '/about': <About />,
   '/insights': <Insights />,
   '/contact': <Contact />,
-  '/plan': <Plan />,
-  '/valuation': <Plan selling />,
+  '/plan': <BuyingPlan />,
+  '/valuation': <SellerPlan />,
   '/privacy': <Privacy />,
   '/terms': <Terms />,
   '/credits': <Credits />,
   '/homes/:id': <Detail />,
   '/insights/:id': <Article />,
+}
+function ReturnToPlan() {
+  const { step } = useJourney()
+  const { pathname } = useLocation()
+  return step && !['/plan', '/contact', '/', '/valuation', '/sell'].includes(pathname) ? (
+    <div className="returnPlan">
+      <Link to="/plan">
+        {step === 8 ? 'View my buying plan' : 'Continue my buying plan'} <span aria-hidden="true">→</span>
+      </Link>
+    </div>
+  ) : null
 }
 const key = 'russ.saved'
 export function App() {
@@ -83,21 +96,24 @@ export function App() {
     )
   return (
     <InventoryProvider>
-      <savedContext.Provider value={{ ids, toggle }}>
-        <a className="skip" href="#main">
-          Skip to content
-        </a>
-        <Header />
-        <main id="main" key={path + (path === '/contact' ? loc.key : '')}>
-          <Routes>
-            {Object.entries(pages).map(([to, el]) => (
-              <Route path={to} key={to} element={el} />
-            ))}
-            <Route path="*" element={<Missing />} />
-          </Routes>
-        </main>
-        <Footer />
-      </savedContext.Provider>
+      <JourneyProvider>
+        <savedContext.Provider value={{ ids, toggle }}>
+          <a className="skip" href="#main">
+            Skip to content
+          </a>
+          <Header />
+          <ReturnToPlan />
+          <main id="main" key={path + (path === '/contact' ? loc.key : '')}>
+            <Routes>
+              {Object.entries(pages).map(([to, el]) => (
+                <Route path={to} key={to} element={el} />
+              ))}
+              <Route path="*" element={<Missing />} />
+            </Routes>
+          </main>
+          <Footer />
+        </savedContext.Provider>
+      </JourneyProvider>
     </InventoryProvider>
   )
 }

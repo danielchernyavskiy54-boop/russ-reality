@@ -16,8 +16,9 @@ export function Privacy() {
       <h2>What stays on your device</h2>
       <p>
         Saved homes use this browser’s local storage. Remove a heart on <Link to="/saved">Saved homes</Link>{' '}
-        or clear site data to forget them. Calculations, questionnaire answers and sample contact details
-        stay in the open page. Finish the demo or close the page to discard your request.
+        or clear site data to forget them. Buying plans, estimates and seller answers stay in memory while
+        you browse. Refresh or leave the site to clear them. A draft is cleared when you leave the contact
+        page.
       </p>
       <h2>What reaches the server</h2>
       <p>
@@ -26,15 +27,17 @@ export function Privacy() {
         Avoid putting personal information in a search or link.
       </p>
       <p>
-        The public preview has no live lead form or ad pixels. Use fictional details only. The office area
-        uses a sign-in cookie and stores demonstration tasks and staff notes separately. Staff can create a
-        sample inquiry from a topic and a sample home without sending the contact fields.
+        The public preview has no live lead form or ad pixels. Contact links use your phone or email app.
+        The office area uses a sign-in cookie and stores demonstration tasks and staff notes separately.
+        Staff can create a sample inquiry from a topic, a sample home and a source category. The message and
+        budget are excluded.
       </p>
       <h2>Calling or emailing Russ</h2>
       <p>
-        Phone and email links open your own apps. If you call or send an email, the recipient will receive
-        the information you share. Other websites you visit through these links have their own privacy
-        practices.
+        You choose whether to include financial details. Opening a draft passes its text to your email app.
+        Copying puts that text on your device’s clipboard. If you call or send an email, the recipient will
+        receive the information you share. Other websites you visit through these links have their own
+        privacy practices.
       </p>
       <h2>Questions about your information</h2>
       <Office />
@@ -48,7 +51,7 @@ export function Terms() {
       <h2>Property examples</h2>
       <p>
         The homes, asking prices, locations and sales shown here are examples. Photos may show different
-        properties. There is no live listing feed. A preview request does not book a showing or establish
+        properties. There is no live listing feed. Preparing an email does not book a showing or establish
         representation.
       </p>
       <h2>Estimates and local data</h2>

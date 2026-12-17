@@ -284,8 +284,8 @@ export default function Office() {
                 ) : (
                   <>
                     <p>
-                      Open a sample home and preview a showing request. Choose “Add sample to inbox” on the
-                      review screen to practice a follow-up here.
+                      Open a sample home and select “Ask about touring similar homes”. Expand “Office
+                      practice” and choose “Add sample to inbox” to practice a follow-up here.
                     </p>
                     <Link className="lineLink" to="/buy">
                       Choose a home

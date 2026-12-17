@@ -1,81 +1,9 @@
-import { useInventory } from './Inventory'
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CheckLabel, Cards } from './ui'
-import { cities, priceBand, ranges, types, money, type Home } from './data'
-import { defaults, estimate } from './math'
-import { programs } from './editorial'
+import { CheckLabel } from './ui'
+import { cities, types } from './data'
+import { useJourney } from './Journey'
 type Question = { label: string; title: string; options: string[]; many?: boolean }
-const buyer: Question[] = [
-  {
-    label: 'Location',
-    title: 'Where would you like to buy?',
-    options: [...cities, 'Another area', 'Still exploring'],
-  },
-  {
-    label: 'Property',
-    title: 'What kind of home are you looking for?',
-    options: [
-      'Single-family home',
-      'New construction',
-      'Home with acreage',
-      'Investment property',
-      'Townhome or condo',
-      'Still deciding',
-    ],
-  },
-  { label: 'Budget', title: 'What price range feels right?', options: [...ranges, 'Not sure yet'] },
-  {
-    label: 'Down payment',
-    title: 'What have you planned for a down payment?',
-    options: [
-      'Less than 5%',
-      '5–10%',
-      '10–20%',
-      '20% or more',
-      'I’d like assistance information',
-      'Not sure yet',
-    ],
-  },
-  {
-    label: 'Financing',
-    title: 'Where are you with financing?',
-    options: [
-      'Preapproved',
-      'Working with a lender',
-      'Haven’t spoken with a lender',
-      'Looking for guidance',
-      'Paying cash',
-    ],
-  },
-  {
-    label: 'Timeline',
-    title: 'When would you like to move?',
-    options: [
-      'Immediately',
-      'Within one month',
-      'Within three months',
-      'Within six months',
-      'Within a year',
-      'Just exploring',
-    ],
-  },
-  {
-    label: 'Priorities',
-    title: 'What matters most to you?',
-    options: [
-      'Monthly cost',
-      'More space',
-      'Modern design',
-      'Acreage',
-      'Garage space',
-      'Location',
-      'Investment potential',
-      'Other preferences',
-    ],
-    many: true,
-  },
-]
+
 const seller: Question[] = [
   { label: 'Location', title: 'Where is your home?', options: [...cities, 'Another area'] },
   {
@@ -142,10 +70,18 @@ const seller: Question[] = [
   },
 ]
 type Answers = string[][]
-export function Plan({ selling = false }: { selling?: boolean }) {
-  const qs = selling ? seller : buyer
-  const [i, step] = useState(0),
-    [answers, save] = useState<Answers>([])
+
+export function sellerSummary(answers: Answers) {
+  return Object.fromEntries(seller.map((question, n) => [question.label, answers[n]?.join(', ')]))
+}
+export function SellerPlan() {
+  const {
+    seller: { step: i, answers },
+    setSeller,
+  } = useJourney()
+  const qs = seller
+  const step = (n: number) => setSeller((old) => ({ ...old, step: n }))
+  const save = (a: Answers) => setSeller((old) => ({ ...old, answers: a }))
   const q = qs[i],
     picks = answers[i] || []
   const go = (n: number) => {
@@ -162,12 +98,12 @@ export function Plan({ selling = false }: { selling?: boolean }) {
     next[i] = values
     save(next)
   }
-  const summary = Object.fromEntries(qs.map((question, n) => [question.label, answers[n]?.join(', ')]))
+  const summary = sellerSummary(answers)
   if (!q)
     return (
       <div className="wrap page planResult">
-        <div className="eyebrow">Your {selling ? 'selling' : 'buying'} plan</div>
-        <h1>{selling ? 'Your pricing review' : 'Your home search'}</h1>
+        <div className="eyebrow">Your selling plan</div>
+        <h1>Your pricing review</h1>
         <details>
           <summary>Review or change your answers</summary>
           <div className="summary">
@@ -193,16 +129,12 @@ export function Plan({ selling = false }: { selling?: boolean }) {
             </button>
           </div>
         </details>
-        {selling ? <SellerNext answers={answers} /> : <BuyerNext answers={answers} />}
+        <SellerNext answers={answers} />
         <div className="callout night">
-          <h2>{selling ? 'Discuss a home valuation' : 'Talk through your plan with Russ'}</h2>
-          <p>Review your answers with the request. Nothing is sent.</p>
-          <Link
-            className="btn gold"
-            to={'/contact?topic=' + (selling ? 'Valuation' : 'Buying')}
-            state={{ summary }}
-          >
-            {selling ? 'Preview valuation request' : 'Preview consultation'}
+          <h2>What could your home sell for?</h2>
+          <p>Choose which details to include before opening an email to Russ.</p>
+          <Link className="btn gold" to="/contact?topic=Valuation&from=seller">
+            Ask for a pricing review
           </Link>
         </div>
       </div>
@@ -210,11 +142,11 @@ export function Plan({ selling = false }: { selling?: boolean }) {
   return (
     <section className="quiz wrap">
       <div className="quizPhoto">
-        <img src={selling ? '/assets/kitchen.jpg' : '/assets/home-2.jpg'} alt="" />
+        <img src="/assets/kitchen.jpg" alt="" />
       </div>
       <div className="quizContent">
         <div className="row">
-          <div className="eyebrow">{selling ? 'Seller' : 'Buyer'} preview</div>
+          <div className="eyebrow">Selling plan</div>
           <small>
             {i + 1} of {qs.length}
           </small>
@@ -235,7 +167,7 @@ export function Plan({ selling = false }: { selling?: boolean }) {
               Back
             </button>
           ) : (
-            <Link className="lineLink" to={selling ? '/sell' : '/'}>
+            <Link className="lineLink" to="/sell">
               Exit
             </Link>
           )}
@@ -266,130 +198,11 @@ function SellerNext({ answers: a }: { answers: Answers }) {
           ? 'Prioritize a walk-through before scheduling photos.'
           : 'Plan a walk-through before spending on major work.'}
       </p>
-    </section>
-  )
-}
-function BuyerNext({ answers: a }: { answers: Answers }) {
-  const [city, kind, budget, down, stage, time] = a.map((x) => x[0]),
-    prefs = a[6]
-  const type = (h: Home) =>
-    [h.type === 0, h.flags.includes(0), h.land >= 1, h.flags.includes(1), h.type > 0, true][
-      buyer[1].options.indexOf(kind)
-    ]
-  const match = (h: Home) =>
-    (!cities.includes(city) || city === h.city) &&
-    type(h) &&
-    (!ranges.includes(budget) || budget === priceBand(h.price))
-  const score = (h: Home) =>
-    Number(city === h.city) * (prefs.includes('Location') ? 12 : 5) +
-    Number(budget === priceBand(h.price)) * 6 +
-    Number(type(h)) * 4 +
-    (Number(prefs.includes('More space')) * h.area) / 2000 +
-    (Number(prefs.includes('Acreage')) * h.land) / 2 +
-    (Number(prefs.includes('Garage space')) * h.garage) / 2 +
-    Number(prefs.includes('Modern design') && h.year >= 2018) +
-    Number(prefs.includes('Investment potential') && h.flags.includes(1)) -
-    (Number(prefs.includes('Monthly cost')) * h.price) / 300000
-  const { homes } = useInventory()
-  const ordered = homes.slice().sort((x, y) => score(y) - score(x)),
-    exact = ordered.filter(match)
-  const items = (exact.length ? exact : ordered).slice(0, 3),
-    h = items[0]
-  const pct = [3, 5, 15, 20, 3, 10][buyer[3].options.indexOf(down)]
-  const cash = stage === 'Paying cash',
-    soon = buyer[5].options.indexOf(time) < 3
-  const picks =
-    kind === 'Investment property'
-      ? ['investment', 'conventional']
-      : pct < 10
-        ? ['assistance', 'fha']
-        : kind === 'Home with acreage'
-          ? ['usda', 'conventional']
-          : ['conventional', 'assistance']
-  return (
-    <section>
-      <h2>{exact.length ? 'Homes to explore' : 'Closest examples'}</h2>
-      <p>
-        {exact.length
-          ? 'Sample homes matching your preferences.'
-          : 'No exact matches. These sample homes come closest.'}
-      </p>
-      <Cards items={items} />
-      <div className="duo">
-        <div>
-          <h3>Your next step</h3>
-          <p>
-            {soon
-              ? 'Set aside time for showings and confirm your move date.'
-              : 'Save a short list and revisit your priorities before booking tours.'}{' '}
-            {cash
-              ? 'Allow for closing costs and maintenance in your cash budget.'
-              : stage === 'Preapproved'
-                ? 'Check the expiration date on your preapproval.'
-                : stage === 'Working with a lender'
-                  ? 'Ask for a written estimate of your full payment.'
-                  : 'A lender can help you compare terms and review preapproval.'}
-          </p>
-          {!cash && (
-            <>
-              <h3>Loan options</h3>
-              <p>
-                {programs
-                  .filter((p) => picks.includes(p.id))
-                  .map((p) => (
-                    <Link
-                      className="lineLink"
-                      key={p.id}
-                      to={p.id === 'assistance' ? '/funding?goal=down-payment' : '/financing#' + p.id}
-                    >
-                      {p.title}
-                    </Link>
-                  ))}
-              </p>
-              <small>A lender can check eligibility.</small>
-            </>
-          )}
-        </div>
-        <div>
-          {cash ? (
-            <>
-              <h3>Buying with cash</h3>
-              <p>
-                Ask Russ how to compare purchase terms and prepare for inspections without a financing
-                timeline.
-              </p>
-            </>
-          ) : (
-            <>
-              <h3>{h.name} payment examples</h3>
-              {[pct, pct === 20 ? 10 : 20].map((n) => (
-                <p key={n}>
-                  {n}% down ·{' '}
-                  <b>
-                    {money(
-                      estimate({
-                        ...defaults,
-                        price: h.price,
-                        percent: n,
-                        hoa: h.hoa,
-                        mi: n >= 20 ? 0 : 110,
-                      }).monthly,
-                    )}{' '}
-                    / month
-                  </b>
-                </p>
-              ))}
-              <p className="muted">
-                Example 30-year loan at 6.5%, with $250 tax, $150 home insurance, {money(h.hoa)} HOA and
-                $110 mortgage insurance below 20% down each month. No loan offer.
-              </p>
-              <Link className="lineLink" to={'/financing?home=' + h.id + '&down=' + pct}>
-                Adjust these estimates
-              </Link>
-            </>
-          )}
-        </div>
-      </div>
+      {a[8][0] !== 'No' && (
+        <Link className="lineLink" to="/insights/buy-and-sell">
+          Coordinate a sale and purchase
+        </Link>
+      )}
     </section>
   )
 }

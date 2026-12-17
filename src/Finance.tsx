@@ -1,3 +1,5 @@
+import { useJourney } from './Journey'
+import { budget } from './buyer'
 import { useInventory } from './Inventory'
 import { useState } from 'react'
 import { Link, useSearchParams, useLocation } from 'react-router-dom'
@@ -16,13 +18,16 @@ const rows = [
 export function Calculator({
   home,
   initial = defaults.price,
+  plan,
   pct = 10,
 }: {
   home?: Home
   initial?: number
+  plan?: Loan
   pct?: number
 }) {
-  const starting = {
+  const { remember } = useJourney()
+  const starting = plan ?? {
     ...defaults,
     price: home?.price ?? initial,
     percent: pct,
@@ -86,7 +91,6 @@ export function Calculator({
     years,
     ...estimate({ ...s, percent, years, mi: percent >= 20 ? 0 : s.percent >= 20 ? defaults.mi : s.mi }),
   }))
-  const summary = { ...s, monthly: Math.round(m.monthly), cash: Math.round(m.cash) }
   return (
     <section id="payment" className="calc">
       {home && <h2>Monthly payment for {home.name}</h2>}
@@ -116,8 +120,8 @@ export function Calculator({
             <div className="fields">{rows.map(([name, key]) => field(name, key))}</div>
           </details>
           <p className="muted">
-            Example costs only. Below 20% down, we assume {money(defaults.mi)} a month for mortgage
-            insurance.
+            Example costs only. Your monthly estimate includes {money(m.mi)} for mortgage insurance. Check
+            actual costs with a lender.
           </p>
           <div className="rateTools">
             <button className="lineLink" onClick={() => set(starting)}>
@@ -179,16 +183,8 @@ export function Calculator({
         </button>
         <Link
           className="btn ink"
-          to={'/contact?topic=Financing' + (home ? '&home=' + home.id : '')}
-          state={{
-            summary: {
-              Price: money(s.price),
-              'Down payment': money(m.down),
-              Term: summary.years + ' years at ' + s.rate + '%',
-              'Monthly estimate': money(summary.monthly),
-              'Upfront cash': money(summary.cash),
-            },
-          }}
+          to={'/contact?topic=Financing&from=calculator' + (home ? '&home=' + home.id : '')}
+          onClick={() => remember(s)}
         >
           Ask Russ about financing
         </Link>
@@ -264,6 +260,12 @@ export function Programs() {
 export function Finance() {
   const [q] = useSearchParams()
   const { homes } = useInventory()
+  const { buyer, step } = useJourney()
+  const model = budget(buyer)
+  const plan =
+    q.get('from') === 'plan' && step === 8 && model.cap > 0 && buyer.mode !== 'Cash purchase'
+      ? model.terms
+      : undefined
   const h = homes.find((v) => v.id === q.get('home'))
   return (
     <div className="wrap page financePage">
@@ -273,10 +275,17 @@ export function Finance() {
         </Link>
       </Intro>
       <Calculator
-        key={(h?.price ?? '') + '-' + (q.get('down') ?? '')}
+        plan={plan}
+        initial={q.get('example') === '250k' ? 250000 : undefined}
+        key={q.toString() + '-' + (h?.price ?? '')}
         home={h}
         pct={[3, 5, 10, 15, 20].includes(Number(q.get('down'))) ? Number(q.get('down')) : 10}
       />
+      <div className="actions">
+        <Link to="/plan" className="lineLink">
+          {step ? 'Return to my buying plan' : 'Build my buying plan'}
+        </Link>
+      </div>
       <Programs />
       <div className="programs">
         <h2>Common questions</h2>

@@ -1,5 +1,6 @@
 import { build } from 'vite'
 import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises'
+import { researchedAt } from '../src/editorial.ts'
 import { paths, metadata } from '../src/seo.ts'
 process.env.NODE_ENV = 'production'
 await build({
@@ -18,7 +19,7 @@ for (const path of paths) {
     description,
     url,
     image,
-    ...(article ? { headline: name } : {}),
+    ...(article ? { headline: name, dateModified: researchedAt } : {}),
   }
   const head = [
     '<title>' + escape(title) + '</title>',

@@ -1,0 +1,480 @@
+.buyerTools a {
+  text-wrap: balance;
+  line-height: 1.2;
+  gap: 6px;
+  padding-inline: 6px;
+  font-size: 0.91rem;
+}
+.buyerTools .planTool {
+  background: linear-gradient(115deg, #f4d89f, #d6b577);
+  color: #191a15;
+  border-color: #ead099;
+}
+.buyerTools .planTool svg {
+  color: inherit;
+}
+.buyerTools .planTool:is(:hover, :focus-visible) {
+  background: #fae0a9;
+  outline-color: white;
+}
+.meetRuss {
+  align-items: center;
+}
+.meetRuss .actions {
+  margin-bottom: 0;
+}
+.cityLinks .row a {
+  flex-shrink: 0;
+}
+.townGrid,
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 3vw, 48px);
+}
+.townGrid a {
+  border-block: 1px solid var(--rule);
+  padding: 22px 0;
+  font: 600 clamp(1.85rem, 2.6vw, 2.7rem) / 1 var(--display);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.townGrid svg,
+.planWelcome svg,
+.matchNote svg {
+  color: var(--bronze);
+}
+.townGrid a:hover {
+  color: var(--bronze);
+}
+.discovery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  justify-content: space-between;
+  border-top: 1px solid var(--rule);
+  padding-top: 36px;
+  margin-top: 56px;
+}
+.discovery h3 {
+  font-size: 2rem;
+}
+.returnPlan {
+  padding: 9px 6%;
+  background: #efe8da;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-align: center;
+}
+.returnPlan a:hover {
+  text-decoration: underline;
+}
+main:has(.steps, .planWelcome) {
+  background: #fff;
+}
+.planWelcome,
+.steps {
+  max-width: 650px;
+  min-height: min(82svh, 890px);
+  padding-block: clamp(40px, 7vh, 88px);
+}
+.planWelcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.planWelcome .eyebrow {
+  margin-block: 21px;
+}
+.planWelcome .eyebrow:after {
+  content: '';
+  width: 36px;
+  background: currentColor;
+  height: 1px;
+}
+.planWelcome h1 {
+  font-size: clamp(3.25rem, 7vw, 5.7rem);
+}
+.planWelcome h1 em {
+  color: var(--bronze);
+}
+.planWelcome p {
+  max-width: 46ch;
+  margin-block: 24px 32px;
+}
+.planWelcome .btn {
+  padding-inline: 30px;
+  min-height: 56px;
+}
+.planWelcome .btn svg {
+  color: var(--gold);
+}
+.planWelcome small:first-of-type {
+  margin-block: 18px 6px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.steps .row,
+.steps .eyebrow {
+  margin: 0;
+}
+.steps progress {
+  height: 4px;
+  border-radius: 3px;
+}
+.steps h1,
+.outcome h1 {
+  outline: none;
+}
+.steps h1 {
+  font-size: clamp(2.7rem, 5vw, 4.1rem);
+  max-width: 21ch;
+}
+.steps .choice {
+  font-size: 1rem;
+  font-weight: 550;
+  background: #fff;
+  border-color: #d3d2ca;
+  min-height: 62px;
+  padding: 14px 17px;
+}
+.steps .choice:hover {
+  border-color: var(--bronze);
+}
+.steps .choice[aria-pressed='true'] {
+  color: #281c0b;
+  background: #fff6e4;
+  border-color: #99712a;
+  box-shadow: inset 0 0 0 1px #99712a;
+}
+.steps .choice svg {
+  color: #79561b;
+}
+.steps .options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 16px;
+}
+.steps .amount {
+  margin: 18px 0;
+}
+.amount > span {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+.amount span span {
+  position: absolute;
+  left: 18px;
+  font-size: 1.2rem;
+}
+.amount input {
+  padding-left: 40px;
+  font-size: 1.15rem;
+}
+.tick input {
+  flex: none;
+}
+.steps .tick {
+  margin-bottom: 10px;
+  padding-block: 5px;
+}
+.steps details {
+  margin-bottom: 24px;
+}
+.steps summary {
+  font-size: 0.92rem;
+  color: #745621;
+}
+.steps details p {
+  font-size: 1rem;
+  margin-bottom: 0;
+}
+.steps .updatePlan {
+  margin: 0 0 22px;
+}
+.steps .prev {
+  font-weight: 600;
+  min-height: 46px;
+}
+.steps .btn {
+  min-width: 160px;
+}
+.outcome {
+  max-width: 1180px;
+}
+.outcome h1 {
+  font-size: clamp(2.65rem, 5vw, 4.8rem);
+}
+.outcomeNav {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+.reviewPlan {
+  margin-block: 0 28px;
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.reviewPlan summary {
+  justify-content: flex-start;
+  font-size: 0.96rem;
+  color: #75551f;
+}
+.reviewPlan .summary {
+  margin-block: 18px;
+}
+.reviewPlan .summary button {
+  background: white;
+  border: 1px solid var(--rule);
+  text-align: left;
+}
+.budgetPanel {
+  padding: clamp(22px, 3.5vw, 54px);
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+}
+.figures > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.figures small {
+  font-weight: 650;
+  color: #73531b;
+}
+.figures strong {
+  font-size: clamp(2rem, 3.6vw, 3.4rem);
+  font-weight: 550;
+  letter-spacing: -0.055em;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.figures span,
+.budgetPanel p {
+  font-size: 0.92rem;
+  color: var(--mute);
+}
+.budgetPanel p {
+  max-width: 100%;
+  margin-bottom: 0;
+}
+.budgetPanel details {
+  border-top: 1px solid var(--rule);
+  border-bottom: none;
+  margin-top: 20px;
+  padding-bottom: 0;
+}
+.budgetPanel .lineLink {
+  margin-top: 16px;
+}
+.budgetPanel .fields {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.planAdvice,
+.outcome section {
+  margin-top: clamp(42px, 5vw, 80px);
+}
+.planAdvice {
+  max-width: 760px;
+}
+.planAdvice p {
+  margin-bottom: 12px;
+}
+.planAdvice .actions {
+  margin: 0;
+}
+.outcome h2,
+.sheet h2 {
+  font-size: clamp(2.1rem, 3.2vw, 3.1rem);
+}
+.matchNote {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 12px;
+  font-size: 0.88rem;
+  font-weight: 550;
+}
+.nextPlan {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8%;
+  align-items: center;
+  border-top: 1px solid var(--rule);
+  padding-top: 48px;
+}
+.nextPlan ol {
+  padding-left: 22px;
+  margin: 24px 0 0;
+}
+.nextPlan li {
+  padding: 0 0 12px 7px;
+}
+.nextPlan li::marker {
+  color: var(--bronze);
+  font-weight: 650;
+}
+.nextPlan .callout {
+  margin: 0;
+}
+.compose .sheet {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+  background: #fff;
+  border: 1px solid var(--rule);
+}
+.compose .sheet :is(p, .actions) {
+  margin: 0;
+}
+.compose .draft {
+  font-size: 0.92rem;
+  background: var(--paper);
+  line-height: 1.45;
+}
+.compose .sheet .btn {
+  padding-inline: 17px;
+}
+.compose .sheet small:empty {
+  display: none;
+}
+.compose .sheet details p {
+  margin-block: 15px;
+}
+.compose details[open] summary span {
+  transform: rotate(45deg);
+}
+.guideSearch {
+  max-width: 640px;
+}
+.guideCount {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  color: var(--mute);
+  margin-bottom: 22px;
+}
+#local-market {
+  margin-top: 72px;
+  border-top: 1px solid var(--rule);
+  padding-top: 64px;
+}
+@media (max-width: 980px) {
+  .buyerTools a {
+    font-size: 0.855rem;
+    padding-inline: 4px;
+  }
+  .budgetPanel .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .figures strong {
+    font-size: clamp(1.6rem, 3.8vw, 2.3rem);
+  }
+  .nextPlan {
+    gap: 36px;
+  }
+}
+@media (max-width: 740px) {
+  .buyerTools a {
+    padding: 10px 5px;
+    min-height: 82px;
+  }
+  .buyerTools {
+    gap: 7px;
+  }
+  .cityLinks .row {
+    align-items: flex-end;
+  }
+  .townGrid,
+  .nextPlan,
+  .figures {
+    grid-template-columns: 1fr;
+  }
+  .townGrid {
+    gap: 0;
+  }
+  .townGrid a + a {
+    border-top: none;
+  }
+  .steps {
+    padding-top: 34px;
+  }
+  .steps progress {
+    margin-bottom: 22px;
+  }
+  .steps .choice {
+    font-size: 0.92rem;
+    padding: 12px;
+    min-height: 54px;
+  }
+  .steps .options {
+    gap: 9px;
+  }
+  .steps p {
+    font-size: 1rem;
+    margin: 14px 0 20px;
+  }
+  .steps .tick,
+  .compose .tick {
+    align-items: flex-start;
+  }
+  .figures > div:first-child strong {
+    font-size: 2.65rem;
+  }
+  .figures > div + div {
+    border-top: 1px solid var(--rule);
+    padding-top: 14px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 8px;
+  }
+  .figures > div + div span {
+    grid-column: 1/-1;
+  }
+  .figures strong {
+    font-size: 1.45rem;
+  }
+  .budgetPanel .fields {
+    grid-template-columns: 1fr;
+  }
+  .compose .sheet .actions .btn {
+    width: 100%;
+  }
+  .guideSearch + .actions {
+    gap: 8px;
+  }
+  .guideSearch + .actions .choice {
+    padding: 10px 14px;
+    font-size: 0.9rem;
+  }
+}
+@media (max-width: 380px) {
+  .buyerTools a {
+    font-size: 0.76rem;
+    padding-inline: 2px;
+  }
+  .steps h1 {
+    font-size: 2.25rem;
+  }
+  .steps .choice {
+    padding: 10px;
+    font-size: 0.88rem;
+  }
+  .budgetPanel,
+  .compose .sheet {
+    padding: 18px;
+  }
+  .figures > div + div {
+    display: flex;
+    align-items: flex-start;
+  }
+}

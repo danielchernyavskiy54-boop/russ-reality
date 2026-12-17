@@ -48,7 +48,7 @@ const mainLinks = [
   ['Homes', '/buy'],
   ['Sell', '/sell'],
   ['Financing', '/financing'],
-  ['Market', '/insights'],
+  ['Guides', '/insights'],
   ['About Russ', '/about'],
 ]
 const moreLinks = [
@@ -142,7 +142,9 @@ export function Footer() {
           </div>
         </div>
         <div className="legal">
-          <span>Website preview · Homes and images are illustrative. Forms only simulate requests.</span>
+          <span>
+            Website preview · Homes and images are illustrative. Email drafts open in your own app.
+          </span>
           <nav aria-label="Website information">
             <Link to="/privacy">Privacy</Link>
             <Link to="/terms">Terms &amp; copyright</Link>
@@ -178,7 +180,7 @@ export function Stats({ h }: { h: Home }) {
       </span>
       <span>
         <Bath />
-        {h.baths} baths
+        {h.baths} {h.baths === 1 ? 'bath' : 'baths'}
       </span>
       <span>
         <Maximize />
@@ -187,7 +189,7 @@ export function Stats({ h }: { h: Home }) {
     </div>
   )
 }
-export function Cards({ items }: { items?: Home[] }) {
+export function Cards({ items, explain }: { items?: Home[]; explain?: (home: Home) => ReactNode }) {
   const { featured } = useInventory()
   const rows = items ?? featured
   return (
@@ -214,6 +216,7 @@ export function Cards({ items }: { items?: Home[] }) {
               {h.name} · {h.city}, MO {h.zip}
             </div>
             <Stats h={h} />
+            {explain?.(h)}
             <ListingSource home={h} compact />
           </Link>
           <Save h={h} />

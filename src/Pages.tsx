@@ -5,7 +5,8 @@ import { Market } from './Resources'
 import { Intro, Split, Brand } from './ui'
 import { InsightsGrid } from './Home'
 import { Missing } from './Browse'
-import { articles } from './editorial'
+import { citiesForGuides } from './guides'
+import { articles, researchedAt } from './editorial'
 import { sold } from './data'
 import credits from './credits.json'
 export function Sell() {
@@ -25,7 +26,7 @@ export function Sell() {
           {[
             [
               'Set a price',
-              'Compare nearby sales, current competition, recent improvements and the timing of your move.',
+              'Start with recent sales nearby. Compare finished space, lot size and condition. Then check competing listings and discuss how quickly you need to move. Ask Russ for the sales behind the suggested range.',
             ],
             [
               'Prepare the rooms',
@@ -54,6 +55,15 @@ export function Sell() {
             </details>
           ))}
         </div>
+        <details>
+          <summary>
+            Buying your next home too? <ChevronDown size={18} />
+          </summary>
+          <p>Plan around your net proceeds and the date you’ll need your next set of keys.</p>
+          <Link className="lineLink" to="/insights/buy-and-sell">
+            Coordinate both moves
+          </Link>
+        </details>
         <div className="actions">
           <Link to="/contact?topic=Valuation" className="btn ink">
             Request a pricing review
@@ -113,7 +123,14 @@ export function About() {
             Before real estate, Russ worked in automotive sales at Select Motor Company. Today, he brings
             that sales background to Russ Realty Group in Southwest Missouri.
           </p>
-          <p>Have a home in mind? Send Russ the address and the first thing you want to know about it.</p>
+          <p>
+            Have a home in mind? Send Russ the listing link and one question. Ask what similar homes sold
+            for or what to look for during a visit.
+          </p>
+          <div className="stack">
+            <a href="tel:+14175015311">417-501-5311</a>
+            <a href="mailto:russ@yourpropertyagency.com">russ@yourpropertyagency.com</a>
+          </div>
           <div className="actions">
             <Link className="btn ink" to="/contact">
               Talk to Russ
@@ -129,10 +146,40 @@ export function About() {
 }
 export function Insights() {
   const [category, select] = useState('All')
+  const [term, search] = useState('')
+  const found = articles.filter(
+    (a) =>
+      (category === 'All' || a.category === category) &&
+      term
+        .toLowerCase()
+        .trim()
+        .split(/\s+/)
+        .every((word) =>
+          [a.title, a.category, a.excerpt, ...a.sections.map((s) => s.text)]
+            .join(' ')
+            .toLowerCase()
+            .includes(word),
+        ),
+  )
   return (
     <div className="wrap page">
-      <Market />
-      <h2>Buyer and seller guides</h2>
+      <Intro tag="Southwest Missouri" title="Buyer and seller guides">
+        <p>
+          Explore a local market, plan a purchase or prepare to sell.{' '}
+          <a href="#local-market" className="lineLink">
+            See market trends
+          </a>
+        </p>
+      </Intro>
+      <label className="guideSearch">
+        Search guides
+        <input
+          type="search"
+          value={term}
+          onChange={(e) => search(e.target.value)}
+          placeholder="Try Nixa, down payment or preapproval"
+        />
+      </label>
       <div className="actions">
         {['All', ...new Set(articles.map((a) => a.category))].map((c) => (
           <button key={c} className="choice" aria-pressed={c === category} onClick={() => select(c)}>
@@ -140,7 +187,26 @@ export function Insights() {
           </button>
         ))}
       </div>
-      <InsightsGrid items={articles.filter((a) => category === 'All' || a.category === category)} />
+      <div role="status" className="guideCount">
+        {found.length
+          ? found.length + ' ' + (found.length === 1 ? 'guide' : 'guides')
+          : 'No matching guides. Try a different search or category.'}{' '}
+        {(term || category !== 'All') && (
+          <button
+            className="lineLink"
+            onClick={() => {
+              search('')
+              select('All')
+            }}
+          >
+            Clear filters
+          </button>
+        )}
+      </div>
+      <InsightsGrid items={found} />
+      <div id="local-market">
+        <Market />
+      </div>
     </div>
   )
 }
@@ -148,13 +214,34 @@ export function Article() {
   const { id } = useParams(),
     a = articles.find((v) => v.id === id)
   if (!a) return <Missing />
+  const town = citiesForGuides.find((city) => a.id === city.toLowerCase() + '-buyer-guide')
+  const next = town
+    ? ['/buy?q=' + town, 'Explore ' + town + ' examples']
+    : a.category === 'Selling'
+      ? ['/valuation', 'Prepare a pricing review']
+      : a.id === '250k-monthly-payment'
+        ? ['/financing?example=250k&down=5', 'Adjust this example']
+        : a.id === 'missouri-down-payment' || a.id === 'low-down-payment'
+          ? ['/funding?goal=down-payment', 'Explore Missouri assistance']
+          : a.category === 'Financing'
+            ? ['/financing', 'Estimate a payment']
+            : ['/plan', 'Build my buying plan']
   return (
     <article className="wrap page reading">
       <Link className="lineLink" to="/insights">
-        Market insights
+        All guides
       </Link>
       <Intro tag={a.category + ' · ' + a.readTime} title={a.title}>
         <p>{a.excerpt}</p>
+        <small>
+          Reviewed{' '}
+          {new Date(researchedAt + 'T12:00:00Z').toLocaleDateString('en-US', {
+            month: 'long',
+            day: 'numeric',
+            year: 'numeric',
+            timeZone: 'UTC',
+          })}
+        </small>
       </Intro>
       <img src={a.image} alt="" />
       {a.sections.map((s) => (
@@ -172,11 +259,11 @@ export function Article() {
         ))}
       </div>
       <div className="actions">
-        <Link className="btn ink" to={'/contact?article=' + a.id}>
-          Discuss with Russ
+        <Link className="btn ink" to={next[0]}>
+          {next[1]}
         </Link>
-        <Link className="lineLink" to={a.category === 'Selling' ? '/sell' : '/financing'}>
-          {a.category === 'Selling' ? 'Plan your sale' : 'Explore financing'}
+        <Link className="lineLink" to={'/contact?article=' + a.id}>
+          Discuss with Russ
         </Link>
       </div>
     </article>
