@@ -1,4 +1,4 @@
-# Russ at The Agency Real Estate
+# Russ Realty Group
 
 [Open the public preview](https://russ.chillyx.com/)
 
@@ -42,7 +42,7 @@ On the existing preview host, set `CADDY_BIN` and `RUSS_ROOT` and run `bash depl
 
 ## Content and production readiness
 
-The homes, locations on the diagram, prices and portfolio are illustrative. The hero uses generated architectural imagery. Stock photo sources are listed in [image credits](src/credits.json). The mark is a vector interpretation of supplied signage. The site uses no invented awards, testimonials or sales history. Confirm the brand artwork, contact details, service area, brokerage disclosures, image rights, MLS/IDX terms and any verified transactions with Russ before production.
+The homes, locations on the diagram, prices and portfolio are illustrative. The hero uses generated architectural imagery. Stock photo sources are listed in [image credits](src/credits.json). The mark is a vector interpretation of supplied signage. Keep the Russ Realty Group logo intact. Show “Powered by The Agency Real Estate” as a separate line underneath. The site uses no invented awards, testimonials or sales history. Confirm the brand artwork, contact details, service area, brokerage disclosures, image rights, MLS/IDX terms and any verified transactions with Russ before production.
 
 The mortgage calculator uses fixed-rate amortization. Interest totals assume all scheduled payments. The comparison holds taxes and home insurance flat and uses illustrative mortgage insurance. An actual loan estimate should come from a lender. Educational articles and programs have linked sources.
 

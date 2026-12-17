@@ -30,7 +30,7 @@ for (const path of paths) {
       url,
       image,
       type: article ? 'article' : 'website',
-      site_name: 'Russ at The Agency Real Estate',
+      site_name: 'Russ Realty Group',
     }).map(([k, v]) => '<meta property="og:' + k + '" content="' + escape(v) + '"/>'),
     '<meta name="twitter:card" content="summary_large_image"/>',
     '<script type="application/ld+json" id="page-data">' +

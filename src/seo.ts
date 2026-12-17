@@ -4,7 +4,7 @@ import { articles } from './editorial.ts'
 const sections: Record<string, [string, string, string?]> = {
   '/': [
     'Southwest Missouri Real Estate',
-    'Search sample homes in Springfield, Nixa, Ozark and nearby communities. Compare monthly costs and plan your next step with Russ at The Agency Real Estate.',
+    'Search sample homes in Springfield, Nixa, Ozark and nearby communities. Compare monthly costs and plan your next step with Russ Realty Group.',
   ],
   '/buy': [
     'Homes for Sale in Southwest Missouri',
@@ -23,7 +23,7 @@ const sections: Record<string, [string, string, string?]> = {
   ],
   '/sold': [
     'Sold Homes Portfolio Preview',
-    'See how Russ at The Agency Real Estate could present a sold home. All properties in the preview are illustrative.',
+    'See how Russ Realty Group could present a sold home. All properties in the preview are illustrative.',
     'interior.jpg',
   ],
   '/financing': [
@@ -38,7 +38,7 @@ const sections: Record<string, [string, string, string?]> = {
   ],
   '/about': [
     'Meet Russ in Southwest Missouri',
-    'Meet Russ at The Agency Real Estate and find his contact information in Southwest Missouri.',
+    'Learn about Russ Realty Group, its affiliation with The Agency Real Estate and how to reach Russ.',
   ],
   '/insights': [
     'Springfield, MO Housing Market and Home Prices',
@@ -46,7 +46,7 @@ const sections: Record<string, [string, string, string?]> = {
     'home-3.jpg',
   ],
   '/contact': [
-    'Contact Russ at The Agency Real Estate',
+    'Contact Russ Realty Group',
     'Call Russ at 417-501-5311 for questions about buying, selling or investing in Southwest Missouri.',
   ],
   '/plan': [
@@ -83,9 +83,9 @@ export function metadata(path: string) {
         ]
       : article
         ? [article.title, article.excerpt, undefined]
-        : ['Page unavailable', 'Russ at The Agency Real Estate', undefined])
+        : ['Page unavailable', 'Russ Realty Group', undefined])
   const url = base + path
   const image = base + (home ? photo(home) : article?.image || '/assets/' + (img || 'ozarks.webp'))
-  const title = name + ' | Russ at The Agency Real Estate'
+  const title = name + ' | Russ Realty Group'
   return { name, url, title, description, image, article: !!article }
 }

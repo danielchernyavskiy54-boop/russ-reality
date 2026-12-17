@@ -9,9 +9,9 @@ export const savedContext = createContext<{ ids: string[]; toggle: (id: string) 
   ids: [],
   toggle: () => {},
 })
-export function Brand() {
+function Logo() {
   return (
-    <Link className="brand" aria-label="Russ at The Agency Real Estate, home" to="/">
+    <Link className="brand" aria-label="Russ Realty Group home" to="/">
       <svg viewBox="0 0 108 88" aria-hidden="true">
         <defs>
           <linearGradient id="gold" x1="0" y1="1" x2="1" y2="0">
@@ -28,9 +28,20 @@ export function Brand() {
         />
       </svg>
       <span>
-        <small>Russ</small>The Agency Real Estate
+        Russ Realty<small>Group</small>
       </span>
     </Link>
+  )
+}
+
+export function Brand() {
+  return (
+    <div className="brandBlock">
+      <Logo />
+      <span className="brokerCredit">
+        Powered by <strong>The Agency Real Estate</strong>
+      </span>
+    </div>
   )
 }
 const mainLinks = [
@@ -123,7 +134,7 @@ export function Footer() {
             <Link to="/saved">Saved homes</Link>
           </nav>
           <div className="stack">
-            <b>Russ</b>
+            <b>Russ Realty Group</b>
             <a href="tel:+14175015311">417-501-5311</a>
             <a href="mailto:russ@yourpropertyagency.com">russ@yourpropertyagency.com</a>
             <a href="https://yourpropertyagency.com">The Agency Real Estate</a>

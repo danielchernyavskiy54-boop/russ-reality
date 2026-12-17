@@ -282,6 +282,24 @@ header.over {
   border-bottom: 1px solid #ffffff38;
   width: min(calc(100% - var(--gutter) * 1.55), 1600px);
 }
+.brandBlock {
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.brokerCredit {
+  color: #f3eee6;
+  font-size: 0.78rem;
+  line-height: 1.2;
+  letter-spacing: 0.035em;
+  white-space: nowrap;
+}
+.brokerCredit strong {
+  color: #efd19c;
+  font-weight: 600;
+}
 .brand {
   display: inline-flex;
   color: white;
@@ -298,20 +316,20 @@ header.over {
   border-left: 1px solid #dabc7f99;
   padding: 3px 0 2px 15px;
   font:
-    500 1.16rem/1.15 Georgia,
+    normal 1.28rem/1.1 Georgia,
     serif;
-  white-space: nowrap;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
 }
 .brand small {
   display: flex;
   align-items: center;
   font:
-    600 0.76rem/1 'DM Sans Variable',
-    sans-serif;
-  letter-spacing: 0.34em;
-  text-transform: uppercase;
+    normal 0.76rem Georgia,
+    serif;
+  letter-spacing: 0.42em;
   color: var(--gold);
-  margin-bottom: 5px;
+  margin-top: 5px;
   gap: 10px;
 }
 .brand small:before,
@@ -1287,11 +1305,16 @@ progress::-webkit-progress-value {
     width: calc(100% - var(--gutter) * 1.65);
     gap: 6px;
   }
+  .brokerCredit {
+    font-size: 0.69rem;
+    letter-spacing: 0;
+  }
   .brand {
     gap: 9px;
   }
   .brand > span {
     font-size: 1rem;
+    letter-spacing: 0.12em;
     padding-left: 10px;
   }
   .brand small {
@@ -1468,8 +1491,11 @@ progress::-webkit-progress-value {
   }
 }
 @media (max-width: 380px) {
+  .brokerCredit {
+    font-size: 0.625rem;
+  }
   .brand > span {
-    font-size: clamp(0.76rem, 3.83vw, 0.91rem);
+    font-size: 0.86rem;
   }
   .brand svg {
     width: 36px;
