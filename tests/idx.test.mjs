@@ -11,6 +11,7 @@ import {
   currentCover,
   currentListings,
   currentPhoto,
+  downloadQueued,
   gridStore,
   preflight,
   reserveRequest,
@@ -1221,4 +1222,222 @@ test('only explicit listing facts and permitted addresses are retained for home 
     price: home.ListPrice,
     timestamp: home.ModificationTimestamp,
   })
+})
+
+test('SOMO queues signed images without a category and never retains links or requests files while syncing', async (t) => {
+  const dir = temp(t)
+  stageStatus(dir)
+  const file = join(dir, 'idx.sqlite')
+  const db = gridStore(file)
+  t.after(() => db.close())
+  const opts = { queuePhotos: true, getCover: shouldNotCall }
+  const item = (id) => ({ ...media(id), MediaCategory: undefined })
+  const row = {
+    ...home,
+    Media: [
+      item('a'),
+      item('b'),
+      { ...item('no'), Permission: 'Private' },
+      { ...item('doc'), MediaURL: item('doc').MediaURL.replace('/images/', '/documents/') },
+      { ...item('denied'), MediaCategory: 'Document' },
+    ],
+  }
+  const result = await sync(
+    db,
+    async (url) => {
+      assert.equal(url.searchParams.get('$expand'), 'Media')
+      assert.match(url.searchParams.get('$filter'), /StandardStatus eq 'Active'/)
+      assert.doesNotMatch(url.searchParams.get('$select'), /LivingAreaUnits|NewConstructionYN/)
+      return { value: [row] }
+    },
+    opts,
+  )
+  assert.equal(result.downloaded, 0)
+  assert.equal(stageStatus(dir).pendingPhotos, 2)
+  assert.deepEqual(
+    db
+      .prepare('SELECT media_key FROM photo_queue ORDER BY position')
+      .all()
+      .map((r) => r.media_key),
+    ['a', 'b'],
+  )
+  assert.ok(!readFileSync(file).includes('media.mlsgrid.com'))
+  await assert.rejects(sync(db, shouldNotCall, withGallery), /different photo setting/)
+  await sync(db, page({ ...home, MlgCanView: false, ModificationTimestamp: later }), opts)
+  assert.equal(stageStatus(dir).pendingPhotos, 0)
+  assert.deepEqual(currentListings(db), [])
+})
+
+test('queued photos verify fresh rights, serve covers first, resume after interruption and respect deltas', async (t) => {
+  const db = gridStore(':memory:')
+  t.after(() => db.close())
+  const one = { ...home, Media: [media('a'), { ...media('b'), Order: 2 }] }
+  const two = { ...home, ListingKey: 'KEY2', ListingId: 'SOM456', Media: [media('c')] }
+  const mode = { queuePhotos: true }
+  await sync(db, page(one, two), mode)
+  const initial = checkpoint(db)
+  const query = async (url) => {
+    const scope = url.searchParams.get('$filter')
+    assert.match(scope, /^OriginatingSystemName eq 'somo' and ListingId in /)
+    assert.equal(url.searchParams.get('$expand'), 'Media')
+    return { value: [one, two].filter((r) => scope.includes("'" + r.ListingId + "'")) }
+  }
+  let received = []
+  const photo = async (_, key) => {
+    received.push(key)
+    return image
+  }
+  assert.equal((await downloadQueued(db, query, photo, 2)).downloaded, 2)
+  assert.deepEqual(received.sort(), ['a', 'c'])
+  assert.equal(currentPhoto(db, one.ListingKey, 1), null)
+  await assert.rejects(
+    downloadQueued(
+      db,
+      query,
+      async () => {
+        throw Error('offline')
+      },
+      2,
+    ),
+    /offline/,
+  )
+  assert.deepEqual(checkpoint(db), initial)
+  assert.equal(db.prepare('SELECT count(*) n FROM photo_queue').get().n, 1)
+  const refused = await downloadQueued(db, page({ ...one, ModificationTimestamp: later }), shouldNotCall, 1)
+  assert.equal(refused.deferredListings, 1)
+  assert.equal((await downloadQueued(db, query, photo, 3)).downloaded, 1)
+  assert.deepEqual(received, ['a', 'c', 'b'])
+  assert.deepEqual(checkpoint(db), initial)
+  assert.equal((await downloadQueued(db, shouldNotCall, shouldNotCall, 10)).downloaded, 0)
+  await sync(
+    db,
+    page(
+      { ...one, ModificationTimestamp: later, Media: [media('b'), media('new')] },
+      { ...two, MlgCanView: false },
+    ),
+    mode,
+  )
+  assert.deepEqual(gallery(db), ['b'])
+  assert.equal(db.prepare('SELECT count(*) n FROM downloads').get().n, 1)
+  assert.equal(db.prepare('SELECT media_key FROM photo_queue').get().media_key, 'new')
+  db.prepare('UPDATE replication SET started=started-?,completed=completed-?').run(12 * hour, 12 * hour)
+  await assert.rejects(downloadQueued(db, shouldNotCall, shouldNotCall, 1), /Refresh listings/)
+  db.prepare('UPDATE replication SET started=started-?,completed=completed-?').run(8 * day, 8 * day)
+  await assert.rejects(downloadQueued(db, shouldNotCall, shouldNotCall, 1), /reseed/)
+})
+
+test('SOMO allows only one signed image redirect to the configured R2 bucket with no API credential', async () => {
+  const host = 'mlsgrid.' + '1'.repeat(32) + '.r2.cloudflarestorage.com'
+  const url = media('fixture').MediaURL
+  const destination =
+    'https://' +
+    host +
+    '/images/fixture.jpeg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=' +
+    'f'.repeat(64)
+  const redirected = (location) => new Response(null, { status: 307, headers: { location } })
+  const mock = async (link, opts) => {
+    assert.equal(opts.headers.Authorization, undefined)
+    if (link === url) {
+      assert.equal(opts.redirect, 'manual')
+      return redirected(destination)
+    }
+    assert.equal(link, destination)
+    assert.equal(opts.redirect, 'error')
+    assert.equal(opts.credentials, 'omit')
+    return new Response(image, { headers: { 'Content-Type': 'application/octet-stream' } })
+  }
+  assert.deepEqual(await readCover(url, mock, host), image)
+  for (const wrong of [
+    destination.replace('https:', 'http:'),
+    destination.replace(host, 'example.invalid'),
+    destination.replace('fixture.jpeg', 'other.jpeg'),
+    destination.split('?')[0],
+    destination.replace('mlsgrid.', 'mlsgrid.' + '2'.repeat(32) + '.'),
+  ]) {
+    let n = 0
+    await assert.rejects(
+      readCover(
+        url,
+        async () => {
+          n++
+          return redirected(wrong)
+        },
+        host,
+      ),
+      /redirect/,
+    )
+    assert.equal(n, 1)
+  }
+  await assert.rejects(
+    readCover(url, async () => redirected(destination)),
+    /307/,
+  )
+  await assert.rejects(
+    readCover(url, async () => redirected(destination), host),
+    /307/,
+  )
+  await assert.rejects(
+    readCover(
+      url,
+      async () => new Response('not an image', { headers: { 'Content-Type': 'application/octet-stream' } }),
+      host,
+    ),
+    /photo/,
+  )
+})
+
+test('a queue refresh revokes withdrawn homes and their cover without advancing the sync clock', async (t) => {
+  const db = gridStore(':memory:')
+  t.after(() => db.close())
+  const listing = { ...home, Media: [media('photo-a'), media('photo-b')] }
+  await sync(db, page(listing), { queuePhotos: true })
+  const before = checkpoint(db)
+  await downloadQueued(db, page(listing), async () => image, 1)
+  assert.ok(currentCover(db, home.ListingKey))
+  const result = await downloadQueued(db, page({ ...listing, MlgCanView: false }), shouldNotCall, 1)
+  assert.equal(result.removed, 1)
+  assert.deepEqual(checkpoint(db), before)
+  for (const table of ['photo_queue', 'gallery', 'downloads', 'listings'])
+    assert.equal(db.prepare('SELECT count(*) n FROM ' + table).get().n, 0)
+})
+
+test('downloading a queued photo never retries a cooling link and a conflicting key blocks a delta', async (t) => {
+  const db = gridStore(':memory:')
+  t.after(() => db.close())
+  await sync(db, page(home), { queuePhotos: true })
+  reserveRequest(db, 'first')
+  assert.equal((await downloadQueued(db, page(home), shouldNotCall, 1)).deferredListings, 1)
+  db.exec('DELETE FROM attempts')
+  await downloadQueued(db, page(home), async () => image, 1)
+  const before = checkpoint(db)
+  await assert.rejects(
+    sync(db, page({ ...home, ListingKey: 'conflict', ListingId: 'SOM456' }), { queuePhotos: true }),
+    /Inconsistent MLS media key/,
+  )
+  assert.deepEqual(checkpoint(db), before)
+  assert.equal(currentCover(db, home.ListingKey), null)
+})
+
+test('street parts only fill missing authorized addresses, preserving units and unnumbered parcels', async (t) => {
+  const db = gridStore(':memory:')
+  t.after(() => db.close())
+  const parts = {
+    ...home,
+    StreetNumber: '123A',
+    StreetDirPrefix: 'N',
+    StreetName: 'Test',
+    StreetSuffix: 'St',
+    StreetDirSuffix: 'NW',
+    UnitNumber: '5',
+  }
+  const data = async (extra) => {
+    await sync(db, page({ ...parts, ...extra }))
+    return currentListings(db)[0]
+  }
+  assert.equal((await data({})).address, '123A N Test St NW #5')
+  assert.equal((await data({ UnitNumber: 'Unit 2' })).address, '123A N Test St NW Unit 2')
+  assert.equal((await data({ UnparsedAddress: 'Unchanged' })).address, 'Unchanged')
+  assert.equal((await data({ StreetNumber: '0' })).address, undefined)
+  assert.equal((await data({ StreetNumber: undefined })).street, 'N Test St NW')
+  assert.equal(await data({ InternetAddressDisplayYN: false }), undefined)
 })

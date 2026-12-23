@@ -22,6 +22,7 @@ const freshFor = 12 * 60 * 60 * 1000
 const noPhotos = 0
 const coverOnly = 1
 const galleryMode = 2
+const queuedMode = 3
 class ReseedRequired extends Error {
   constructor() {
     super('MLS removal history is incomplete. A clean reseed into a new, empty private database is required.')
@@ -89,9 +90,15 @@ const selectedFields = [
   'ListOfficePhone',
   'ListOfficeEmail',
   'City',
-  ...Object.keys(detailFields),
+  'StreetNumber',
+  'StreetDirPrefix',
+  'StreetName',
+  'StreetSuffix',
+  'StreetDirSuffix',
+  'UnitNumber',
+  // SOMO omits LivingAreaUnits and NewConstructionYN from its metadata.
+  ...Object.keys(detailFields).filter((name) => name !== 'LivingAreaUnits'),
   ...Object.keys(numericFields),
-  'NewConstructionYN',
 ].join(',')
 const text = (v) => (typeof v === 'string' ? v.trim() : '')
 function timestamp(value) {
@@ -132,6 +139,20 @@ export function candidate(row) {
   // area units and the distinction between a full bath and a half bath.
   for (const [source, name] of Object.entries(detailFields))
     if (text(row[source])) fields[name] = text(row[source])
+  // SOMO commonly supplies the street in parts. Preserve a supplied address
+  // as-is and never infer a house number for an unnumbered parcel.
+  if (!fields.address && text(row.StreetName)) {
+    const street = [row.StreetDirPrefix, row.StreetName, row.StreetSuffix, row.StreetDirSuffix]
+      .map(text)
+      .filter(Boolean)
+      .join(' ')
+    const number = text(row.StreetNumber)
+    const unit = text(row.UnitNumber)
+    if (number && !/^0+$/.test(number)) {
+      const suffix = unit ? (/^(?:#|unit\b|apt\b|suite\b|ste\b)/i.test(unit) ? unit : '#' + unit) : ''
+      fields.address = [number, street, suffix].filter(Boolean).join(' ')
+    } else fields.street = street
+  }
   for (const [source, name] of Object.entries(numericFields))
     if (Number.isFinite(row[source]) && row[source] >= 0) fields[name] = row[source]
   if (typeof row.NewConstructionYN === 'boolean') fields.newConstruction = row.NewConstructionYN
@@ -149,8 +170,12 @@ export function gridStore(path) {
  BEGIN IMMEDIATE;
  CREATE TABLE IF NOT EXISTS incoming(key TEXT PRIMARY KEY,data TEXT NOT NULL,photo_keys TEXT NOT NULL DEFAULT '[]') STRICT;
  CREATE TABLE IF NOT EXISTS downloads(media_key TEXT PRIMARY KEY,listing TEXT NOT NULL,body BLOB NOT NULL) STRICT;
+ CREATE INDEX IF NOT EXISTS downloads_by_listing ON downloads(listing);
  CREATE TABLE IF NOT EXISTS gallery(listing TEXT NOT NULL,position INTEGER NOT NULL,
    media_key TEXT NOT NULL UNIQUE REFERENCES downloads(media_key),PRIMARY KEY(listing,position)) STRICT;
+ CREATE TABLE IF NOT EXISTS photo_queue(listing TEXT NOT NULL,position INTEGER NOT NULL,media_key TEXT UNIQUE NOT NULL,
+   source_id TEXT NOT NULL,PRIMARY KEY(listing,position)) STRICT;
+ CREATE INDEX IF NOT EXISTS queued_positions ON photo_queue(position,listing);
  CREATE TABLE IF NOT EXISTS usage(minute INTEGER PRIMARY KEY,requests INTEGER NOT NULL,bytes INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS photo_usage(minute INTEGER PRIMARY KEY REFERENCES usage(minute) ON DELETE CASCADE,
    bytes INTEGER NOT NULL) STRICT;
@@ -194,6 +219,8 @@ export function gridStore(path) {
       if (db.prepare("SELECT 1 FROM pragma_table_info('incoming') WHERE name='media_key'").get())
         db.exec('UPDATE incoming SET photo_keys=json_array(media_key) WHERE media_key IS NOT NULL')
     }
+    if (!db.prepare("SELECT 1 FROM pragma_table_info('incoming') WHERE name='source_id'").get())
+      db.exec('ALTER TABLE incoming ADD COLUMN source_id TEXT')
     // Every pre-upgrade staging job requested covers. A continuation can
     // contain only an opaque skip token, so the URL alone cannot prove mode.
     if (!db.prepare("SELECT 1 FROM pragma_table_info('transfer') WHERE name='media'").get())
@@ -238,7 +265,11 @@ function safeCheckpoint(db, now) {
     return
   if (
     last.cursor === null &&
-    db.prepare('SELECT 1 FROM listings UNION ALL SELECT 1 FROM gallery LIMIT 1').get()
+    db
+      .prepare(
+        'SELECT 1 FROM listings UNION ALL SELECT 1 FROM gallery UNION ALL SELECT 1 FROM photo_queue LIMIT 1',
+      )
+      .get()
   )
     return
   // An empty first import can resume its own staged pages without ever
@@ -292,24 +323,34 @@ function firstPage(cursor, media) {
   const start = new URL(endpoint)
   const restriction = cursor
     ? 'ModificationTimestamp gt ' + cursor
-    : media === galleryMode
+    : media >= galleryMode
       ? "MlgCanView eq true and StandardStatus eq 'Active'"
       : 'MlgCanView eq true'
   start.searchParams.set('$filter', "OriginatingSystemName eq 'somo' and " + restriction)
-  start.searchParams.set('$select', media === galleryMode ? selectedFields + ',PhotosCount' : selectedFields)
+  start.searchParams.set('$select', media >= galleryMode ? selectedFields + ',PhotosCount' : selectedFields)
   if (media) start.searchParams.set('$expand', 'Media')
   // Finish each page while its short-lived photo links are still valid.
-  start.searchParams.set('$top', media === galleryMode ? '10' : media ? '50' : '500')
+  start.searchParams.set(
+    '$top',
+    media === queuedMode ? '100' : media === galleryMode ? '10' : media ? '50' : '500',
+  )
   return start.href
 }
 
 export async function sync(
   db,
   getPage,
-  { rebuild = false, listingsOnly = false, allPhotos = false, getCover } = {},
+  { rebuild = false, listingsOnly = false, allPhotos = false, queuePhotos = false, getCover } = {},
 ) {
+  if (queuePhotos && (allPhotos || listingsOnly)) throw new ImportModeMismatch()
   if (allPhotos && (listingsOnly || typeof getCover !== 'function')) throw new ImportModeMismatch()
-  const media = allPhotos ? galleryMode : listingsOnly || !getCover ? noPhotos : coverOnly
+  const media = queuePhotos
+    ? queuedMode
+    : allPhotos
+      ? galleryMode
+      : listingsOnly || !getCover
+        ? noPhotos
+        : coverOnly
   // Mark unavailable before the first network request. Even a process kill must
   // leave partial work hidden. Save the provider's continuation with each page.
   db.exec('BEGIN IMMEDIATE')
@@ -319,7 +360,7 @@ export async function sync(
     if (!history) throw new ReseedRequired()
     const previous = history.last
     // Even a repeated --rebuild must continue an interrupted gallery job.
-    const pendingGallery = history.transfer && (history.transfer.media === galleryMode || allPhotos)
+    const pendingGallery = history.transfer && (history.transfer.media >= galleryMode || media >= galleryMode)
     const partial = (!rebuild || pendingGallery) && history.transfer
     if (partial && partial.media !== media) throw new ImportModeMismatch()
     // A delta cannot backfill unchanged homes or safely downgrade their galleries.
@@ -328,7 +369,7 @@ export async function sync(
       !partial &&
       previous.cursor &&
       previous.media !== media &&
-      (previous.media === galleryMode || media === galleryMode)
+      (previous.media >= galleryMode || media >= galleryMode)
     )
       throw new ImportModeMismatch()
     const started = partial?.started ?? now
@@ -348,7 +389,7 @@ export async function sync(
     // started/completed always describe the last verified sync. Only state
     // changes on a failed attempt, independently of resumable page progress.
     db.exec("UPDATE replication SET state='syncing'; COMMIT; BEGIN IMMEDIATE")
-    const stage = db.prepare('INSERT OR REPLACE INTO incoming(key,data,photo_keys) VALUES(?,?,?)')
+    const stage = db.prepare('INSERT OR REPLACE INTO incoming(key,data,photo_keys,source_id) VALUES(?,?,?,?)')
     const savedPhoto = db.prepare('SELECT listing FROM downloads WHERE media_key=?')
     const storePhoto = db.prepare('INSERT INTO downloads(media_key,listing,body) VALUES(?,?,?)')
     const visited = new Set()
@@ -378,7 +419,7 @@ export async function sync(
         const entry = candidate(row)
         if (
           entry &&
-          allPhotos &&
+          media >= galleryMode &&
           (row['Media@odata.nextLink'] ||
             (row.Media != null && !Array.isArray(row.Media)) ||
             (row.PhotosCount > 0 && !row.Media?.length))
@@ -386,7 +427,13 @@ export async function sync(
           throw new ImportPaused('Incomplete MLS photo expansion. Check the media mapping before resuming.')
         const photos = entry && media ? choosePhotos(row.Media) : []
         if (media === coverOnly) photos.splice(1)
-        changes.push([key, JSON.stringify(entry), JSON.stringify(photos.map((photo) => photo.MediaKey))])
+        changes.push([
+          key,
+          JSON.stringify(entry),
+          JSON.stringify(photos.map((photo) => photo.MediaKey)),
+          entry && queuePhotos ? text(row.ListingId) : null,
+        ])
+        if (queuePhotos) continue
         for (const photo of photos) {
           const saved = savedPhoto.get(photo.MediaKey)
           if (saved && saved.listing !== key) throw Error('Inconsistent MLS media key')
@@ -409,13 +456,33 @@ export async function sync(
     }
     // JSON null is a removal. Promote the entire batch, including images and
     // the verified checkpoint, in one transaction after the last page.
-    if (full) db.exec('DELETE FROM gallery; DELETE FROM listings')
-    else db.exec('DELETE FROM gallery WHERE listing IN (SELECT key FROM incoming)')
+    if (full) db.exec('DELETE FROM photo_queue; DELETE FROM gallery; DELETE FROM listings')
+    else
+      db.exec(
+        'DELETE FROM photo_queue WHERE listing IN (SELECT key FROM incoming); DELETE FROM gallery WHERE listing IN (SELECT key FROM incoming)',
+      )
     db.exec(`DELETE FROM listings WHERE key IN (SELECT key FROM incoming WHERE data='null');
-      INSERT OR REPLACE INTO listings SELECT key,data FROM incoming WHERE data!='null';
-      INSERT INTO gallery(listing,position,media_key)
-        SELECT i.key,p.key,p.value FROM incoming i,json_each(i.photo_keys) p WHERE i.data!='null';
-      DELETE FROM downloads WHERE media_key IN (
+      INSERT OR REPLACE INTO listings SELECT key,data FROM incoming WHERE data!='null';`)
+    if (queuePhotos) {
+      // Store only identifiers. Fetch new signatures for the small batch about to be downloaded.
+      db.exec(`INSERT INTO photo_queue(listing,position,media_key,source_id)
+          SELECT i.key,p.key,p.value,i.source_id FROM incoming i,json_each(i.photo_keys) p WHERE i.data!='null';`)
+      if (
+        db
+          .prepare(
+            'SELECT 1 FROM photo_queue q JOIN downloads d USING(media_key) WHERE q.listing!=d.listing LIMIT 1',
+          )
+          .get()
+      )
+        throw Error('Inconsistent MLS media key')
+      db.exec(`INSERT INTO gallery(listing,position,media_key)
+          SELECT q.listing,q.position,q.media_key FROM photo_queue q JOIN downloads d USING(listing,media_key);
+        DELETE FROM photo_queue WHERE media_key IN (SELECT media_key FROM gallery);`)
+    } else {
+      db.exec(`INSERT INTO gallery(listing,position,media_key)
+        SELECT i.key,p.key,p.value FROM incoming i,json_each(i.photo_keys) p WHERE i.data!='null';`)
+    }
+    db.exec(`DELETE FROM downloads WHERE media_key IN (
         SELECT media_key FROM downloads WHERE media_key NOT IN (SELECT media_key FROM gallery)
       );
       DELETE FROM incoming; DELETE FROM transfer;`)
@@ -433,6 +500,126 @@ export async function sync(
     if (db.isTransaction) db.exec('ROLLBACK')
     if (err instanceof ReseedRequired) markReseedRequired(db)
     throw err
+  }
+}
+
+// A bounded photo pass never refreshes the listing cursor or its display clock.
+// Ask for fresh one-hour links by prefixed ListingId, covers before other photos.
+export async function downloadQueued(db, getPage, getPhoto, limit) {
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 40000) throw Error('Invalid photo batch size')
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const history = safeCheckpoint(db, Date.now())
+    if (!history) throw new ReseedRequired()
+    if (history.transfer || history.last.media !== queuedMode) throw new ImportModeMismatch()
+    const valid = db.prepare('SELECT 1 FROM replication WHERE completed=? AND media=? AND ' + readable)
+    const requireFresh = () => {
+      if (!valid.get(history.last.completed, queuedMode, ...readWindow(Date.now())))
+        throw new ImportPaused('Refresh listings with a queued delta before continuing photos.')
+    }
+    requireFresh()
+    const queue = db.prepare(`SELECT position,media_key FROM photo_queue WHERE listing=?
+      AND (position=0)=? ORDER BY position`)
+    const save = db.prepare('INSERT INTO downloads(media_key,listing,body) VALUES(?,?,?)')
+    const promote = db.prepare('INSERT INTO gallery(listing,position,media_key) VALUES(?,?,?)')
+    const finish = db.prepare('DELETE FROM photo_queue WHERE listing=? AND media_key=?')
+    let downloaded = 0
+    let pages = 0
+    let removed = 0
+    const deferred = new Set()
+    const cooling = new Set(
+      db
+        .prepare('SELECT digest FROM attempts WHERE started>?')
+        .all(Date.now() - 3600000)
+        .map((r) => r.digest),
+    )
+    for (const cover of [1, 0]) {
+      if (downloaded >= limit) break
+      const targets = db
+        .prepare(
+          `SELECT DISTINCT q.listing,q.source_id,json_extract(l.data,'$.timestamp') AS stamp
+        FROM photo_queue q JOIN listings l ON l.key=q.listing WHERE (q.position=0)=?
+        ORDER BY stamp DESC, q.listing`,
+        )
+        .all(cover)
+        .filter((r) => !deferred.has(r.listing))
+      for (let offset = 0; offset < targets.length && downloaded < limit; ) {
+        requireFresh()
+        const batch = targets.slice(offset, offset + Math.min(20, limit - downloaded))
+        offset += batch.length
+        const ids = batch.map(({ source_id: id }) => {
+          if (!/^[A-Za-z0-9._-]{1,100}$/.test(id)) throw Error('Invalid MLS identifier')
+          return "'" + id + "'"
+        })
+        const url = new URL(endpoint)
+        url.searchParams.set(
+          '$filter',
+          "OriginatingSystemName eq 'somo' and ListingId in (" + ids.join(',') + ')',
+        )
+        url.searchParams.set('$select', selectedFields + ',PhotosCount')
+        url.searchParams.set('$expand', 'Media')
+        url.searchParams.set('$top', '100')
+        const requested = Date.now()
+        const page = await getPage(url)
+        pages++
+        if (!Array.isArray(page?.value) || page['@odata.nextLink']) throw Error('Unexpected photo page')
+        const records = new Map()
+        for (const row of page.value) {
+          if (
+            row?.OriginatingSystemName !== 'somo' ||
+            records.has(row.ListingKey) ||
+            !batch.some((r) => r.listing === row.ListingKey && r.source_id === row.ListingId)
+          )
+            throw Error('Unexpected photo listing')
+          records.set(row.ListingKey, row)
+        }
+        if (!records.size)
+          throw new ImportPaused('No matching listings in photo batch. Check the latest delta.')
+        for (const { listing, stamp } of batch) {
+          if (downloaded >= limit) break
+          const row = records.get(listing)
+          // A targeted read cannot advance the feed. It can still revoke
+          // access immediately if the provider explicitly removes permission.
+          if (row && !candidate(row)) {
+            db.prepare('DELETE FROM photo_queue WHERE listing=?').run(listing)
+            db.prepare('DELETE FROM gallery WHERE listing=?').run(listing)
+            db.prepare('DELETE FROM downloads WHERE listing=?').run(listing)
+            db.prepare('DELETE FROM listings WHERE key=?').run(listing)
+            db.exec('COMMIT; BEGIN IMMEDIATE')
+            removed++
+            continue
+          }
+          if (!row || row.ModificationTimestamp !== stamp || row['Media@odata.nextLink']) {
+            deferred.add(listing)
+            continue
+          }
+          const media = new Map(choosePhotos(row.Media).map((m) => [m.MediaKey, m.MediaURL]))
+          for (const { position, media_key: key } of queue.all(listing, cover)) {
+            if (downloaded >= limit) break
+            requireFresh()
+            if (!media.has(key) || cooling.has(createHash('sha256').update(key).digest('hex'))) {
+              deferred.add(listing)
+              break
+            }
+            if (Date.now() - requested >= 3500000)
+              throw new ImportPaused('Resume the photo pass with fresh links.')
+            const bytes = await getPhoto(media.get(key), key)
+            requireFresh()
+            save.run(key, listing, bytes)
+            promote.run(listing, position, key)
+            if (finish.run(listing, key).changes !== 1) throw Error('Unexpected photo queue change')
+            db.exec('COMMIT; BEGIN IMMEDIATE')
+            downloaded++
+          }
+        }
+      }
+    }
+    db.exec('COMMIT')
+    return { pages, downloaded, removed, deferredListings: deferred.size }
+  } catch (error) {
+    if (db.isTransaction) db.exec('ROLLBACK')
+    if (error instanceof ReseedRequired) markReseedRequired(db)
+    throw error
   }
 }
 
@@ -484,7 +671,8 @@ export function stageStatus(dir) {
       photos,
       listingsWithPhotos: withPhotos,
       stagedPhotos: cached - photos,
-      pendingMode: ['listings-only', 'cover', 'all-photos'][media] ?? null,
+      pendingPhotos: db.prepare('SELECT count(*) n FROM photo_queue').get().n,
+      pendingMode: ['listings-only', 'cover', 'all-photos', 'queue-photos'][media] ?? null,
       resumablePages: state === 'reseed' ? 0 : pages,
       lastComplete: completed ? new Date(completed).toJSON() : null,
       readable: !!visible,
@@ -564,7 +752,7 @@ export async function approvedImport(dir, env, options = {}) {
     if (!options.initial && !options.rebuild && !cursor)
       throw Error('Coordinate the initial import with MLS Grid before starting.')
     const needsWindow =
-      options.allPhotos &&
+      (options.allPhotos || options.queuePhotos) &&
       (options.initial ||
         options.rebuild ||
         db.prepare('SELECT full FROM transfer WHERE id=1').get()?.full === 1)
@@ -579,14 +767,17 @@ export async function approvedImport(dir, env, options = {}) {
       const received = reserveRequest(db, mediaKey)
       db.exec('COMMIT; BEGIN IMMEDIATE')
       if (!mediaKey) return readPage(url, token, fetch, received)
-      const bytes = await readCover(url)
+      const bytes = await readCover(url, fetch, env.SOMO_IDX_MEDIA_HOST)
       received(bytes.length)
       return bytes
     }
+    if (options.photoLimit !== undefined)
+      return await downloadQueued(db, limited, limited, options.photoLimit)
     return await sync(db, limited, {
       rebuild: options.rebuild,
       listingsOnly: options.listingsOnly,
       allPhotos: options.allPhotos,
+      queuePhotos: options.queuePhotos,
       getCover: limited,
     })
   } finally {
@@ -601,13 +792,20 @@ if (import.meta.main) {
     : process.env.IDX_PRIVATE_DIR
   const args = process.argv.slice(2)
   try {
+    const photoLimit =
+      args[0] === '--photos' && args.length === 2 && /^[1-9]\d{0,4}$/.test(args[1])
+        ? Number(args.pop())
+        : undefined
     const listingsOnly = args.at(-1) === '--listings-only'
     const allPhotos = args.at(-1) === '--all-photos'
-    if (listingsOnly || allPhotos) args.pop()
+    const queuePhotos = args.at(-1) === '--queue-photos'
+    if (listingsOnly || allPhotos || queuePhotos) args.pop()
     if (
       args.length > 1 ||
-      (args.length && !['--prepare', '--preflight', '--initial', '--delta', '--rebuild'].includes(args[0])) ||
-      ((listingsOnly || allPhotos) && !['--initial', '--delta', '--rebuild'].includes(args[0]))
+      (args.length &&
+        photoLimit === undefined &&
+        !['--prepare', '--preflight', '--initial', '--delta', '--rebuild'].includes(args[0])) ||
+      ((listingsOnly || allPhotos || queuePhotos) && !['--initial', '--delta', '--rebuild'].includes(args[0]))
     )
       throw Error('Unrecognized staging operation.')
     if (args[0] === '--prepare') console.log(stageStatus(dir))
@@ -619,18 +817,37 @@ if (import.meta.main) {
           rebuild: args[0] === '--rebuild',
           listingsOnly,
           allPhotos,
+          queuePhotos,
+          photoLimit,
         }),
       )
   } catch (error) {
     // Fetch errors may include a capability URL. Only log controlled status codes.
-    console.error(
-      error instanceof ReseedRequired ||
-        error instanceof ImportModeMismatch ||
-        error instanceof ImportPaused ||
-        /^MLS Grid returned status \d{3}$/.test(error.message)
-        ? error.message
-        : 'Staging operation stopped. Check approval, storage, credential and import state.',
-    )
+    if (error.name === 'TimeoutError' || error.message === 'fetch failed')
+      console.error('MLS network request interrupted. Saved progress is preserved.')
+    else if (error.code === 'ERR_SQLITE_ERROR')
+      console.error('SQLite write failed. Check the private store before resuming.')
+    else
+      console.error(
+        error instanceof ReseedRequired ||
+          error instanceof ImportModeMismatch ||
+          error instanceof ImportPaused ||
+          [
+            'Unexpected MLS response type or size',
+            'Invalid MLS photo',
+            'MLS response too large',
+            'Unexpected MLS image address',
+            'Unexpected photo page',
+            'Unexpected photo listing',
+            'Invalid MLS identifier',
+            'Inconsistent MLS media key',
+            'Unexpected MLS pagination',
+            'Unexpected MLS photo redirect',
+          ].includes(error.message) ||
+          /^MLS Grid returned status \d{3}$/.test(error.message)
+          ? error.message
+          : 'Staging operation stopped. Check approval, storage, credential and import state.',
+      )
     process.exitCode = 1
   }
 }

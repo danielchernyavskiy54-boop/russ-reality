@@ -29,8 +29,9 @@ FIELDS = frozenset(
     "StandardStatus InternetEntireListingDisplayYN InternetAddressDisplayYN "
     "ListPrice ListingId ListOfficeName ListOfficePhone ListOfficeEmail City "
     "UnparsedAddress StateOrProvince PostalCode CountyOrParish PropertyType PropertySubType "
-    "LivingAreaUnits ListAgentFullName BedroomsTotal BathroomsFull BathroomsHalf LivingArea "
-    "LotSizeAcres GarageSpaces YearBuilt NewConstructionYN PhotosCount".split()
+    "StreetNumber StreetDirPrefix StreetName StreetSuffix StreetDirSuffix UnitNumber "
+    "ListAgentFullName BedroomsTotal BathroomsFull BathroomsHalf LivingArea "
+    "LotSizeAcres GarageSpaces YearBuilt PhotosCount".split()
 )
 
 

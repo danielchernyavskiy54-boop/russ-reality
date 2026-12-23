@@ -24,7 +24,9 @@ if [[ ! -f "$credential" || -L "$credential" ]]; then
     exit 1
 fi
 operation="${1:---preflight}"
-if (( $# > 1 )) && [[ $# != 2 || ! "$2" =~ ^--(listings-only|all-photos)$ || ! "$operation" =~ ^--(initial|delta|rebuild)$ ]]; then
+if [[ "$operation" == --photos ]]; then
+    [[ $# = 2 && "$2" =~ ^[1-9][0-9]{0,4}$ && "$2" -le 40000 ]] || { echo 'Specify a positive photo count up to 40000.' >&2; exit 1; }
+elif (( $# > 1 )) && [[ $# != 2 || ! "$2" =~ ^--(listings-only|all-photos|queue-photos)$ || ! "$operation" =~ ^--(initial|delta|rebuild)$ ]]; then
     echo 'Use one photo setting after --initial, --delta or --rebuild.' >&2
     exit 1
 fi
@@ -33,12 +35,19 @@ options=()
 case "$operation" in
     --preflight) args+=(--preflight) ;;
     --verify) args=("$dir/verify.mjs") ;;
-    --initial|--delta|--rebuild)
+    --initial|--delta|--rebuild|--photos)
         if [[ "${SOMO_IDX_APPROVED:-}" != yes ]]; then
             echo 'Confirm the approved import before running a sync.' >&2
             exit 1
         fi
         options+=(--setenv=SOMO_IDX_APPROVED=yes)
+        media_host="$HOME/.config/russ-idx-stage/media-host"
+        if [[ -e "$media_host" || -L "$media_host" ]]; then
+            [[ -f "$media_host" && ! -L "$media_host" && -O "$media_host" && "$(stat -c %a -- "$media_host")" == 600 ]] || exit 1
+            host="$(<"$media_host")"
+            [[ "$host" =~ ^mlsgrid\.[a-f0-9]{32}\.r2\.cloudflarestorage\.com$ ]] || exit 1
+            options+=("--setenv=SOMO_IDX_MEDIA_HOST=$host")
+        fi
         if [[ -n "${SOMO_IDX_WINDOW_START:-}" || -n "${SOMO_IDX_WINDOW_END:-}" ]]; then
             options+=("--setenv=SOMO_IDX_WINDOW_START=${SOMO_IDX_WINDOW_START:-}"
                       "--setenv=SOMO_IDX_WINDOW_END=${SOMO_IDX_WINDOW_END:-}")

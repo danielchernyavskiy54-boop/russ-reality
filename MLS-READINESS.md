@@ -36,17 +36,20 @@ The [importer](server/idx.mjs) and [download client](server/idx-transport.mjs) a
 node --experimental-strip-types --test tests/idx.test.mjs tests/idx-verify.test.mjs tests/office.test.mjs
 ```
 
-The requested first import covers **eligible active SOMO listings and all permitted listing photos**. Wait for written confirmation of the revised scope, timing and limits. The [private import command](#first-import-with-galleries) does not publish anything. Even a successful import leaves both websites and the dashboard unchanged.
+The server imports **eligible active SOMO listings and all permitted listing photos** in separate passes. MLS Grid confirmed that its data grace period excludes media. Keep photo downloads under normal limits. The [private import command](#first-import-with-galleries) does not publish anything. Even a successful import leaves both websites and the dashboard unchanged.
 
-The importer requires explicit IDX, listing and address display permissions, a positive price and attribution. It keeps permitted search facts such as address, ZIP code, property type, beds, full and half baths, living area and its units. Missing values stay missing. Private remarks, owners, raw records, coordinates and signed media links stay out of the database.
+The importer requires explicit IDX, listing and address display permissions, a positive price and attribution. It keeps permitted search facts such as address, ZIP code, property type, beds, full and half baths, and living area. Use the supplied address when present. Otherwise combine the authorized street components and unit, keeping only a street name when there is no usable number. SOMO omits living-area units and the new-construction flag. Do not infer either. Private remarks, owners, raw records, coordinates and signed media links stay out of the database.
 
 | Setting after the operation | Property page | Photo requests |
 | --- | --- | --- |
+| `--queue-photos` (current store) | 100 rows with Media | Record every eligible photo key, then fetch files separately with `--photos N` |
 | `--all-photos` | 10 rows with Media | All eligible photos, preferred image first and then provider order |
 | No setting | 50 rows with Media | One eligible cover per listing |
 | `--listings-only` | 500 rows, no Media expansion | Zero, even if the provider returns unsolicited media |
 
 The first gallery request selects active records. Incremental requests use the greatest modification timestamp received across all rows, without an active or visibility filter, so withdrawals arrive too. Each page follows the provider's continuation. The importer requests one file at a time using the [original signed link](https://docs.mlsgrid.com/api-documentation/api-version-2.0#media). Only the Property endpoint receives the bearer credential. Photo formats are JPEG, PNG, WebP and GIF. Documents, tours and restricted photos are excluded. A conflicting private permission wins.
+
+SOMO's Media schema omits MediaCategory. Only the signed image path with a recognized file extension qualifies when the category is absent. Verified file signatures determine the actual type. The user launcher reads the pinned storage hostname from `$HOME/.config/russ-idx-stage/media-host` (0600). When configured, the image client allows a single HTTP 307 to that exact MLS Grid R2 host, with HTTPS, an AWS signature and a matching filename. The second request omits credentials and refuses further redirects. If the host changes, verify the new destination before replacing the pin. Never save a signed URL.
 
 SQLite stores each file once by MediaKey. The ordered gallery, listing changes, removals and verified checkpoint commit together on the final page. Cached files can survive an interruption without becoming readable. Resuming uses the saved page and fetches only missing images with fresh links. Changed or removed images are purged at promotion. Keep exactly one importer per subscription so the request and byte counters cover all activity.
 
@@ -79,24 +82,30 @@ Use `bash deploy/idx/private-stage.sh --preflight` to verify that the importer c
 
 ### First import with galleries
 
-**These commands access live data.** Confirm SOMO authorization, billing, the full photo scope and the start and end of the window with MLS Grid. Check the approved field names with `python3 -I deploy/idx/connect.py --check` before the first download. Resolve missing mappings and any separate media limits first. Run `--preflight` and check for zero listings and photos, no last completion or pending mode and `requiresReseed: false`. Keep the timer disabled.
+**These commands access live data.** Use one writer. Keep the timer disabled. For a first seed only, confirm SOMO authorization and the data window, then run `python3 -I deploy/idx/connect.py --check` and verify the selected fields. Run `--preflight` on an empty private database. Require zero listings, zero photos, no transfer, no prior completion and `requiresReseed: false`.
 
-Set `SOMO_IDX_WINDOW_START` and `SOMO_IDX_WINDOW_END` in the shell to the **confirmed UTC times** in `YYYY-MM-DDTHH:MM:SSZ` format. Convert the supplied time zone explicitly. Export those values for the command below. Never estimate the window from the time the email was sent.
+Set the two UTC guard times in the shell using `YYYY-MM-DDTHH:MM:SSZ` inside the approved data window. If support confirms it is already active without an exact end, use a short local cutoff for the immediate run. Never assume a full 48 hours remain. Leave 31 seconds for the last HTTP timeout. Run this first command only for a new store or to resume its first pass.
 
 ```sh
 export SOMO_IDX_WINDOW_START SOMO_IDX_WINDOW_END
-SOMO_IDX_APPROVED=yes bash deploy/idx/private-stage.sh --initial --all-photos
+SOMO_IDX_APPROVED=yes bash deploy/idx/private-stage.sh --initial --queue-photos
 ```
 
-The importer requires both times for an initial gallery import or rebuild. It checks the window before each request and reserves the final 31 seconds for the HTTP timeout. It also keeps 5% of the disk free up to 20 GiB. The [hourly byte cap](https://docs.mlsgrid.com/#rate-limits) excludes completed photo downloads. The local counters still count every request, all daily bytes and failed attempts. An approved window does not itself raise these limits. A budget stop, low disk space or HTTP 429 leaves the job pending. Check the cause and available allowance before resuming. Failed photo requests have a one-hour cooldown.
+Verify that the data pass committed. Check `--preflight` for a healthy database, expected listing count, zero resumable pages, a recent `lastComplete`, `pendingMode: null`, `readable: true` and `requiresReseed: false`. A successful data pass can have many `pendingPhotos`. These are eligible files still to download. This is separate from an unfinished data pass. An incomplete first page can have zero resumable pages with a pending mode.
 
-After completion, check `--preflight` for `integrity: 'ok'`, the expected `listings`, `listingsWithPhotos` and `photos`, zero `stagedPhotos`, `pendingMode: null`, zero resumable pages, a new `lastComplete`, `readable: true` and `requiresReseed: false`. The command's `downloaded` counts only new photo requests completed during that run. Review unexpected counts before continuing. Use the same window settings for the authorized catch-up.
+### Catch up and download photos
+
+On the existing queued store, run the delta first, then a bounded batch under normal limits. This example downloads at most 100 photos. Adjust the batch size to the available quota. Never run the first seed again to fill missing photos.
 
 ```sh
-SOMO_IDX_APPROVED=yes bash deploy/idx/private-stage.sh --delta --all-photos
+unset SOMO_IDX_WINDOW_START SOMO_IDX_WINDOW_END
+SOMO_IDX_APPROVED=yes bash deploy/idx/private-stage.sh --delta --queue-photos
+SOMO_IDX_APPROVED=yes bash deploy/idx/private-stage.sh --photos 100
 ```
 
-For a recoverable interruption, repeat the original command and photo setting in the confirmed window. An incomplete first page can have zero resumable pages and a pending mode. Do not clear a cursor or use `--rebuild` to bypass a mode mismatch. If `requiresReseed` is true, follow [stale listing recovery](#stale-listings-and-recovery). Gallery deltas must keep `--all-photos`. A delta cannot populate unchanged homes from an older cover-only or listing-only import.
+Each batch prioritizes missing covers, then fills the remaining galleries. It rechecks the prefixed listing IDs in groups with fresh Media links, skips changed listings until a delta, removes revoked listings, and commits one verified file and its position at a time. Photo passes never extend listing freshness. Run another delta for deferred records, after large batches and before the 12-hour cutoff. A subsequent data sync reuses unchanged files and purges removed photos. Use the original sync mode throughout. The older inline gallery mode uses `--all-photos` for both initial import and deltas on its own store.
+
+The [hourly data limit](https://docs.mlsgrid.com/#rate-limits) exempts completed photo bytes. Locally, count every Property and Media request, all daily bytes and failed attempts. Keep headroom for listing updates. The disk reserve is 5% up to 20 GiB. For a budget stop, low space or HTTP 429, check the cause before resuming. Failed image attempts have a one-hour cooldown. Repeat a recoverable job in its original mode. Never erase a cursor or use `--rebuild` to bypass a mismatch. If `requiresReseed` is true, follow [stale listing recovery](#stale-listings-and-recovery).
 
 ### First import without photos
 
@@ -108,7 +117,7 @@ The launcher runs a single job with a user-scoped encrypted credential and owner
 
 After SOMO approval and payment, verify the selected fields and permissions against SOMO metadata and [API v2](https://docs.mlsgrid.com/api-documentation/api-version-2.0). Coordinate the initial import window with support@mlsgrid.com per the [developer guide](https://www.mlsgrid.com/resources). Do not send the token or real listing records to chat, analytics or logs.
 
-The disabled [service](deploy/idx/russ-idx-stage.service) is a **system** unit. Install the two server modules as root-owned files in `/usr/local/lib/russ-idx-stage/` and verify the Node 24 executable path. The service uses a dedicated dynamic identity and its own state directory, separate from the rehearsal file. Use a root-only directory `/etc/russ-idx-stage/` (0700). Write the token with a hidden local prompt to `mls-grid-token` (0600), loaded by systemd as a credential. The adjacent `approved.env` (0600) contains `SOMO_IDX_APPROVED=yes` only after approval. If using this unit instead of the user launcher, supply the confirmed window variables for the initial import, `IDX_IMPORT_ACTION="--initial --all-photos"` and subsequently `IDX_IMPORT_ACTION="--delta --all-photos"` for ordinary authorized updates. Remove expired window settings after the coordinated import. Keep the timer disabled.
+The disabled [service](deploy/idx/russ-idx-stage.service) is a **system** unit. Install the two server modules as root-owned files in `/usr/local/lib/russ-idx-stage/` and verify the Node 24 executable path. The service uses a dedicated dynamic identity and its own state directory, separate from the rehearsal file. Use a root-only directory `/etc/russ-idx-stage/` (0700). Write the token with a hidden local prompt to `mls-grid-token` (0600), loaded by systemd as a credential. The adjacent `approved.env` (0600) contains `SOMO_IDX_APPROVED=yes` only after approval. If using this unit instead of the user launcher, supply the confirmed window variables for the initial import, `IDX_IMPORT_ACTION="--initial --queue-photos"` and subsequently `IDX_IMPORT_ACTION="--delta --queue-photos"` for ordinary authorized updates. Set the verified `SOMO_IDX_MEDIA_HOST` when a storage redirect is required. Remove expired window settings after the coordinated import. Keep the timer disabled.
 
 Check attribution, removals, any authorized media and error handling privately and configure failure alerts before any scheduling or display.
 

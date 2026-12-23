@@ -69,7 +69,14 @@ export function choosePhotos(media) {
     const key = item?.MediaKey
     if (typeof key !== 'string' || !key || key.trim() !== key || key.length > 256) continue
     if (
-      item.MediaCategory !== 'Photo' ||
+      // SOMO's Media schema omits MediaCategory. Only infer a photo from
+      // the provider's signed image path. Never override an explicit category.
+      !(
+        item.MediaCategory === 'Photo' ||
+        (item.MediaCategory === undefined &&
+          signedImage(item.MediaURL) &&
+          /\/images\/[^?#]+\.(?:jpe?g|png|webp|gif)$/i.test(item.MediaURL))
+      ) ||
       (item.MlgCanView !== undefined && item.MlgCanView !== true) ||
       (item.MlgCanUse !== undefined && !(Array.isArray(item.MlgCanUse) && item.MlgCanUse.includes('IDX'))) ||
       (item.MediaStatus !== undefined && !['Active', 'New', 'Updated', 'Added'].includes(item.MediaStatus)) ||
@@ -176,9 +183,44 @@ export function photoType(data) {
   throw Error('Invalid MLS photo')
 }
 
-export async function readCover(link, request = fetch) {
+export async function readCover(link, request = fetch, mediaHost) {
   if (!signedImage(link)) throw Error('Unexpected MLS image address')
-  const { data, type } = await download(link, { Accept: formats.join(', ') }, imageLimit, formats, request)
-  if (photoType(data) !== type) throw Error('Invalid MLS photo')
+  // MLS Grid can issue a short-lived R2 download redirect. Opt in to one
+  // verified storage host only. No API token, redirects or referrer on that hop.
+  if (mediaHost && !/^mlsgrid\.[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(mediaHost))
+    throw Error('Unexpected MLS image address')
+  const fetchImage = async (url, options) => {
+    if (!mediaHost) return request(url, options)
+    const response = await request(url, { ...options, redirect: 'manual' })
+    if (response.status !== 307) return response
+    await response.body?.cancel()
+    const location = response.headers.get('location')
+    const target = URL.parse(location)
+    if (
+      !target ||
+      target.origin !== 'https://' + mediaHost ||
+      target.username ||
+      target.password ||
+      target.hash ||
+      target.href !== location ||
+      location.length > 8192 ||
+      target.searchParams.get('X-Amz-Algorithm') !== 'AWS4-HMAC-SHA256' ||
+      !/^[a-f0-9]{64}$/i.test(target.searchParams.get('X-Amz-Signature') ?? '') ||
+      !target.pathname.endsWith('/' + new URL(url).pathname.split('/').at(-1))
+    )
+      throw Error('Unexpected MLS photo redirect')
+    return request(location, { ...options, referrerPolicy: 'no-referrer', credentials: 'omit' })
+  }
+  const binary = ['application/octet-stream', 'binary/octet-stream']
+  const { data, type } = await download(
+    link,
+    { Accept: formats.join(', ') },
+    imageLimit,
+    [...formats, 'image/jpg', ...binary],
+    fetchImage,
+  )
+  const detected = photoType(data)
+  if (!binary.includes(type) && detected !== (type === 'image/jpg' ? 'image/jpeg' : type))
+    throw Error('Invalid MLS photo')
   return data
 }
