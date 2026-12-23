@@ -8,7 +8,7 @@ import { useJourney } from './Journey'
 import { emptySale, sellerSummary, type SellingPlan } from './proceeds'
 
 const priorities = [
-  'Best net proceeds',
+  'Keeping the most after costs',
   'A quick sale',
   'A specific move date',
   'Fewer repairs',
@@ -16,11 +16,11 @@ const priorities = [
 ]
 const timing = ['As soon as possible', 'In 1–3 months', 'In 3–6 months', 'Next year', 'Just exploring']
 const sections = ['Your property', 'Condition & updates', 'Your move']
-const titles = ['What are you selling?', 'What should buyers notice?', 'What matters most to you?']
+const titles = ['What are you selling?', 'How would you describe the property?', 'What matters most to you?']
 const hints = [
-  'Start with the area and property type. You can leave the size and rooms blank.',
-  'Choose the closest description. Add any work you want Russ to know about.',
-  'Start with your ideal timing. You can always adjust the plan.',
+  'Choose an area and property type. The other details are optional.',
+  'Pick the closest match, then check any work you’ve done recently.',
+  'Start with when you’d like to sell. You can change your answers later.',
 ]
 
 export function SellerPlan() {
@@ -76,7 +76,7 @@ export function SellerPlan() {
           <br />
           {s.updates.length ? 'Recent work includes ' + s.updates.join(', ') : 'No updates specified'}
           <br />
-          Confirm the asking range with a pricing review.
+          Ask Russ which recent sales could help you set an asking price.
         </PrintFacts>
         <div className="outcomeNav">
           <Link className="lineLink" to="/contact?topic=Valuation&from=seller">
@@ -127,9 +127,11 @@ export function SellerPlan() {
                 ? 'How much could go toward your next home?'
                 : 'What would you keep after closing?'}
             </h2>
-            <p>Try a sale price and compare two offers after payoff, fees and credits.</p>
+            <p>
+              Compare what you’d keep from two offers after paying off your loan and covering selling costs.
+            </p>
             <Link className="btn outline" to="/sell#proceeds">
-              Estimate my proceeds <ArrowRight size={16} />
+              See what I’d keep <ArrowRight size={16} />
             </Link>
           </div>
           <div>
@@ -141,7 +143,7 @@ export function SellerPlan() {
             )}
             {s.buying !== 'No' && (
               <Link className="lineLink" to="/insights/buy-and-sell">
-                Coordinate a sale and purchase
+                Plan a sale and purchase
               </Link>
             )}
             <Link className="lineLink" to="/sell">
@@ -194,14 +196,14 @@ export function SellerPlan() {
                   ],
                   true,
                 )}
-            <small>Get a checklist first. You can ask Russ for a pricing review when you’re ready.</small>
+            <small>You’ll get a plan for setting a price. You decide whether to share it with Russ.</small>
           </>
         )}
         {i === 1 && (
           <>
             {select(
               'condition',
-              land ? 'Current use' : 'Condition',
+              land ? 'What’s on the land?' : 'Condition',
               land
                 ? ['Wooded', 'Cleared', 'Pasture', 'Mixed', 'Unsure']
                 : ['Move-in ready', 'Some updates needed', 'Major work needed', 'Unsure'],
@@ -217,9 +219,7 @@ export function SellerPlan() {
                     on={() =>
                       save({
                         ...s,
-                        updates: s.updates.includes(v)
-                          ? s.updates.filter((x) => x !== v)
-                          : [...s.updates, v],
+                        updates: s.updates.includes(v) ? s.updates.filter((x) => x !== v) : [...s.updates, v],
                       })
                     }
                   />
@@ -248,11 +248,7 @@ export function SellerPlan() {
             Sell with Russ
           </Link>
         )}
-        <button
-          className="btn ink"
-          disabled={!valid[i]}
-          onClick={() => go(i === 2 || completed ? 3 : i + 1)}
-        >
+        <button className="btn ink" disabled={!valid[i]} onClick={() => go(i === 2 || completed ? 3 : i + 1)}>
           {i === 2 ? 'See my plan' : completed ? 'Update my plan' : 'Continue'} <ArrowRight size={17} />
         </button>
       </div>
@@ -269,46 +265,46 @@ function SellerSteps({ sale: s }: { sale: SellingPlan }) {
   const land = s.kind === 'Land'
   const quick = timing.indexOf(s.timing) < 2
   const prep = land
-    ? 'Bring a parcel map and any records of road access, utility connections and surveys.'
+    ? 'Bring a map of the property, any survey and records showing road access and utility connections.'
     : s.condition === 'Move-in ready'
-      ? 'List the features you use most and walk each room with Russ before scheduling photos.'
+      ? 'Note the features you use most. Walk through each room with Russ before scheduling photos.'
       : s.condition === 'Major work needed'
-        ? 'Bring repair estimates. Ask Russ to compare selling as-is with completing the most important work.'
+        ? 'Bring repair estimates. Ask Russ what you might keep if you sold as is or made the biggest repairs first.'
         : 'Make a short list of unfinished work. Walk through it with Russ before paying for upgrades.'
   const records = s.updates.length
-    ? ' Gather dates and receipts for ' +
+    ? ' Gather dates and receipts for the work you selected (' +
       new Intl.ListFormat('en-US').format(
-        s.updates.map((x) => (x === 'Other' ? 'other work' : x.toLowerCase())),
+        s.updates.map((x) => (x === 'Other' ? 'other projects' : x.toLowerCase())),
       ) +
-      '.'
+      ').'
     : ''
   const strategy = [
-    'Compare two prices after credits and selling expenses. Ask which recent sales support each price.',
-    'Ask Russ which similar properties moved quickly, how they were priced and what else was available.',
-    'Decide which closing and possession dates would work before you compare offers.',
-    'Ask Russ how a repair credit compares with having work completed before listing.',
-    'Ask to see several nearby sales and the properties buyers would compare with yours today.',
+    'Try two sale prices. See what you’d keep from each after costs, then ask Russ which recent sales support each price.',
+    'Ask Russ which similar properties sold quickly, what the sellers asked for and what buyers paid.',
+    'Decide when you can sign the final paperwork and when the buyer can take over the property. Those dates can differ.',
+    'Compare the cost of fixing things before you list with offering the buyer money toward repairs at closing.',
+    'Ask Russ what similar properties sold for and which ones are still for sale.',
   ][priorities.indexOf(s.priority)]
   const date = quick
     ? 'Choose the earliest date you could be ready for showings.'
     : 'Choose a date to revisit prices and decide whether to list.'
   const next =
     s.buying === 'Yes'
-      ? ' Check when your sale proceeds would be available for the next closing.'
-      : ' Leave room for inspections and moving before you hand over the keys.'
+      ? ' Check when you can use the money from this sale to buy your next home.'
+      : ' Allow time for inspections and for moving anything you plan to keep.'
   const tasks = [
     [land ? 'Document the land' : 'Prepare for a walk-through', prep + records],
     [
       [
         'Compare what you’d keep',
         'Plan for a quick sale',
-        'Set a target date',
+        'Pick a move-out date',
         'Decide which repairs to make',
         'Discuss your price',
       ][priorities.indexOf(s.priority)],
       strategy,
     ],
-    ['Work back from your move', date + next],
+    ['Plan for the move', date + next],
   ]
   return (
     <section className="nextPlan">
@@ -325,15 +321,15 @@ function SellerSteps({ sale: s }: { sale: SellingPlan }) {
       </div>
       <div className="callout night">
         <div className="eyebrow">Pricing review</div>
-        <h3>What would a buyer compare yours with?</h3>
+        <h3>What else is for sale nearby?</h3>
         <p>
-          Ask Russ to review nearby sales and current alternatives with you. Add the address or parcel
-          details to your email so he can compare the right properties.
+          Ask Russ to compare your property with recent sales and similar places on the market. Include the
+          address or parcel details in your message.
         </p>
         <Link className="btn gold" to="/contact?topic=Valuation&from=seller">
           Ask for a pricing review <ArrowRight size={16} />
         </Link>
-        <small>Review your email before sending. This plan doesn’t assign a market value.</small>
+        <small>You choose what to share. This plan doesn’t estimate the property’s value.</small>
       </div>
     </section>
   )

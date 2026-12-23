@@ -1,0 +1,226 @@
+.oc-wrap,
+.oc-grid,
+.oc-stack,
+.oc-card,
+.oc-card label {
+  display: grid;
+  gap: var(--gap);
+  min-width: 0;
+  align-content: start;
+}
+.oc-wrap {
+  max-width: 1110px;
+  overflow-wrap: anywhere;
+}
+.oc-grid {
+  grid-template-columns: minmax(300px, 1fr) minmax(0, 1.12fr);
+  align-items: start;
+}
+.oc-row,
+.oc-record {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.oc-head small:not(.brand small) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+}
+.rr .oc-head small svg {
+  width: 14px;
+  height: 14px;
+}
+.oc-head h2 {
+  font-size: 1.38rem;
+}
+.oc-card {
+  padding: var(--inside);
+  gap: 13px;
+}
+.oc-card .oc-stack {
+  gap: 12px;
+}
+.oc-card label {
+  gap: 6px;
+}
+.oc-card .oc-location {
+  gap: 4px;
+}
+.oc-location > label {
+  margin-top: 8px;
+}
+.oc-card input[hidden] {
+  display: none;
+}
+.oc-card input,
+.oc-card textarea {
+  width: 100%;
+}
+.oc-card textarea {
+  resize: vertical;
+}
+.oc-guide {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.oc-guide summary {
+  color: var(--dim);
+  cursor: pointer;
+  font-size: 0.84rem;
+  padding: 6px 0;
+}
+.oc-guide p {
+  margin: 6px 0;
+}
+.oc-choices button {
+  flex: 1;
+}
+.oc-help {
+  padding: var(--inside);
+  max-width: 410px;
+  align-self: start;
+}
+.oc-help p {
+  margin-top: 12px;
+}
+.oc-sample {
+  padding: 9px 14px;
+  border-left: 2px solid var(--gold);
+  background: var(--panel);
+}
+.oc-reports {
+  scroll-margin-top: 94px;
+}
+.oc-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.oc-filters button {
+  padding: 7px 10px;
+  font-size: 0.8rem;
+  color: var(--dim);
+  border-radius: 7px;
+  border: 1px solid var(--line);
+}
+.oc-filters button[aria-pressed='true'] {
+  background: var(--raised);
+  color: var(--gold);
+  border-color: #725d3b;
+}
+.oc-result {
+  border-top: 1px solid var(--line);
+  padding: 16px 0 3px;
+}
+.oc-result p {
+  margin-top: 7px;
+}
+.oc-result .oc-row {
+  margin-bottom: 3px;
+}
+.oc-result strong {
+  font-size: 1rem;
+}
+.oc-status {
+  color: var(--dim);
+  font-weight: 550;
+  font-size: 0.85rem;
+}
+.oc-status.agree {
+  color: #9cddbc;
+}
+.oc-status.different {
+  color: #f4af9f;
+}
+.oc-status.review {
+  color: var(--gold);
+}
+.oc-record {
+  background: var(--raised);
+  padding: 12px 14px;
+  border-radius: 8px;
+  margin-top: 12px;
+}
+.oc-record b {
+  display: block;
+  margin: 4px 0 2px;
+}
+.oc-record + small {
+  padding-top: 12px;
+}
+.oc-record > div {
+  min-width: 0;
+  flex: 1 1 195px;
+}
+@media (max-width: 900px) {
+  .oc-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .oc-help {
+    padding: 9px 0;
+  }
+  .oc-loaded .oc-reports {
+    scroll-margin-top: 84px;
+  }
+}
+@media (max-width: 600px) {
+  .oc-card {
+    padding: 16px;
+    gap: 10px;
+  }
+  .oc-card input,
+  .oc-card textarea {
+    font-size: 1rem;
+  }
+  .oc-choices button {
+    padding-inline: 6px;
+    font-size: 0.82rem;
+  }
+  .oc-head h2 {
+    font-size: 1.14rem;
+  }
+  .oc-head small:not(.brand small) {
+    font-size: 0.72rem;
+  }
+  .oc-head .rr-btn {
+    min-height: 36px;
+    padding: 6px 9px;
+    font-size: 0.8rem;
+  }
+  .oc-head {
+    gap: 3px 6px;
+  }
+  .oc-record {
+    padding: 11px 12px;
+  }
+  .oc-card .rr-btn {
+    white-space: normal;
+  }
+  .oc-guide summary {
+    padding-block: 10px;
+  }
+}
+
+.oc-estates {
+  justify-self: start;
+}
+.rr .oc-sample {
+  max-width: none;
+}
+.oc-result .oc-county,
+.oc-result .oc-county-warning {
+  display: block;
+  margin: 5px 0;
+  color: var(--gold);
+}
+.oc-result .oc-county-warning {
+  color: #f4af9f;
+}
+.oc-card select {
+  width: 100%;
+  min-width: 0;
+}

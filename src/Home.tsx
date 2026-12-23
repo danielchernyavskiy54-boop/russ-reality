@@ -1,4 +1,5 @@
 import { useContext, useState, useRef } from 'react'
+import { staging } from './staging'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   Calculator,
@@ -15,8 +16,12 @@ import { cities, money } from './data'
 import { useJourney } from './Journey'
 import { budget, matchingHomes, newBuyer } from './buyer'
 import { useInventory } from './Inventory'
-import { Dollars, loanLine } from './CostTools'
+import { Costs, Dollars, PaymentLines, loanLine } from './CostTools'
+import { paymentBreakdown } from './math'
+import { withRate } from './rates'
+import { RateNote, PaymentSources } from './CostSources'
 import { citiesForGuides } from './guides'
+import { ClientVoices } from './ClientVoices'
 export function LocationList() {
   return (
     <datalist id="cities">
@@ -76,7 +81,7 @@ function Hero() {
           <nav className="buyerTools" aria-label="Home buying tools">
             <Link to="/funding?goal=down-payment">
               <HandCoins size={23} aria-hidden="true" />
-              <span>Down Payment Help</span>
+              <span>Down payment help</span>
             </Link>
             <Link
               className="planTool"
@@ -87,11 +92,11 @@ function Hero() {
               }}
             >
               <Compass size={23} aria-hidden="true" />
-              <span>{step === 8 ? 'View My Plan' : step ? 'Resume My Plan' : 'My Buying Plan'}</span>
+              <span>{step === 8 ? 'View my plan' : step ? 'Resume my plan' : 'My buying plan'}</span>
             </Link>
             <Link to="/financing">
               <Calculator size={23} aria-hidden="true" />
-              <span>Mortgage Calculator</span>
+              <span>Mortgage calculator</span>
             </Link>
           </nav>
           <Link to="/sell" className="heroSell">
@@ -101,7 +106,7 @@ function Hero() {
             </span>
           </Link>
         </div>
-        <small className="demoLabel">Website preview · Illustrative homes</small>
+        <small className="demoLabel">{staging ? 'Private review' : 'Website preview'} · Sample homes</small>
       </div>
     </section>
   )
@@ -127,7 +132,7 @@ function Featured() {
   return (
     <section className="wrap section featured" id="featured">
       <div className="row">
-        <h2>{plan ? 'Homes that fit' : 'Featured homes'}</h2>
+        <h2>{plan ? 'Your matches' : 'Featured homes'}</h2>
         <Link className="lineLink" to={plan ? '/buy?plan=1' : '/buy'}>
           {plan ? 'See matches' : 'See all homes'}
         </Link>
@@ -151,7 +156,7 @@ function Featured() {
             {ids.length > 1 ? 'Compare saved homes' : 'View saved home'} <ArrowRight size={16} />
           </Link>
         ) : (
-          <small>Save two homes to compare costs.</small>
+          <small>Save two homes to compare costs side by side.</small>
         )}
         {items.length > 1 && (
           <div className="railControls">
@@ -178,15 +183,26 @@ function Featured() {
   )
 }
 function HomeBudget() {
-  const { step, buyer, update, go, active } = useJourney()
+  const {
+    step,
+    buyer,
+    update,
+    go,
+    active,
+    market: { pmms },
+  } = useJourney()
   const navigate = useNavigate()
   const [limit, set] = useState('')
-  const trial = { ...newBuyer(), mode: 'Monthly payment' as const, limit, unknownFunds: true }
+  const [draft, setTerms] = useState(buyer.terms)
+  const terms = withRate(draft, pmms)
+  const trial = { ...newBuyer(), terms, mode: 'Monthly payment' as const, limit, unknownFunds: true }
   const numbers = budget(active ?? trial)
+  const parts = paymentBreakdown(numbers.cost)
+  const checkAmount = +limit > 20000
   const viable = !!numbers.cap && Number.isFinite(numbers.cap)
   function start() {
-    if (!step && +limit > 0 && viable) {
-      update({ ...buyer, mode: 'Monthly payment', limit })
+    if (!step && +limit > 0) {
+      update({ ...buyer, terms, mode: 'Monthly payment', limit })
       go(1)
     }
     navigate('/plan')
@@ -203,34 +219,55 @@ function HomeBudget() {
           <p>
             {active
               ? viable
-                ? 'Your plan points to ' +
+                ? 'Your estimated price limit is ' +
                   money(numbers.cap) +
                   ' at about ' +
                   money(numbers.cost.monthly) +
-                  ' per month. Review your costs and the homes that fit.'
-                : 'Review your numbers and decide what to check with Russ.'
-              : 'Your answers are still here. Finish your plan to compare upfront costs and see which homes fit.'}
+                  ' a month. See which homes fit.'
+                : 'Review your budget and your next steps.'
+              : 'Your answers are here. Finish your plan to see upfront costs and matching homes.'}
           </p>
         ) : (
           <>
-            <p>Start with a monthly payment. See a price before you factor in savings.</p>
-            <Dollars label="Monthly budget" value={limit} onChange={set} placeholder="Enter a payment" />
+            <p>How much would you like to spend each month, including taxes and insurance?</p>
+            <Dollars label="Monthly budget" value={limit} onChange={set} placeholder="Enter an amount" />
             <div className="trialResult" role="status">
               {limit &&
-                (+limit > 20000 ? (
-                  'That’s a large monthly amount. Check that you entered a payment.'
+                (checkAmount ? (
+                  'Is that the home price? You can choose “Purchase price” in your plan.'
+                ) : +limit === 0 ? (
+                  'Enter a monthly budget above $0.'
                 ) : viable ? (
                   <>
-                    <strong>{money(numbers.cap)}</strong> estimated price{' '}
-                    <small>About {money(numbers.cost.cash)} upfront</small>
+                    <strong>{money(numbers.cap)}</strong> estimated home price{' '}
+                    <small>
+                      About {money(numbers.cost.cash)} upfront for the down payment and closing costs
+                    </small>
+                    <dl className="trialSplit">
+                      <div>
+                        <dt>Loan payment</dt>
+                        <dd>{money(parts.pi)}/mo</dd>
+                      </div>
+                      <div>
+                        <dt>Taxes &amp; insurance{terms.hoa > 0 && ' + HOA'}</dt>
+                        <dd>{money(parts.tax + parts.insurance + parts.mi + parts.hoa)}/mo</dd>
+                      </div>
+                    </dl>
                   </>
                 ) : (
-                  'The monthly cost estimate starts at ' + money(numbers.fixed) + ' before the loan.'
+                  'Allow at least ' +
+                  money(numbers.minimumMonthly) +
+                  '/mo for costs beyond the loan. Check the estimates below.'
                 ))}
             </div>
-            <small>
-              {loanLine(trial.terms)}. Includes {money(numbers.fixed)}/mo in example tax and insurance.
-            </small>
+            <small>Example · {loanLine(viable ? numbers.terms : terms, terms)}</small>
+            <RateNote loan={terms} change={setTerms} />
+            {+limit > 0 && !checkAmount && (
+              <Costs plan loan={terms} price={numbers.terms.price} change={setTerms}>
+                {viable && <PaymentLines loan={numbers.terms} />}
+                <PaymentSources loan={numbers.terms} />
+              </Costs>
+            )}
           </>
         )}
         <button className="btn gold" onClick={start}>
@@ -238,9 +275,11 @@ function HomeBudget() {
             ? 'Review my plan'
             : step
               ? 'Continue my plan'
-              : limit && viable
-                ? 'Use this payment in my plan'
-                : 'Build my buying plan'}{' '}
+              : checkAmount || (+limit > 0 && !viable)
+                ? 'Review my budget'
+                : limit && viable
+                  ? 'Use this budget in my plan'
+                  : 'Build my buying plan'}{' '}
           <ArrowRight size={17} />
         </button>
       </Split>
@@ -258,15 +297,15 @@ export function HomePage() {
       <section className="wrap section sellerInvite">
         <Split reverse img="kitchen.jpg" tag="Selling a home" title="What would you keep after the sale?">
           <p>
-            Compare two offers after selling costs, then ask Russ how recent sales in your area could shape
-            your asking price.
+            A higher offer can leave you with less after repairs and fees. Compare two offers, or ask Russ
+            what homes like yours have sold for.
           </p>
           <div className="actions">
             <Link className="btn ink" to="/sell">
               Sell with Russ
             </Link>
             <Link className="lineLink" to={saleStep ? '/valuation' : '/sell#proceeds'}>
-              {saleStep ? 'My selling plan' : 'Estimate my proceeds'}
+              {saleStep ? 'My selling plan' : 'See what I’d keep'}
             </Link>
           </div>
         </Split>
@@ -276,18 +315,18 @@ export function HomePage() {
           <div className="eyebrow">Meet Russ</div>
           <h2>Found a home somewhere else?</h2>
           <p>
-            Send Russ the address or listing link. Ask what to check on a tour, how to compare the price or
-            which costs to look into first.
+            Send Russ the address or a link. He can help you compare the price with nearby sales and decide
+            what to check on a tour.
           </p>
           <Link className="btn ink" to="/contact?topic=Property">
-            Ask Russ about a home
+            Send Russ a listing
           </Link>
         </div>
         <div>
           <h3>Russ Realty Group</h3>
           <p>
-            Russ brings his sales experience from Select Motor Company to real estate in Southwest Missouri.
-            He works with The Agency Real Estate.
+            I started my first business at just 19 years old. Today, I help people across Southwest Missouri
+            buy, sell and invest in real estate through The Agency Real Estate.
           </p>
           <div className="actions">
             <a className="lineLink" href="tel:+14175015311">
@@ -299,6 +338,7 @@ export function HomePage() {
           </div>
         </div>
       </section>
+      <ClientVoices />
       <section className="wrap cityLinks">
         <div className="eyebrow">Area guides</div>
         <div className="row">

@@ -1,0 +1,1647 @@
+{
+  "dates": {
+    "lots": "2026-11-03",
+    "houses": "2026-12-18",
+    "addresses": "2026-10-22"
+  },
+  "addresses": 703,
+  "land": [
+    {
+      "number": 785,
+      "lot": "12",
+      "subdivision": "Oakhurst",
+      "sqft": 9352,
+      "x": 371,
+      "y": 758,
+      "outline": "M393.8,760.6L379.2,766.0L365.5,773.6L359.2,772.7L349.6,761.6L375.5,739.3L393.8,760.6Z",
+      "street": "acorn"
+    },
+    {
+      "number": 612,
+      "lot": "21",
+      "subdivision": "Riverton Park Phase 1",
+      "sqft": 9822,
+      "x": 463,
+      "y": 886,
+      "outline": "M486.7,899.4L439.8,897.6L440.8,871.5L484.2,873.2L486.7,899.4Z",
+      "street": "baywood"
+    },
+    {
+      "number": 614,
+      "lot": "22",
+      "subdivision": "Riverton Park Phase 1",
+      "sqft": 9672,
+      "x": 462,
+      "y": 859,
+      "outline": "M440.8,871.5L441.0,859.1L440.2,846.6L481.1,842.8L484.2,873.2L440.8,871.5Z",
+      "street": "baywood"
+    },
+    {
+      "number": 616,
+      "lot": "23",
+      "subdivision": "Riverton Park Phase 1",
+      "sqft": 9358,
+      "x": 459,
+      "y": 831,
+      "outline": "M481.1,842.8L440.2,846.6L438.5,833.1L436.3,822.0L476.0,812.7L481.1,842.8Z",
+      "street": "baywood"
+    },
+    {
+      "number": 618,
+      "lot": "24",
+      "subdivision": "Riverton Park Phase 1",
+      "sqft": 9325,
+      "x": 453,
+      "y": 804,
+      "outline": "M436.3,822.0L433.1,810.1L428.9,798.2L467.0,783.6L476.0,812.7L436.3,822.0Z",
+      "street": "baywood"
+    },
+    {
+      "number": 620,
+      "lot": "25",
+      "subdivision": "Riverton Park Phase 1",
+      "sqft": 9450,
+      "x": 443,
+      "y": 778,
+      "outline": "M467.0,783.6L428.9,798.2L424.2,786.9L418.5,775.6L454.4,755.8L465.4,778.4L467.0,783.6Z",
+      "street": "baywood"
+    },
+    {
+      "number": 622,
+      "lot": "26",
+      "subdivision": "Riverton Park Phase 1",
+      "sqft": 10467,
+      "x": 428,
+      "y": 753,
+      "outline": "M454.4,755.8L418.5,775.6L403.8,752.0L405.6,745.2L409.5,743.4L426.2,737.6L444.0,734.4L454.4,755.8Z",
+      "street": "baywood"
+    },
+    {
+      "number": 713,
+      "lot": "1",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 9670,
+      "x": 290,
+      "y": 583,
+      "outline": "M310.1,568.3L312.6,594.3L271.6,600.1L268.8,570.2L310.1,568.3Z",
+      "street": "baywood"
+    },
+    {
+      "number": 715,
+      "lot": "2",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 9589,
+      "x": 289,
+      "y": 555,
+      "outline": "M310.1,568.3L268.8,570.2L268.7,540.9L310.0,541.9L310.1,568.3Z",
+      "street": "baywood"
+    },
+    {
+      "number": 717,
+      "lot": "3",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 7706,
+      "x": 290,
+      "y": 530,
+      "outline": "M310.0,541.9L268.7,540.9L269.1,518.6L310.5,519.6L310.0,541.9Z",
+      "street": "baywood"
+    },
+    {
+      "number": 801,
+      "lot": "4",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 7722,
+      "x": 290,
+      "y": 508,
+      "outline": "M269.1,518.6L269.6,496.3L311.0,497.2L310.5,519.6L269.1,518.6Z",
+      "street": "baywood"
+    },
+    {
+      "number": 803,
+      "lot": "5",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 7717,
+      "x": 291,
+      "y": 486,
+      "outline": "M311.0,497.2L269.6,496.3L270.1,473.9L311.6,474.9L311.0,497.2Z",
+      "street": "baywood"
+    },
+    {
+      "number": 805,
+      "lot": "6",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 7723,
+      "x": 291,
+      "y": 463,
+      "outline": "M311.6,474.9L270.1,473.9L270.6,451.6L312.1,452.5L311.6,474.9Z",
+      "street": "baywood"
+    },
+    {
+      "number": 839,
+      "lot": "113",
+      "subdivision": "Cobble Creek 2nd Addition",
+      "sqft": 7913,
+      "x": 446,
+      "y": 474,
+      "outline": "M471.7,458.7L471.0,490.2L419.4,488.3L422.0,457.1L471.7,458.7Z",
+      "street": "black"
+    },
+    {
+      "number": 841,
+      "lot": "114",
+      "subdivision": "Cobble Creek 2nd Addition",
+      "sqft": 8433,
+      "x": 446,
+      "y": 506,
+      "outline": "M419.4,488.3L471.0,490.2L470.4,524.0L421.8,522.1L419.4,488.3Z",
+      "street": "black"
+    },
+    {
+      "number": 720,
+      "lot": "1",
+      "subdivision": "Oakhurst",
+      "sqft": 32122,
+      "x": 451,
+      "y": 811,
+      "outline": "M468.5,775.8L466.8,850.3L433.7,850.4L435.5,770.8L464.3,771.4L468.5,775.8Z",
+      "street": "brook"
+    },
+    {
+      "number": 931,
+      "lot": "51",
+      "subdivision": "Oakhurst",
+      "sqft": 9426,
+      "x": 353,
+      "y": 562,
+      "outline": "M376.2,553.4L375.7,562.9L374.1,570.5L330.9,570.6L330.8,553.5L376.2,553.4Z",
+      "street": "chestnut"
+    },
+    {
+      "number": 932,
+      "lot": "23",
+      "subdivision": "Oakhurst",
+      "sqft": 7821,
+      "x": 407,
+      "y": 562,
+      "outline": "M388.5,571.8L390.1,562.9L390.4,553.4L426.0,553.3L422.7,571.7L388.5,571.8Z",
+      "street": "chestnut"
+    },
+    {
+      "number": 935,
+      "lot": "52",
+      "subdivision": "Oakhurst",
+      "sqft": 8409,
+      "x": 351,
+      "y": 579,
+      "outline": "M374.1,570.5L367.6,587.6L330.9,587.7L330.9,570.6L374.1,570.5Z",
+      "street": "chestnut"
+    },
+    {
+      "number": 936,
+      "lot": "22",
+      "subdivision": "Oakhurst",
+      "sqft": 7709,
+      "x": 402,
+      "y": 581,
+      "outline": "M381.7,590.2L386.1,579.4L388.5,571.8L422.7,571.7L415.9,590.1L381.7,590.2Z",
+      "street": "chestnut"
+    },
+    {
+      "number": 939,
+      "lot": "53",
+      "subdivision": "Oakhurst",
+      "sqft": 7380,
+      "x": 348,
+      "y": 596,
+      "outline": "M330.9,587.7L367.6,587.6L365.7,596.7L365.1,604.7L330.9,604.7L330.9,587.7Z",
+      "street": "chestnut"
+    },
+    {
+      "number": 940,
+      "lot": "21",
+      "subdivision": "Oakhurst",
+      "sqft": 7877,
+      "x": 397,
+      "y": 599,
+      "outline": "M413.5,608.6L379.3,608.6L379.8,598.8L381.7,590.2L415.9,590.1L413.5,608.6Z",
+      "street": "chestnut"
+    },
+    {
+      "number": 943,
+      "lot": "54",
+      "subdivision": "Oakhurst",
+      "sqft": 7194,
+      "x": 348,
+      "y": 613,
+      "outline": "M365.1,604.7L365.1,621.8L331.0,621.8L330.9,604.7L365.1,604.7Z",
+      "street": "chestnut"
+    },
+    {
+      "number": 944,
+      "lot": "20",
+      "subdivision": "Oakhurst",
+      "sqft": 7753,
+      "x": 396,
+      "y": 618,
+      "outline": "M379.4,627.0L379.3,608.6L413.5,608.6L413.6,627.0L379.4,627.0Z",
+      "street": "chestnut"
+    },
+    {
+      "number": 947,
+      "lot": "55",
+      "subdivision": "Oakhurst",
+      "sqft": 7194,
+      "x": 348,
+      "y": 630,
+      "outline": "M365.2,638.9L331.0,638.9L331.0,621.8L365.1,621.8L365.2,638.9Z",
+      "street": "chestnut"
+    },
+    {
+      "number": 948,
+      "lot": "19",
+      "subdivision": "Oakhurst",
+      "sqft": 7755,
+      "x": 396,
+      "y": 636,
+      "outline": "M379.4,645.5L379.4,627.0L413.6,627.0L413.6,645.4L379.4,645.5Z",
+      "street": "chestnut"
+    },
+    {
+      "number": 952,
+      "lot": "18",
+      "subdivision": "Oakhurst",
+      "sqft": 9203,
+      "x": 397,
+      "y": 656,
+      "outline": "M378.1,663.8L379.2,655.4L379.4,645.5L413.6,645.4L413.3,670.3L378.1,663.8Z",
+      "street": "chestnut"
+    },
+    {
+      "number": 956,
+      "lot": "17",
+      "subdivision": "Oakhurst",
+      "sqft": 9671,
+      "x": 393,
+      "y": 678,
+      "outline": "M372.7,681.3L375.9,672.7L378.1,663.8L413.3,670.3L404.6,695.6L372.7,681.3Z",
+      "street": "chestnut"
+    },
+    {
+      "number": 702,
+      "lot": "38",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 9413,
+      "x": 648,
+      "y": 773,
+      "outline": "M632.3,752.4L639.0,748.1L641.3,747.1L643.9,747.5L650.8,750.9L657.3,751.3L662.9,799.1L641.9,798.2L632.3,752.4Z",
+      "street": "dunbar"
+    },
+    {
+      "number": 703,
+      "lot": "39",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 10600,
+      "x": 618,
+      "y": 713,
+      "outline": "M644.3,720.5L633.3,730.7L621.0,739.0L593.3,703.1L605.5,684.8L644.3,720.5Z",
+      "street": "dunbar"
+    },
+    {
+      "number": 706,
+      "lot": "36",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 12709,
+      "x": 699,
+      "y": 749,
+      "outline": "M669.6,743.8L671.9,738.8L672.5,733.5L671.4,727.9L667.9,721.3L667.9,719.0L669.0,716.8L726.2,753.5L725.6,781.6L669.6,743.8Z",
+      "street": "dunbar"
+    },
+    {
+      "number": 707,
+      "lot": "40",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 11352,
+      "x": 635,
+      "y": 694,
+      "outline": "M662.8,690.9L658.8,699.9L654.9,706.5L650.5,713.0L644.3,720.5L605.5,684.8L611.3,670.6L662.8,690.9Z",
+      "street": "dunbar"
+    },
+    {
+      "number": 708,
+      "lot": "35",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 13056,
+      "x": 702,
+      "y": 723,
+      "outline": "M669.0,716.8L674.2,707.8L678.5,698.3L727.0,718.0L726.2,753.5L669.0,716.8Z",
+      "street": "dunbar"
+    },
+    {
+      "number": 710,
+      "lot": "34",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 10026,
+      "x": 706,
+      "y": 696,
+      "outline": "M678.5,698.3L682.4,687.3L684.5,678.4L727.7,687.2L727.0,718.0L678.5,698.3Z",
+      "street": "dunbar"
+    },
+    {
+      "number": 711,
+      "lot": "41",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 11367,
+      "x": 644,
+      "y": 670,
+      "outline": "M669.5,657.1L667.7,674.3L662.8,690.9L611.3,670.6L617.0,655.9L669.5,657.1Z",
+      "street": "dunbar"
+    },
+    {
+      "number": 714,
+      "lot": "32",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 7770,
+      "x": 708,
+      "y": 647,
+      "outline": "M728.8,636.2L728.3,658.6L686.8,657.7L687.3,635.3L728.8,636.2Z",
+      "street": "dunbar"
+    },
+    {
+      "number": 715,
+      "lot": "42",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 9982,
+      "x": 647,
+      "y": 644,
+      "outline": "M670.1,629.2L669.5,657.1L617.0,655.9L623.1,639.9L649.5,628.7L670.1,629.2Z",
+      "street": "dunbar"
+    },
+    {
+      "number": 716,
+      "lot": "31",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 7767,
+      "x": 708,
+      "y": 624,
+      "outline": "M729.3,613.8L728.8,636.2L687.3,635.3L687.7,612.9L729.3,613.8Z",
+      "street": "dunbar"
+    },
+    {
+      "number": 718,
+      "lot": "30",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 7768,
+      "x": 709,
+      "y": 602,
+      "outline": "M729.8,591.4L729.3,613.8L687.7,612.9L688.2,590.5L729.8,591.4Z",
+      "street": "dunbar"
+    },
+    {
+      "number": 720,
+      "lot": "29",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 7771,
+      "x": 709,
+      "y": 580,
+      "outline": "M730.3,569.0L729.8,591.4L688.2,590.5L688.7,568.0L730.3,569.0Z",
+      "street": "dunbar"
+    },
+    {
+      "number": 722,
+      "lot": "28",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 7767,
+      "x": 710,
+      "y": 557,
+      "outline": "M730.8,546.5L730.3,569.0L688.7,568.0L689.2,545.6L730.8,546.5Z",
+      "street": "dunbar"
+    },
+    {
+      "number": 724,
+      "lot": "27",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 7768,
+      "x": 710,
+      "y": 535,
+      "outline": "M731.3,524.1L730.8,546.5L689.2,545.6L689.7,523.2L731.3,524.1Z",
+      "street": "dunbar"
+    },
+    {
+      "number": 726,
+      "lot": "26",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 7771,
+      "x": 711,
+      "y": 512,
+      "outline": "M731.8,501.7L731.3,524.1L689.7,523.2L690.2,500.8L731.8,501.7Z",
+      "street": "dunbar"
+    },
+    {
+      "number": 1301,
+      "lot": "1",
+      "subdivision": "The Village of Cloverhill at Wicklow",
+      "sqft": 18877,
+      "x": 413,
+      "y": 424,
+      "outline": "M389.4,370.2L392.3,378.2L395.5,384.6L398.9,389.8L404.5,396.6L446.8,431.8L447.5,439.3L439.3,449.5L434.4,457.7L387.6,435.3L389.4,370.2Z",
+      "street": "dunmore"
+    },
+    {
+      "number": 1302,
+      "lot": "45",
+      "subdivision": "The Village of Cloverhill at Wicklow",
+      "sqft": 12005,
+      "x": 470,
+      "y": 474,
+      "outline": "M446.6,490.2L447.2,476.2L449.1,468.2L453.4,460.2L461.2,450.6L468.7,449.8L497.4,473.4L489.1,491.4L446.6,490.2Z",
+      "street": "dunmore"
+    },
+    {
+      "number": 1308,
+      "lot": "43",
+      "subdivision": "The Village of Cloverhill at Wicklow",
+      "sqft": 9595,
+      "x": 467,
+      "y": 533,
+      "outline": "M445.0,546.9L445.8,518.5L488.3,519.7L487.5,548.1L445.0,546.9Z",
+      "street": "dunmore"
+    },
+    {
+      "number": 1309,
+      "lot": "5",
+      "subdivision": "The Village of Cloverhill at Wicklow",
+      "sqft": 9650,
+      "x": 406,
+      "y": 552,
+      "outline": "M427.5,538.2L426.7,566.6L384.0,565.3L384.8,537.0L427.5,538.2Z",
+      "street": "dunmore"
+    },
+    {
+      "number": 1310,
+      "lot": "42",
+      "subdivision": "The Village of Cloverhill at Wicklow",
+      "sqft": 9591,
+      "x": 466,
+      "y": 562,
+      "outline": "M486.7,576.4L444.2,575.2L445.0,546.9L487.5,548.1L486.7,576.4Z",
+      "street": "dunmore"
+    },
+    {
+      "number": 1311,
+      "lot": "6",
+      "subdivision": "The Village of Cloverhill at Wicklow",
+      "sqft": 9648,
+      "x": 405,
+      "y": 580,
+      "outline": "M425.9,594.9L383.2,593.7L384.0,565.3L426.7,566.6L425.9,594.9Z",
+      "street": "dunmore"
+    },
+    {
+      "number": 1312,
+      "lot": "41",
+      "subdivision": "The Village of Cloverhill at Wicklow",
+      "sqft": 9595,
+      "x": 465,
+      "y": 590,
+      "outline": "M485.9,604.7L443.4,603.5L444.2,575.2L486.7,576.4L485.9,604.7Z",
+      "street": "dunmore"
+    },
+    {
+      "number": 1313,
+      "lot": "7",
+      "subdivision": "The Village of Cloverhill at Wicklow",
+      "sqft": 9956,
+      "x": 404,
+      "y": 609,
+      "outline": "M425.6,622.6L382.3,624.3L383.2,593.7L425.9,594.9L425.6,622.6Z",
+      "street": "dunmore"
+    },
+    {
+      "number": 1314,
+      "lot": "40",
+      "subdivision": "The Village of Cloverhill at Wicklow",
+      "sqft": 10147,
+      "x": 464,
+      "y": 619,
+      "outline": "M486.7,631.2L444.5,636.5L443.3,621.3L443.4,603.5L485.9,604.7L486.7,631.2Z",
+      "street": "dunmore"
+    },
+    {
+      "number": 1316,
+      "lot": "39",
+      "subdivision": "The Village of Cloverhill at Wicklow",
+      "sqft": 9853,
+      "x": 468,
+      "y": 648,
+      "outline": "M491.9,658.1L450.0,666.5L444.5,636.5L486.7,631.2L491.9,658.1Z",
+      "street": "dunmore"
+    },
+    {
+      "number": 1319,
+      "lot": "10",
+      "subdivision": "The Village of Cloverhill at Wicklow",
+      "sqft": 12212,
+      "x": 407,
+      "y": 698,
+      "outline": "M431.1,705.3L383.0,722.7L384.0,687.1L434.1,677.2L435.4,685.6L432.1,691.1L430.4,696.2L430.2,701.5L431.1,705.3Z",
+      "street": "dunmore"
+    },
+    {
+      "number": 1320,
+      "lot": "38",
+      "subdivision": "The Village of Cloverhill at Wicklow",
+      "sqft": 11750,
+      "x": 476,
+      "y": 679,
+      "outline": "M499.6,697.9L475.1,698.5L469.0,697.0L463.6,694.3L458.5,689.9L454.2,683.5L452.3,678.0L450.0,666.5L491.9,658.1L499.6,697.9Z",
+      "street": "dunmore"
+    },
+    {
+      "number": 1323,
+      "lot": "12",
+      "subdivision": "The Village of Cloverhill at Wicklow",
+      "sqft": 12306,
+      "x": 454,
+      "y": 740,
+      "outline": "M474.3,716.2L470.5,760.2L424.4,759.1L450.6,716.8L460.0,713.2L474.3,716.2Z",
+      "street": "dunmore"
+    },
+    {
+      "number": 1333,
+      "lot": "17",
+      "subdivision": "The Village of Cloverhill at Wicklow",
+      "sqft": 15303,
+      "x": 610,
+      "y": 742,
+      "outline": "M585.6,719.0L597.4,716.1L609.5,710.1L644.3,764.2L592.0,763.0L585.6,719.0Z",
+      "street": "dunmore"
+    },
+    {
+      "number": 1335,
+      "lot": "18",
+      "subdivision": "The Village of Cloverhill at Wicklow",
+      "sqft": 18655,
+      "x": 642,
+      "y": 727,
+      "outline": "M609.5,710.1L619.5,702.1L627.5,692.1L668.5,718.5L657.7,764.5L644.3,764.2L609.5,710.1Z",
+      "street": "dunmore"
+    },
+    {
+      "number": 1339,
+      "lot": "20",
+      "subdivision": "The Village of Cloverhill at Wicklow",
+      "sqft": 12347,
+      "x": 660,
+      "y": 654,
+      "outline": "M636.5,668.2L637.0,655.4L634.8,642.8L675.7,631.0L683.6,654.2L678.7,674.4L636.5,668.2Z",
+      "street": "dunmore"
+    },
+    {
+      "number": 1341,
+      "lot": "21",
+      "subdivision": "The Village of Cloverhill at Wicklow",
+      "sqft": 11300,
+      "x": 650,
+      "y": 621,
+      "outline": "M634.8,642.8L630.1,631.2L622.0,619.3L658.0,596.3L668.7,610.4L675.7,631.0L634.8,642.8Z",
+      "street": "dunmore"
+    },
+    {
+      "number": 1343,
+      "lot": "22",
+      "subdivision": "The Village of Cloverhill at Wicklow",
+      "sqft": 9973,
+      "x": 631,
+      "y": 596,
+      "outline": "M640.0,572.9L658.0,596.3L622.0,619.3L604.1,595.9L640.0,572.9Z",
+      "street": "dunmore"
+    },
+    {
+      "number": 1349,
+      "lot": "25",
+      "subdivision": "The Village of Cloverhill at Wicklow",
+      "sqft": 9976,
+      "x": 583,
+      "y": 522,
+      "outline": "M571.7,546.7L557.7,520.7L593.6,497.8L607.6,523.7L571.7,546.7Z",
+      "street": "dunmore"
+    },
+    {
+      "number": 1351,
+      "lot": "26",
+      "subdivision": "The Village of Cloverhill at Wicklow",
+      "sqft": 10040,
+      "x": 569,
+      "y": 496,
+      "outline": "M543.4,495.1L579.4,471.5L593.6,497.8L557.7,520.7L543.4,495.1Z",
+      "street": "dunmore"
+    },
+    {
+      "number": 1353,
+      "lot": "27",
+      "subdivision": "The Village of Cloverhill at Wicklow",
+      "sqft": 12767,
+      "x": 551,
+      "y": 468,
+      "outline": "M543.4,495.1L534.2,482.8L523.4,472.0L551.6,440.0L571.1,456.0L579.4,471.5L543.4,495.1Z",
+      "street": "dunmore"
+    },
+    {
+      "number": 1357,
+      "lot": "47",
+      "subdivision": "The Village of Cloverhill at Wicklow",
+      "sqft": 9594,
+      "x": 501,
+      "y": 426,
+      "outline": "M525.8,418.8L498.8,451.7L476.9,433.7L503.9,400.8L525.8,418.8Z",
+      "street": "dunmore"
+    },
+    {
+      "number": 1359,
+      "lot": "48",
+      "subdivision": "The Village of Cloverhill at Wicklow",
+      "sqft": 9591,
+      "x": 479,
+      "y": 408,
+      "outline": "M503.9,400.8L476.9,433.7L455.0,415.7L482.0,382.8L503.9,400.8Z",
+      "street": "dunmore"
+    },
+    {
+      "number": 1412,
+      "lot": "55",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 9666,
+      "x": 387,
+      "y": 649,
+      "outline": "M372.8,626.3L386.0,625.0L399.2,624.7L398.3,676.3L379.9,677.2L372.8,626.3Z",
+      "street": "hayston"
+    },
+    {
+      "number": 1413,
+      "lot": "56",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 8811,
+      "x": 371,
+      "y": 586,
+      "outline": "M385.0,607.7L363.6,610.2L355.6,564.9L382.5,565.5L385.0,607.7Z",
+      "street": "hayston"
+    },
+    {
+      "number": 1414,
+      "lot": "54",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 9532,
+      "x": 410,
+      "y": 650,
+      "outline": "M399.2,624.7L421.9,625.3L420.7,675.1L398.3,676.3L399.2,624.7Z",
+      "street": "hayston"
+    },
+    {
+      "number": 1415,
+      "lot": "57",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 8171,
+      "x": 396,
+      "y": 586,
+      "outline": "M406.8,607.6L385.0,607.7L382.5,565.5L407.7,566.1L406.8,607.6Z",
+      "street": "hayston"
+    },
+    {
+      "number": 1416,
+      "lot": "53",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 9156,
+      "x": 432,
+      "y": 650,
+      "outline": "M421.9,625.3L444.3,625.8L443.1,673.9L420.7,675.1L421.9,625.3Z",
+      "street": "hayston"
+    },
+    {
+      "number": 1417,
+      "lot": "58",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 8351,
+      "x": 419,
+      "y": 587,
+      "outline": "M407.7,566.1L431.8,566.6L430.9,608.1L406.8,607.6L407.7,566.1Z",
+      "street": "hayston"
+    },
+    {
+      "number": 1418,
+      "lot": "52",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 8895,
+      "x": 455,
+      "y": 650,
+      "outline": "M444.3,625.8L466.6,626.3L466.0,672.7L443.1,673.9L444.3,625.8Z",
+      "street": "hayston"
+    },
+    {
+      "number": 1419,
+      "lot": "59",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 8352,
+      "x": 443,
+      "y": 588,
+      "outline": "M430.9,608.1L431.8,566.6L455.9,567.2L455.0,608.7L430.9,608.1Z",
+      "street": "hayston"
+    },
+    {
+      "number": 1420,
+      "lot": "51",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 8887,
+      "x": 478,
+      "y": 650,
+      "outline": "M466.6,626.3L488.5,625.9L490.5,671.5L466.0,672.7L466.6,626.3Z",
+      "street": "hayston"
+    },
+    {
+      "number": 1421,
+      "lot": "60",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 8466,
+      "x": 468,
+      "y": 588,
+      "outline": "M479.3,567.0L480.3,608.9L455.0,608.7L455.9,567.2L479.3,567.0Z",
+      "street": "hayston"
+    },
+    {
+      "number": 1500,
+      "lot": "50",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 8849,
+      "x": 501,
+      "y": 648,
+      "outline": "M488.5,625.9L510.3,624.3L515.0,670.4L490.5,671.5L488.5,625.9Z",
+      "street": "hayston"
+    },
+    {
+      "number": 1502,
+      "lot": "49",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 9366,
+      "x": 525,
+      "y": 647,
+      "outline": "M510.3,624.3L532.0,621.5L540.0,671.3L515.0,670.4L510.3,624.3Z",
+      "street": "hayston"
+    },
+    {
+      "number": 1504,
+      "lot": "48",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 10732,
+      "x": 548,
+      "y": 647,
+      "outline": "M532.0,621.5L553.6,617.4L566.4,675.8L540.0,671.3L532.0,621.5Z",
+      "street": "hayston"
+    },
+    {
+      "number": 1506,
+      "lot": "47",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 12990,
+      "x": 573,
+      "y": 648,
+      "outline": "M553.6,617.4L574.8,612.1L594.1,680.9L566.4,675.8L553.6,617.4Z",
+      "street": "hayston"
+    },
+    {
+      "number": 1508,
+      "lot": "46",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 14104,
+      "x": 596,
+      "y": 644,
+      "outline": "M574.8,612.1L595.7,605.6L614.9,661.4L606.5,683.2L594.1,680.9L574.8,612.1Z",
+      "street": "hayston"
+    },
+    {
+      "number": 1510,
+      "lot": "45",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 9065,
+      "x": 614,
+      "y": 625,
+      "outline": "M595.7,605.6L616.3,597.9L631.9,636.2L623.1,639.9L614.9,661.4L595.7,605.6Z",
+      "street": "hayston"
+    },
+    {
+      "number": 1512,
+      "lot": "44",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 8025,
+      "x": 635,
+      "y": 613,
+      "outline": "M616.2,597.9L636.3,589.0L655.3,628.9L649.5,628.7L631.9,636.2L616.2,597.9Z",
+      "street": "hayston"
+    },
+    {
+      "number": 1514,
+      "lot": "43",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 9976,
+      "x": 658,
+      "y": 603,
+      "outline": "M636.3,589.0L651.4,582.4L663.4,579.9L666.0,579.7L671.1,584.8L670.1,629.2L655.3,628.9L636.3,589.0Z",
+      "street": "hayston"
+    },
+    {
+      "number": 502,
+      "lot": "2",
+      "subdivision": "Kelby Creek Phase 4A",
+      "sqft": 12254,
+      "x": 334,
+      "y": 349,
+      "outline": "M354.4,363.6L312.6,362.5L313.3,334.8L355.3,335.9L354.4,363.6Z",
+      "street": "savannah"
+    },
+    {
+      "number": 505,
+      "lot": "19",
+      "subdivision": "Kelby Creek Phase 4A",
+      "sqft": 14995,
+      "x": 246,
+      "y": 355,
+      "outline": "M270.8,341.9L257.1,377.6L215.6,367.2L249.5,328.9L260.0,336.7L270.8,341.9Z",
+      "street": "savannah"
+    },
+    {
+      "number": 507,
+      "lot": "20",
+      "subdivision": "Kelby Creek Phase 4A",
+      "sqft": 23956,
+      "x": 214,
+      "y": 341,
+      "outline": "M234.1,309.3L240.9,319.8L249.5,328.9L215.6,367.2L200.7,375.5L186.7,352.0L183.3,335.9L234.1,309.3Z",
+      "street": "savannah"
+    },
+    {
+      "number": 509,
+      "lot": "21",
+      "subdivision": "Kelby Creek Phase 4A",
+      "sqft": 17485,
+      "x": 203,
+      "y": 308,
+      "outline": "M224.7,284.5L230.8,301.9L234.1,309.3L183.3,335.9L175.8,301.3L224.7,284.5Z",
+      "street": "savannah"
+    },
+    {
+      "number": 621,
+      "lot": "12",
+      "subdivision": "Kelby Creek Phase 4A",
+      "sqft": 13407,
+      "x": 464,
+      "y": 257,
+      "outline": "M436.6,269.4L440.6,258.3L443.4,242.0L487.2,244.1L485.9,271.7L436.6,269.4Z",
+      "street": "savannah"
+    },
+    {
+      "number": 622,
+      "lot": "13",
+      "subdivision": "Kelby Creek Phase 4A",
+      "sqft": 19873,
+      "x": 401,
+      "y": 258,
+      "outline": "M428.2,239.6L425.2,256.2L423.4,261.3L419.3,268.4L412.3,275.8L405.3,280.3L395.9,283.5L386.7,284.3L376.9,282.9L386.1,232.8L428.2,239.6Z",
+      "street": "savannah"
+    },
+    {
+      "number": 702,
+      "lot": "14",
+      "subdivision": "Kelby Creek Phase 4A",
+      "sqft": 15973,
+      "x": 366,
+      "y": 256,
+      "outline": "M386.1,232.8L376.9,282.9L359.6,279.8L349.6,279.3L347.9,236.2L386.1,232.8Z",
+      "street": "savannah"
+    },
+    {
+      "number": 704,
+      "lot": "15",
+      "subdivision": "Kelby Creek Phase 4A",
+      "sqft": 17995,
+      "x": 329,
+      "y": 258,
+      "outline": "M349.6,279.3L343.6,279.9L336.8,281.4L330.5,283.6L324.9,286.5L298.4,240.6L347.9,236.2L349.6,279.3Z",
+      "street": "savannah"
+    },
+    {
+      "number": 705,
+      "lot": "3",
+      "subdivision": "Kelby Creek Phase 4A",
+      "sqft": 14952,
+      "x": 338,
+      "y": 318,
+      "outline": "M313.3,334.8L313.8,327.1L316.1,318.8L319.8,311.8L325.5,305.0L332.7,299.7L339.5,296.6L348.7,294.7L356.6,294.9L355.3,335.9L313.3,334.8Z",
+      "street": "savannah"
+    },
+    {
+      "number": 706,
+      "lot": "16",
+      "subdivision": "Kelby Creek Phase 4A",
+      "sqft": 18789,
+      "x": 295,
+      "y": 277,
+      "outline": "M324.9,286.5L315.0,293.8L310.6,298.5L306.5,304.0L254.1,270.3L305.3,252.7L324.9,286.5Z",
+      "street": "savannah"
+    },
+    {
+      "number": 938,
+      "lot": "34",
+      "subdivision": "Meadowbrook Phase 4",
+      "sqft": 16513,
+      "x": 743,
+      "y": 573,
+      "outline": "M726.0,598.5L720.1,590.2L713.2,582.6L760.2,542.6L767.0,573.5L726.0,598.5Z",
+      "street": "silverwood"
+    },
+    {
+      "number": 724,
+      "lot": "26",
+      "subdivision": "Oakhurst",
+      "sqft": 7328,
+      "x": 435,
+      "y": 536,
+      "outline": "M425.9,519.1L434.4,518.7L443.0,516.9L443.1,553.3L426.0,553.3L425.9,519.1Z",
+      "street": "sweetwater"
+    },
+    {
+      "number": 731,
+      "lot": "28",
+      "subdivision": "Oakhurst",
+      "sqft": 7339,
+      "x": 419,
+      "y": 488,
+      "outline": "M427.7,470.7L427.8,504.9L410.3,504.9L410.3,470.8L427.7,470.7Z",
+      "street": "sweetwater"
+    },
+    {
+      "number": 732,
+      "lot": "25",
+      "subdivision": "Oakhurst",
+      "sqft": 7194,
+      "x": 417,
+      "y": 536,
+      "outline": "M425.9,519.1L426.0,553.3L408.9,553.3L408.8,519.2L425.9,519.1Z",
+      "street": "sweetwater"
+    },
+    {
+      "number": 740,
+      "lot": "24",
+      "subdivision": "Oakhurst",
+      "sqft": 7682,
+      "x": 400,
+      "y": 536,
+      "outline": "M390.4,553.4L390.3,523.5L394.6,519.2L408.8,519.2L408.9,553.3L390.4,553.4Z",
+      "street": "sweetwater"
+    },
+    {
+      "number": 741,
+      "lot": "29",
+      "subdivision": "Oakhurst",
+      "sqft": 7338,
+      "x": 402,
+      "y": 488,
+      "outline": "M410.3,470.8L410.3,504.9L392.9,505.0L392.8,470.8L410.3,470.8Z",
+      "street": "sweetwater"
+    },
+    {
+      "number": 747,
+      "lot": "30",
+      "subdivision": "Oakhurst",
+      "sqft": 7340,
+      "x": 384,
+      "y": 488,
+      "outline": "M375.4,470.8L392.8,470.8L392.9,505.0L375.5,505.0L375.4,470.8Z",
+      "street": "sweetwater"
+    },
+    {
+      "number": 758,
+      "lot": "50",
+      "subdivision": "Oakhurst",
+      "sqft": 7682,
+      "x": 367,
+      "y": 537,
+      "outline": "M357.6,519.3L371.8,519.2L376.1,523.5L376.2,553.4L357.7,553.4L357.6,519.3Z",
+      "street": "sweetwater"
+    },
+    {
+      "number": 759,
+      "lot": "31",
+      "subdivision": "Oakhurst",
+      "sqft": 7338,
+      "x": 367,
+      "y": 488,
+      "outline": "M375.4,470.8L375.5,505.0L358.0,505.0L358.0,470.9L375.4,470.8Z",
+      "street": "sweetwater"
+    },
+    {
+      "number": 766,
+      "lot": "49",
+      "subdivision": "Oakhurst",
+      "sqft": 7195,
+      "x": 349,
+      "y": 536,
+      "outline": "M340.5,519.3L357.6,519.3L357.7,553.4L340.6,553.5L340.5,519.3Z",
+      "street": "sweetwater"
+    },
+    {
+      "number": 767,
+      "lot": "32",
+      "subdivision": "Oakhurst",
+      "sqft": 7337,
+      "x": 349,
+      "y": 488,
+      "outline": "M358.0,470.9L358.0,505.0L340.6,505.1L340.6,470.9L358.0,470.9Z",
+      "street": "sweetwater"
+    },
+    {
+      "number": 774,
+      "lot": "48",
+      "subdivision": "Oakhurst",
+      "sqft": 7195,
+      "x": 332,
+      "y": 536,
+      "outline": "M340.5,519.3L340.6,553.5L323.5,553.5L323.4,519.3L340.5,519.3Z",
+      "street": "sweetwater"
+    },
+    {
+      "number": 775,
+      "lot": "33",
+      "subdivision": "Oakhurst",
+      "sqft": 7340,
+      "x": 332,
+      "y": 488,
+      "outline": "M340.6,505.1L323.2,505.1L323.1,470.9L340.6,470.9L340.6,505.1Z",
+      "street": "sweetwater"
+    },
+    {
+      "number": 782,
+      "lot": "47",
+      "subdivision": "Oakhurst",
+      "sqft": 7194,
+      "x": 315,
+      "y": 536,
+      "outline": "M306.3,519.4L323.4,519.3L323.5,553.5L306.4,553.5L306.3,519.4Z",
+      "street": "sweetwater"
+    },
+    {
+      "number": 783,
+      "lot": "34",
+      "subdivision": "Oakhurst",
+      "sqft": 7336,
+      "x": 314,
+      "y": 488,
+      "outline": "M323.1,470.9L323.2,505.1L305.8,505.1L305.7,471.0L323.1,470.9Z",
+      "street": "sweetwater"
+    },
+    {
+      "number": 790,
+      "lot": "46",
+      "subdivision": "Oakhurst",
+      "sqft": 7682,
+      "x": 297,
+      "y": 537,
+      "outline": "M306.4,553.5L287.9,553.6L287.8,523.7L292.1,519.4L306.3,519.4L306.4,553.5Z",
+      "street": "sweetwater"
+    },
+    {
+      "number": 791,
+      "lot": "35",
+      "subdivision": "Oakhurst",
+      "sqft": 7339,
+      "x": 297,
+      "y": 488,
+      "outline": "M305.7,471.0L305.8,505.1L288.3,505.2L288.3,471.0L305.7,471.0Z",
+      "street": "sweetwater"
+    },
+    {
+      "number": 803,
+      "lot": "36",
+      "subdivision": "Oakhurst",
+      "sqft": 7339,
+      "x": 280,
+      "y": 488,
+      "outline": "M288.3,505.2L270.9,505.2L270.8,471.0L288.3,471.0L288.3,505.2Z",
+      "street": "sweetwater"
+    },
+    {
+      "number": 810,
+      "lot": "38",
+      "subdivision": "Oakhurst",
+      "sqft": 8180,
+      "x": 264,
+      "y": 538,
+      "outline": "M255.1,555.8L255.1,519.5L269.3,519.4L273.6,523.7L273.7,555.8L255.1,555.8Z",
+      "street": "sweetwater"
+    },
+    {
+      "number": 813,
+      "lot": "37",
+      "subdivision": "Oakhurst",
+      "sqft": 7335,
+      "x": 262,
+      "y": 488,
+      "outline": "M270.9,505.2L253.5,505.2L253.4,471.1L270.8,471.0L270.9,505.2Z",
+      "street": "sweetwater"
+    },
+    {
+      "number": 1408,
+      "lot": "83",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 8263,
+      "x": 340,
+      "y": 544,
+      "outline": "M352.0,523.2L351.0,564.8L327.3,564.2L327.6,527.9L333.0,522.8L352.0,523.2Z",
+      "street": "turtle"
+    },
+    {
+      "number": 1410,
+      "lot": "82",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 7795,
+      "x": 363,
+      "y": 544,
+      "outline": "M374.5,523.7L373.5,565.3L351.0,564.8L352.0,523.2L374.5,523.7Z",
+      "street": "turtle"
+    },
+    {
+      "number": 1412,
+      "lot": "81",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 7794,
+      "x": 385,
+      "y": 545,
+      "outline": "M397.0,524.2L396.0,565.8L373.5,565.3L374.5,523.7L397.0,524.2Z",
+      "street": "turtle"
+    },
+    {
+      "number": 1414,
+      "lot": "80",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 7792,
+      "x": 408,
+      "y": 545,
+      "outline": "M397.0,524.2L419.5,524.8L418.5,566.3L396.0,565.8L397.0,524.2Z",
+      "street": "turtle"
+    },
+    {
+      "number": 1416,
+      "lot": "79",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 7796,
+      "x": 430,
+      "y": 546,
+      "outline": "M419.5,524.8L442.0,525.3L441.1,566.8L418.5,566.3L419.5,524.8Z",
+      "street": "turtle"
+    },
+    {
+      "number": 1418,
+      "lot": "78",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 7804,
+      "x": 453,
+      "y": 546,
+      "outline": "M442.0,525.3L464.6,525.8L463.5,567.3L441.1,566.8L442.0,525.3Z",
+      "street": "turtle"
+    },
+    {
+      "number": 1420,
+      "lot": "77",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 8402,
+      "x": 476,
+      "y": 547,
+      "outline": "M464.6,525.8L487.3,525.5L489.6,566.7L463.5,567.3L464.6,525.8Z",
+      "street": "turtle"
+    },
+    {
+      "number": 1500,
+      "lot": "76",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 8395,
+      "x": 501,
+      "y": 545,
+      "outline": "M487.3,525.5L510.0,523.3L515.6,564.2L489.6,566.7L487.3,525.5Z",
+      "street": "turtle"
+    },
+    {
+      "number": 1502,
+      "lot": "75",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 8387,
+      "x": 525,
+      "y": 542,
+      "outline": "M510.0,523.3L532.5,519.2L541.4,559.6L515.6,564.2L510.0,523.3Z",
+      "street": "turtle"
+    },
+    {
+      "number": 1504,
+      "lot": "74",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 8386,
+      "x": 549,
+      "y": 537,
+      "outline": "M532.5,519.2L554.5,513.4L566.7,552.9L541.4,559.6L532.5,519.2Z",
+      "street": "turtle"
+    },
+    {
+      "number": 1506,
+      "lot": "73",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 8385,
+      "x": 572,
+      "y": 530,
+      "outline": "M554.5,513.4L576.0,505.9L591.3,544.2L566.7,552.9L554.5,513.4Z",
+      "street": "turtle"
+    },
+    {
+      "number": 1508,
+      "lot": "72",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 8381,
+      "x": 595,
+      "y": 520,
+      "outline": "M576.0,505.9L596.9,496.6L615.2,533.5L591.3,544.2L576.0,505.9Z",
+      "street": "turtle"
+    },
+    {
+      "number": 1510,
+      "lot": "71",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 8376,
+      "x": 617,
+      "y": 510,
+      "outline": "M596.9,496.6L616.9,485.6L638.1,521.0L615.2,533.5L596.9,496.6Z",
+      "street": "turtle"
+    },
+    {
+      "number": 1512,
+      "lot": "70",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 8100,
+      "x": 637,
+      "y": 497,
+      "outline": "M616.9,485.6L638.3,472.7L656.8,511.6L638.1,521.0L616.9,485.6Z",
+      "street": "turtle"
+    },
+    {
+      "number": 1514,
+      "lot": "69",
+      "subdivision": "Riverton Park Phase 2",
+      "sqft": 9731,
+      "x": 660,
+      "y": 487,
+      "outline": "M638.3,472.7L651.9,467.7L667.1,465.3L668.5,465.2L673.6,470.4L672.7,512.0L656.8,511.6L638.3,472.7Z",
+      "street": "turtle"
+    },
+    {
+      "number": 706,
+      "lot": "228",
+      "subdivision": "Forest Heights Phase 5",
+      "sqft": 9123,
+      "x": 552,
+      "y": 206,
+      "outline": "M528.3,196.0L577.0,197.0L576.6,216.7L528.0,215.7L528.3,196.0Z",
+      "street": "wheaton"
+    },
+    {
+      "number": 708,
+      "lot": "229",
+      "subdivision": "Forest Heights Phase 5",
+      "sqft": 9116,
+      "x": 552,
+      "y": 226,
+      "outline": "M576.6,216.7L576.2,236.5L527.6,235.4L528.0,215.7L576.6,216.7Z",
+      "street": "wheaton"
+    },
+    {
+      "number": 710,
+      "lot": "230",
+      "subdivision": "Forest Heights Phase 5",
+      "sqft": 9121,
+      "x": 552,
+      "y": 246,
+      "outline": "M576.2,236.5L575.8,256.2L527.2,255.2L527.6,235.4L576.2,236.5Z",
+      "street": "wheaton"
+    },
+    {
+      "number": 711,
+      "lot": "227",
+      "subdivision": "Forest Heights Phase 5",
+      "sqft": 10634,
+      "x": 489,
+      "y": 260,
+      "outline": "M511.1,247.6L510.6,273.0L466.0,272.1L467.9,246.7L511.1,247.6Z",
+      "street": "wheaton"
+    },
+    {
+      "number": 712,
+      "lot": "231",
+      "subdivision": "Forest Heights Phase 5",
+      "sqft": 9122,
+      "x": 551,
+      "y": 266,
+      "outline": "M575.8,256.2L575.4,275.9L526.8,274.9L527.2,255.2L575.8,256.2Z",
+      "street": "wheaton"
+    },
+    {
+      "number": 713,
+      "lot": "226",
+      "subdivision": "Forest Heights Phase 5",
+      "sqft": 8911,
+      "x": 488,
+      "y": 283,
+      "outline": "M510.6,273.0L511.1,293.7L464.6,292.7L466.0,272.1L510.6,273.0Z",
+      "street": "wheaton"
+    },
+    {
+      "number": 714,
+      "lot": "232",
+      "subdivision": "Forest Heights Phase 5",
+      "sqft": 9054,
+      "x": 551,
+      "y": 285,
+      "outline": "M575.4,275.9L575.0,295.6L527.4,294.6L526.8,274.9L575.4,275.9Z",
+      "street": "wheaton"
+    },
+    {
+      "number": 715,
+      "lot": "225",
+      "subdivision": "Forest Heights Phase 5",
+      "sqft": 9534,
+      "x": 488,
+      "y": 304,
+      "outline": "M511.1,293.7L514.0,314.4L463.0,313.3L464.6,292.7L511.1,293.7Z",
+      "street": "wheaton"
+    },
+    {
+      "number": 716,
+      "lot": "233",
+      "subdivision": "Forest Heights Phase 5",
+      "sqft": 8627,
+      "x": 552,
+      "y": 305,
+      "outline": "M575.0,295.6L574.5,315.4L530.6,314.5L527.4,294.6L575.0,295.6Z",
+      "street": "wheaton"
+    },
+    {
+      "number": 717,
+      "lot": "224",
+      "subdivision": "Forest Heights Phase 5",
+      "sqft": 10648,
+      "x": 489,
+      "y": 324,
+      "outline": "M514.0,314.4L517.6,335.1L460.6,333.9L463.0,313.3L514.0,314.4Z",
+      "street": "wheaton"
+    },
+    {
+      "number": 723,
+      "lot": "221",
+      "subdivision": "Forest Heights Phase 5",
+      "sqft": 11621,
+      "x": 484,
+      "y": 386,
+      "outline": "M455.9,375.1L516.2,376.4L511.4,396.9L453.5,395.7L455.9,375.1Z",
+      "street": "wheaton"
+    },
+    {
+      "number": 725,
+      "lot": "220",
+      "subdivision": "Forest Heights Phase 5",
+      "sqft": 11243,
+      "x": 481,
+      "y": 407,
+      "outline": "M511.4,396.9L508.1,417.5L451.1,416.3L453.5,395.7L511.4,396.9Z",
+      "street": "wheaton"
+    },
+    {
+      "number": 727,
+      "lot": "219",
+      "subdivision": "Forest Heights Phase 5",
+      "sqft": 11305,
+      "x": 479,
+      "y": 427,
+      "outline": "M508.1,417.5L507.3,438.1L448.8,436.9L451.1,416.3L508.1,417.5Z",
+      "street": "wheaton"
+    }
+  ],
+  "work": [
+    {
+      "name": "E Gallup Hill Rd",
+      "path": "M488.3,586.1L490.0,586.2L492.9,586.3L495.7,586.4L497.9,586.5L498.6,586.5L499.4,586.5L500.3,586.2L501.3,585.7L502.5,585.0L504.3,583.9L505.5,583.2L506.5,582.6L507.0,582.3L507.6,582.0M449.2,575.3L449.9,575.6L450.5,575.9L451.0,576.4L451.8,577.1L452.4,577.8L453.2,578.6L453.8,579.2L454.6,580.2L455.7,581.3M507.6,582.0L508.5,581.6L509.8,581.2L511.7,580.6L514.8,579.6L517.1,578.9L518.5,578.5M518.5,578.5L523.1,577.1L523.6,577.1L524.9,577.1L526.2,577.2L527.5,577.3L528.8,577.6L530.1,577.9L531.4,578.3L531.7,578.4L533.2,579.0L535.9,580.0L538.7,580.9L541.4,581.7L543.1,582.2L544.8,582.7L546.6,583.0L546.9,583.1M455.7,581.3L456.4,582.2L457.3,583.1L458.0,583.6L458.8,584.1L459.6,584.5L460.5,584.7L461.6,584.8L463.1,584.8L465.4,584.9L468.4,585.1L472.1,585.3L475.2,585.4L477.3,585.6M477.3,585.6L482.7,585.8L488.3,586.1M444.5,574.7L445.8,574.7L446.8,574.8L447.5,574.8L448.2,575.0L448.8,575.1L449.2,575.3M425.9,574.1L433.5,574.4M433.5,574.4L444.5,574.7",
+      "center": [
+        486.4,
+        580.3
+      ],
+      "records": [
+        {
+          "month": 7,
+          "page": 3,
+          "id": "RADD26-0008"
+        }
+      ]
+    },
+    {
+      "name": "E Meadow Garden Ct",
+      "path": "M538.8,495.4L558.5,495.7",
+      "center": [
+        548.6,
+        495.6
+      ],
+      "records": [
+        {
+          "month": 9,
+          "page": 3,
+          "id": "RADD26-0010"
+        }
+      ]
+    },
+    {
+      "name": "E North St",
+      "path": "M483.5,435.6L486.1,435.7L488.5,435.8L489.6,435.8L491.6,435.6L493.0,435.5M434.2,432.5L439.6,432.7L445.6,433.0L450.1,433.3M583.8,444.8L588.0,445.0L611.3,445.5M474.9,435.0L477.0,435.1L481.6,435.5L483.5,435.6M546.9,443.5L549.0,443.6L554.9,443.8L565.4,444.1M620.7,445.7L627.8,445.9L634.5,445.9L648.0,446.2L656.9,446.5L658.9,446.5M511.9,436.6L516.2,436.8L518.9,436.9L521.1,437.0L522.4,437.2L524.3,437.6L525.8,438.0L527.2,438.5L528.9,439.5L532.6,441.7M532.6,441.7L533.6,442.3L534.8,442.7L536.0,442.9L537.4,443.2L538.9,443.3L541.1,443.4L544.9,443.5L546.9,443.5M411.1,431.2L413.7,431.3L418.4,431.6M418.4,431.6L424.3,431.9L430.5,432.3L434.2,432.5M450.1,433.3L458.9,433.8L466.7,434.4L470.1,434.7L472.1,434.9L473.4,434.9M473.4,434.9L474.9,435.0M493.0,435.5L494.4,435.6L498.5,435.8L500.4,435.9L506.5,436.3L511.9,436.6M611.3,445.5L618.1,445.7L620.7,445.7M565.4,444.1L566.2,444.2L569.1,444.2M569.1,444.2L583.8,444.8",
+      "center": [
+        535.0,
+        438.8
+      ],
+      "records": [
+        {
+          "month": 6,
+          "page": 4,
+          "id": "RALT26-0006"
+        }
+      ]
+    },
+    {
+      "name": "E Virginia Ln",
+      "path": "M549.8,667.9L550.1,666.9L550.4,665.7L550.6,664.6L550.8,663.5L550.9,662.5L551.0,660.9L551.0,658.7L551.1,658.0L551.2,656.7L551.3,656.3L551.4,655.9L551.5,655.3L551.7,654.9L551.9,654.4L552.2,654.0L552.5,653.7L552.9,653.3L553.3,653.0L553.8,652.7M568.8,655.4L569.3,656.4L569.9,657.5L570.4,658.6L570.9,660.0L571.2,660.7L571.3,661.4L571.4,661.9L571.5,662.3L571.4,663.0L571.4,664.0L571.3,664.4L571.2,665.0L571.0,665.7L570.9,666.1L570.7,666.5L570.4,667.0L570.2,667.5L570.0,667.9L569.7,668.3L569.4,668.7L569.1,669.0M553.8,652.7L554.4,652.4L555.1,652.1L555.7,651.8L556.5,651.5L557.9,651.0L561.0,650.0L561.2,650.0L561.4,649.9L562.4,649.9L562.9,650.0L563.3,650.0L563.6,650.1L564.0,650.2L564.6,650.4L565.0,650.7L565.3,650.8L565.6,651.0L565.9,651.3L566.2,651.5L566.4,651.8L566.9,652.4L567.2,652.9L567.6,653.3L567.9,653.8L568.2,654.3L568.8,655.4",
+      "center": [
+        560.6,
+        659.5
+      ],
+      "records": [
+        {
+          "month": 3,
+          "page": 5,
+          "id": "RALT26-0004"
+        }
+      ]
+    },
+    {
+      "name": "N Becky Cir",
+      "path": "M457.0,463.5L457.1,460.1L457.3,456.9L457.2,455.9L457.2,455.4L456.9,455.1M433.4,452.8L430.9,452.7L427.9,452.5L426.1,452.4L425.6,452.5L425.1,452.7L424.9,452.9M448.6,453.5L446.4,453.4L441.9,453.2L435.8,452.9L433.4,452.8M456.7,472.1L456.7,470.1L456.9,465.7L457.0,463.5M452.7,454.2L453.4,454.4L454.3,454.6L455.2,454.6L456.0,454.6L456.4,454.7L456.9,455.1M448.6,453.5L449.4,453.5L450.5,453.7L451.6,453.9L452.7,454.2",
+      "center": [
+        441.1,
+        462.3
+      ],
+      "records": [
+        {
+          "month": 2,
+          "page": 1,
+          "id": "RALT26-0002"
+        }
+      ]
+    },
+    {
+      "name": "N Fairway Ave",
+      "path": "M388.5,407.1L388.5,404.1L388.7,402.6L388.9,401.6L389.4,400.8L390.2,399.6L390.8,398.7L391.2,397.8L391.3,396.9L391.3,394.2L391.3,393.0M388.3,416.6L388.3,414.1L388.5,408.9L388.5,407.1M384.1,483.6L384.5,465.8M384.5,465.8L384.5,463.4L384.6,460.8L384.5,460.5L384.4,460.2L384.2,459.9L384.1,459.7L383.9,459.6",
+      "center": [
+        387.6,
+        438.3
+      ],
+      "records": [
+        {
+          "month": 0,
+          "page": 1,
+          "id": "RALT26-0001"
+        },
+        {
+          "month": 5,
+          "page": 1,
+          "id": "RADD26-0005"
+        }
+      ]
+    },
+    {
+      "name": "N Fort Ave",
+      "path": "M369.0,508.1L369.2,504.6L369.3,504.0L369.6,502.0L370.0,500.0L370.1,499.3L370.3,498.2L370.4,497.9L370.5,497.5L370.8,497.1M371.5,459.3L371.5,458.6L371.6,456.1L371.8,449.8L371.8,447.9M371.8,447.9L371.9,445.9L371.9,443.4M371.9,443.4L371.9,440.6L372.0,435.9M372.0,435.9L372.0,434.1L372.0,431.1M372.0,431.1L372.1,425.8M372.1,425.8L372.2,420.9L372.3,416.1M372.3,416.1L372.5,410.0L372.5,406.6M372.5,406.6L372.5,405.6L372.5,405.0L372.4,404.4L372.2,403.7L371.7,402.9L371.2,402.0L370.9,401.3L370.6,400.6L370.4,399.9L370.3,398.9L370.3,397.2L370.4,392.6M370.8,497.1L371.0,496.8L371.4,496.5L373.5,495.0L374.3,494.4L374.9,493.9",
+      "center": [
+        371.9,
+        450.3
+      ],
+      "records": [
+        {
+          "month": 8,
+          "page": 3,
+          "id": "RADD26-0009"
+        }
+      ]
+    },
+    {
+      "name": "N Fort Ct",
+      "path": "M376.7,374.3L376.8,369.2L377.0,359.5L377.0,356.9",
+      "center": [
+        376.8,
+        365.6
+      ],
+      "records": [
+        {
+          "month": 9,
+          "page": 3,
+          "id": "RALT26-0007"
+        }
+      ]
+    },
+    {
+      "name": "N Frank St",
+      "path": "M417.1,405.0L417.2,399.6L417.3,394.0L417.5,388.3M417.5,388.3L417.6,382.7L417.7,379.1M418.0,447.1L418.1,443.2L418.1,439.6M418.1,439.6L418.3,434.9L418.4,431.6M416.3,470.5L416.5,467.0L416.9,456.8L417.2,452.5L417.2,452.1M418.2,483.2L418.5,475.1L418.6,470.5M417.2,452.1L417.5,451.8L417.8,451.4L417.9,450.6L418.0,447.1M417.0,412.1L417.0,410.5L417.1,405.0",
+      "center": [
+        417.5,
+        431.1
+      ],
+      "records": [
+        {
+          "month": 2,
+          "page": 1,
+          "id": "RADD26-0003"
+        }
+      ]
+    },
+    {
+      "name": "N Hightower Ave",
+      "path": "M482.3,483.1L482.5,482.4L482.6,480.6L482.6,478.1L482.7,473.4M483.5,435.6L483.4,435.4L483.3,435.1L483.3,434.8L483.3,434.5L483.3,430.9L483.5,423.4L483.6,420.1L483.7,415.2L483.9,406.2L483.9,404.2L484.1,397.1M483.2,488.7L483.8,486.9L484.3,485.5L484.4,484.9L484.4,484.4L484.3,484.1L484.0,483.7L483.5,483.5L482.3,483.1M482.7,473.4L482.9,466.9L483.1,459.2L483.2,456.4L483.3,452.1L483.5,443.1L483.7,438.4L483.7,436.6L483.7,436.3L483.6,436.0L483.6,435.7L483.5,435.6",
+      "center": [
+        483.4,
+        442.9
+      ],
+      "records": [
+        {
+          "month": 4,
+          "page": 1,
+          "id": "RALT26-0005"
+        }
+      ]
+    },
+    {
+      "name": "S Parrish Ln",
+      "path": "M222.2,590.0L222.2,592.7L222.1,593.7L221.9,594.4L221.5,595.6L219.4,600.1",
+      "center": [
+        220.8,
+        595.1
+      ],
+      "records": [
+        {
+          "month": 6,
+          "page": 4,
+          "id": "RADD26-0007"
+        }
+      ]
+    },
+    {
+      "name": "W Lorene St",
+      "path": "M388.3,416.6L386.8,416.6L378.6,416.3L372.3,416.1M411.5,417.4L410.2,417.3L401.9,417.1L392.6,416.8L388.3,416.6M352.6,415.5L346.1,415.3M357.7,415.7L352.6,415.5M372.3,416.1L357.7,415.7",
+      "center": [
+        378.8,
+        416.3
+      ],
+      "records": [
+        {
+          "month": 1,
+          "page": 1,
+          "id": "RADD26-0001"
+        }
+      ]
+    },
+    {
+      "name": "W McConnell St",
+      "path": "M402.8,458.7L398.3,458.5L394.5,458.4L388.5,458.2L386.5,458.1L386.0,458.1L385.7,458.2L385.3,458.3L385.0,458.4L384.9,458.6L384.7,458.8L384.4,459.1L384.1,459.4L383.9,459.6M371.5,459.3L370.4,459.5L369.3,459.7L368.2,460.0L367.2,460.3L365.8,460.8L364.0,461.6L363.7,461.7L363.4,461.9L363.2,462.1L362.9,462.3L362.7,462.5L362.5,462.7L362.3,462.9L362.2,463.2L361.9,463.7L361.7,464.1L361.6,464.4L361.4,464.9L361.2,465.6L360.8,467.7L360.6,468.8M375.6,460.0L374.1,459.9L372.6,459.8L371.9,459.6L371.5,459.3M383.9,459.6L383.6,459.7L383.4,459.8L383.1,459.9L382.6,460.1L382.3,460.1L381.9,460.1L378.3,460.0L375.6,460.0",
+      "center": [
+        381.7,
+        463.4
+      ],
+      "records": [
+        {
+          "month": 3,
+          "page": 5,
+          "id": "RADD26-0004"
+        }
+      ]
+    },
+    {
+      "name": "W Myra Dr",
+      "path": "M331.7,183.6L331.1,183.0L330.5,182.2L330.0,181.2L329.5,180.3L328.9,179.3L328.4,178.6L327.9,177.9L327.5,177.4L327.0,177.0L326.5,176.7L326.1,176.6L325.6,176.5L325.0,176.4L324.5,176.4L323.8,176.4L322.5,176.5L321.3,176.7L320.1,176.8L319.3,176.9L318.6,176.9M306.2,175.6L304.5,175.7L301.7,176.0M318.6,176.9L318.5,176.9L317.7,176.9L317.5,176.9L316.5,176.7L316.4,176.7M316.4,176.7L315.3,176.5L314.2,176.3M314.2,176.3L313.4,176.1L311.9,175.8L310.7,175.5L310.1,175.4L309.4,175.3L308.7,175.3L308.2,175.4L307.0,175.5L306.2,175.6",
+      "center": [
+        316.7,
+        179.5
+      ],
+      "records": [
+        {
+          "month": 2,
+          "page": 1,
+          "id": "RALT26-0003"
+        }
+      ]
+    }
+  ]
+}

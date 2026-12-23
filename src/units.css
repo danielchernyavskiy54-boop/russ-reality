@@ -1,0 +1,104 @@
+/* Keep both tap targets beside the amount, including in narrow side panels. */
+.unitAmount {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  align-self: start;
+  text-align: left;
+}
+.unitAmount .unitBar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 48px;
+  border-radius: 7px;
+  border: 1px solid #cfcec6;
+  color: var(--ink);
+  background: white;
+  padding-right: 3px;
+}
+.unitAmount .unitBar:focus-within {
+  outline: 2px solid #b58b46;
+  outline-offset: 1px;
+}
+.unitAmount .unitBar input,
+.rr .unitAmount .unitBar input:focus {
+  color: inherit;
+  background: transparent;
+  border: none;
+  padding: 9px 4px 9px 11px;
+  outline: none;
+  min-height: 44px;
+  font-size: 1rem;
+  line-height: 1.4;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.unitBar [role='group'] {
+  display: flex;
+  border-radius: 5px;
+  background: #f1f0eb;
+}
+.unitAmount .unitBar button {
+  font-size: 1rem;
+  font-weight: 650;
+  color: #585c56;
+  height: 40px;
+  width: 40px;
+  border-radius: 5px;
+  padding: 0;
+  line-height: 1;
+}
+.unitAmount .unitBar button[aria-pressed='true'] {
+  background: #1b2923;
+  color: #f7d99f;
+}
+.unitAmount .unitBar button:focus-visible {
+  outline: 2px solid #ac8039;
+  outline-offset: -2px;
+}
+.unitAmount small[id] {
+  display: block;
+  margin: 0;
+  color: var(--mute);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.unitAmount small[role='alert'] {
+  color: #9b3326;
+}
+:is(.night, .rr) .unitAmount small[role='alert'] {
+  color: #ffb5a2;
+}
+.rr-form .unitAmount .unitBar {
+  color: var(--paper);
+  background: #121518;
+  border-color: #3a3e43;
+}
+.rr-form .unitBar [role='group'] {
+  background: #292e33;
+}
+.rr-form .unitBar button {
+  color: var(--paper);
+}
+.rr-form .unitBar button[aria-pressed='true'] {
+  background: var(--gold);
+  color: var(--ink);
+}
+.assume .fields:has(> .unitAmount),
+.fields:has(> .unitAmount),
+.rr-pair:has(> .unitAmount),
+.helpFields:has(> .unitAmount) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  align-items: start;
+}
+
+.unitAmount small.unitHelp {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

@@ -3,7 +3,7 @@ import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import { Privacy, Terms } from './Notices'
 import { InventoryProvider } from './Inventory'
 import { metadata } from './seo'
-import { Funding } from './Resources'
+import { Funding } from './Funding'
 import { Header, Footer, savedContext } from './ui'
 import { HomePage } from './Home'
 import { Browse, Detail, Missing } from './Browse'
@@ -16,7 +16,8 @@ import { Contact } from './Contact'
 import { Finance } from './Finance'
 import { Sell } from './Sell'
 import { About, Sold, Article, Insights, Credits } from './Pages'
-const Office = lazy(() => import('./Office'))
+import { staging } from './staging'
+const Office = staging ? null : lazy(() => import('./Office'))
 const pages: Record<string, React.ReactNode> = {
   '/': <HomePage />,
   '/buy': <Browse />,
@@ -82,8 +83,9 @@ export function App() {
     }
   }
   useEffect(() => {
-    const meta = metadata(path)
+    const meta = metadata(path, staging || import.meta.env.DEV, loc.search)
     document.title = meta.title
+    document.querySelector('meta[name="robots"]')?.setAttribute('content', meta.robots)
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', meta.url)
     document.querySelector('meta[name="description"]')?.setAttribute('content', meta.description)
     for (const k of ['url', 'title', 'description', 'image'] as const)
@@ -91,8 +93,17 @@ export function App() {
     document
       .querySelector('meta[property="og:type"]')
       ?.setAttribute('content', meta.article ? 'article' : 'website')
-    const data = document.getElementById('page-data')
-    if (data && JSON.parse(data.textContent || '{}').url !== meta.url) data.remove()
+    const data = document.querySelector<HTMLScriptElement>('script#page-data')
+    if (!meta.json) data?.remove()
+    else {
+      const script = data || document.createElement('script')
+      script.type = 'application/ld+json'
+      script.id = 'page-data'
+      script.textContent = JSON.stringify(meta.json).replaceAll('<', '\\u003c')
+      if (!data) document.head.append(script)
+    }
+  }, [path, loc.search])
+  useEffect(() => {
     const card = loc.state?.focusCard && document.getElementById('card-' + loc.state.focusCard)
     if (loc.hash) document.getElementById(loc.hash.slice(1))?.scrollIntoView({ behavior: 'instant' })
     else if (card) {
@@ -100,7 +111,7 @@ export function App() {
       card.querySelector('a')?.focus({ preventScroll: true })
     } else window.scrollTo({ top: 0, behavior: 'instant' })
   }, [path, loc.hash, loc.hash && loc.key])
-  if (path === '/admin')
+  if (Office && path === '/admin')
     return (
       <Suspense
         fallback={

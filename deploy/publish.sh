@@ -18,6 +18,7 @@ test -s dist/admin/index.html
 test -s dist/privacy/index.html
 test -s dist/terms/index.html
 test -z "$(find dist -type l -print -quit)"
+node scripts/check-index.mjs
 umask 077
 mkdir -p "$RUSS_ROOT/releases"
 release=$(mktemp -d "$RUSS_ROOT/releases/$(date -u +%Y%m%dT%H%M%SZ)-XXXX")

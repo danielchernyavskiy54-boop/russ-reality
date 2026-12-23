@@ -37,5 +37,12 @@
     "title": "CFPB Announces Finalization of Rule to Streamline Mortgage Servicing for Borrowers Experiencing Payment Difficulties",
     "date": "2026-12-10",
     "url": "https://www.consumerfinance.gov/about-us/newsroom/cfpb-announces-finalization-of-rule-to-streamline-mortgage-servicing-for-borrowers-experiencing-payment-difficulties/"
+  },
+  "pmms": {
+    "source": "https://www.freddiemac.com/pmms",
+    "checked": "2026-12-17",
+    "date": "2026-12-17",
+    "thirty": 7.15,
+    "fifteen": 6.55
   }
 }

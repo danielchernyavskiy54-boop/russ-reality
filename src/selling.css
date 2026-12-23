@@ -99,10 +99,6 @@
   font-size: 0.84rem;
   margin-bottom: 3px;
 }
-.payoffGuide {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
 .salesStory p,
 .sellerQuestions p {
   font-size: 1rem;
@@ -137,18 +133,11 @@
   display: block;
   margin-top: 10px;
 }
-.saleFields > * + :is(.fields, label, button) {
+.saleFields > * + :is(.fields, label, .unitAmount, button) {
   margin-top: 24px;
-}
-.saleFields > details {
-  margin: 6px 0;
 }
 .saleFields > button {
   font-size: 0.9rem;
-}
-.saleFields details p {
-  font-size: 0.97rem;
-  margin: 14px 0;
 }
 .saleResult {
   background: #16201b;
@@ -366,7 +355,7 @@
     grid-template-columns: 1fr;
     gap: 16px;
   }
-  .saleFields > * + :is(.fields, label, button) {
+  .saleFields > * + :is(.fields, label, .unitAmount, button) {
     margin-top: 16px;
   }
 }

@@ -1,0 +1,49 @@
+{
+	admin off
+	persist_config off
+	auto_https off
+}
+
+http://staging.russrealty417.com:18792 {
+	bind 127.0.0.1
+	root * ./current
+	encode zstd gzip
+	header {
+		Cache-Control "private, no-store, max-age=0"
+		Cloudflare-CDN-Cache-Control "no-store"
+		X-Robots-Tag "noindex, nofollow, noarchive, nosnippet"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+	@insecure header X-Forwarded-Proto http
+	@unsupported not method GET HEAD
+	@blocked path /admin* /api* /office* /assets/Office* /sitemap.xml
+	@invite path /review/{$REVIEW_LINK} /review/{$REVIEW_LINK}/
+	@allowed header_regexp Cookie "(^|;[ ]*)__Host-russReview={$REVIEW_COOKIE}(;|$)"
+	route {
+		redir @insecure https://staging.russrealty417.com{uri} 308
+		respond @unsupported 405
+		respond @blocked 404
+		handle /robots.txt {
+			file_server
+		}
+		handle @invite {
+			header Set-Cookie "__Host-russReview={$REVIEW_COOKIE}; Path=/; Max-Age=604800; HttpOnly; Secure; SameSite=Lax"
+			rewrite * /index.html
+			file_server {
+				disable_canonical_uris
+			}
+		}
+		handle @allowed {
+			@page file {path}/index.html
+			rewrite @page {path}/index.html
+			file_server {
+				disable_canonical_uris
+			}
+		}
+		respond "Private website review. Open the complete review link supplied by Russ Realty Group." 403
+	}
+}

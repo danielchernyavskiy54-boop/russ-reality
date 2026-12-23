@@ -2,16 +2,17 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { paymentForHome, fitsLimits, budget } from './buyer'
 import { loanLine } from './CostTools'
+import { RateNote } from './CostSources'
 import { type Home, photo, money, number } from './data'
 import { useJourney } from './Journey'
 
 export function CompareHomes({ items }: { items: Home[] }) {
-  const { active, comparison, pick } = useJourney()
+  const { active, comparison, pick, standard } = useJourney()
   const first = items.find((h) => h.id === comparison[0]) ?? items[0]
   const second = items.find((h) => h.id === comparison[1] && h !== first) ?? items.find((h) => h !== first)
   if (!first || !second) return null
   const pair = [first, second]
-  const estimates = pair.map((h) => paymentForHome(h, active))
+  const estimates = pair.map((h) => paymentForHome(h, active ?? standard))
   const delta = Math.round(estimates[0].monthly) - Math.round(estimates[1].monthly)
   function change(i: number, id: string) {
     const next = pair.map((h) => h.id)
@@ -22,10 +23,10 @@ export function CompareHomes({ items }: { items: Home[] }) {
   const data: [string, (h: Home, i: number) => string][] = [
     ['Price', (h) => money(h.price)],
     [
-      active?.mode === 'Cash purchase' ? 'Owner costs / mo' : 'Est. monthly',
+      active?.mode === 'Cash purchase' ? 'Monthly costs' : 'Est. per month',
       (_, i) => money(estimates[i].monthly),
     ],
-    ['Cash needed', (_, i) => money(estimates[i].cash)],
+    ['Cash upfront', (_, i) => money(estimates[i].cash)],
     ['HOA / month', (h) => money(h.hoa)],
     ['Bedrooms', (h) => String(h.beds)],
     ['Bathrooms', (h) => String(h.baths)],
@@ -34,7 +35,7 @@ export function CompareHomes({ items }: { items: Home[] }) {
     ['Garage', (h) => (h.garage ? h.garage + (h.garage === 1 ? ' car' : ' cars') : 'None')],
   ]
   if (active && Number.isFinite(budget(active).cap))
-    data.splice(3, 0, ['Your budget', (h) => (fitsLimits(active, h) ? 'Within limits' : 'Over budget')])
+    data.splice(3, 0, ['Your budget', (h) => (fitsLimits(active, h) ? 'Fits budget' : 'Over budget')])
   return (
     <section className="compareHomes" aria-label="Compare saved homes">
       <div className="pairTitle">
@@ -68,16 +69,16 @@ export function CompareHomes({ items }: { items: Home[] }) {
       </div>
       <div className="compareTotals">
         {delta === 0 ? (
-          'Both have the same rounded monthly estimate.'
+          'Both cost about the same per month.'
         ) : (
           <>
-            <b>{pair[delta < 0 ? 0 : 1].name}</b> costs about{' '}
-            <b>{money(Math.abs(delta))} less per month.</b>
+            <b>{pair[delta < 0 ? 0 : 1].name}</b> costs about <b>{money(Math.abs(delta))} less per month.</b>
           </>
         )}
         <small>
-          {active ? 'Your plan' : 'Example'} · {loanLine(estimates[0].terms)}
+          {active ? 'Your plan' : 'Example'} · {loanLine(estimates[0].terms, active?.terms)}
         </small>
+        {estimates[0].terms.percent < 100 && <RateNote loan={estimates[0].terms} />}
       </div>
       <div className="pairData">
         <table>
@@ -104,15 +105,15 @@ export function CompareHomes({ items }: { items: Home[] }) {
         </table>
       </div>
       <p className="fine">
-        Each estimate uses the same tax and insurance assumptions, plus the home’s own dues. Include
-        utilities and maintenance in your budget.
+        Monthly costs include property tax, insurance and each home’s association dues (HOA). Both estimates
+        use the same settings for tax and insurance. Budget separately for utilities and upkeep.
       </p>
       <Link
         to="/contact?topic=Buying&from=saved"
         onClick={() => pick(pair.map((h) => h.id))}
         className="btn ink"
       >
-        Compare these with Russ <ArrowRight size={16} />
+        Compare homes with Russ <ArrowRight size={16} />
       </Link>
     </section>
   )

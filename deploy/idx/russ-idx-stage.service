@@ -1,12 +1,28 @@
 [Unit]
-Description=Licensed SOMO staging import only
-ConditionPathExists=%h/.config/russ-idx-stage/approved.env
+Description=Private SOMO staging import after license approval
+ConditionPathExists=/etc/russ-idx-stage/approved.env
+ConditionPathExists=/etc/russ-idx-stage/mls-grid-token
 
 [Service]
 Type=oneshot
-WorkingDirectory=%h/.local/share/russ-idx-stage
-EnvironmentFile=%h/.config/russ-idx-stage/approved.env
-ExecStart=/usr/bin/env node server/idx.mjs
-NoNewPrivileges=yes
+DynamicUser=yes
+StateDirectory=russ-idx-stage
+StateDirectoryMode=0700
+WorkingDirectory=/usr/local/lib/russ-idx-stage
+EnvironmentFile=/etc/russ-idx-stage/approved.env
+LoadCredential=mls-grid-token:/etc/russ-idx-stage/mls-grid-token
+ExecStart=/usr/lib/chatgpt/resources/node /usr/local/lib/russ-idx-stage/idx.mjs $IDX_IMPORT_ACTION
 UMask=0077
-TimeoutStartSec=45min
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+LimitCORE=0
+MemoryMax=512M
+TimeoutStartSec=12h

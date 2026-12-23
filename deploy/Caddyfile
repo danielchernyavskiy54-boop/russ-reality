@@ -12,14 +12,38 @@ http://127.0.0.1:18791, http://russrealty417.com:18791 {
 	@insecure header X-Forwarded-Proto http
 	redir @insecure https://russrealty417.com{uri} 308
 	root * ./current
+	# Preserve pre-rendered HTML through the CDN. Injected scripts conflict with the CSP.
+	# Set this on the outgoing response so Caddy can compress the HTML first.
+	@html file {path}/index.html
+	header @html >Cache-Control "no-cache, no-transform"
 	encode zstd gzip
+	# Keep scripts, styles and images crawlable. The build also sets robots per document.
+	@private path /api /api/* /admin /admin/* /office* /market.json
+	header @private X-Robots-Tag "noindex, nofollow, noarchive"
+	@preview path / /homes/* /buy /invest /saved /plan /valuation /sold /privacy /terms /credits
+	header @preview X-Robots-Tag "noindex, follow"
+	@sample query home=*
+	header @sample X-Robots-Tag "noindex, follow"
 	header {
-		X-Robots-Tag "noindex, nofollow, noarchive"
 		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "no-referrer"
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 		-Server
+	}
+	handle /api/office/scout/review {
+		header Cache-Control "private, no-store"
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy unix/./office.sock
+	}
+	handle /api/office/photo {
+		header Cache-Control "private, no-store"
+		request_body {
+			max_size 3MB
+		}
+		reverse_proxy unix/./office.sock
 	}
 	handle /api/* {
 		header Cache-Control "private, no-store"
@@ -32,10 +56,22 @@ http://127.0.0.1:18791, http://russrealty417.com:18791 {
 		header Cache-Control "no-cache"
 		@unsupported not method GET HEAD
 		respond @unsupported "Method not allowed" 405
-		@page file {path}/index.html
-		rewrite @page {path}/index.html
-		file_server {
-			disable_canonical_uris
+		# A direct request for /sell/, /sell/index.html or /index.html must resolve
+		# to the same URL as our internal links, including any campaign parameters.
+		@duplicate {
+			path_regexp ^/(index[.]html|([a-z0-9-]+/)+(index[.]html)?)$
+			file {path}index.html {path}
+		}
+		route {
+			route @duplicate {
+				uri strip_suffix index.html
+				uri strip_suffix /
+				redir https://russrealty417.com{uri} 308
+			}
+			rewrite @html {path}/index.html
+			file_server {
+				disable_canonical_uris
+			}
 		}
 	}
 }

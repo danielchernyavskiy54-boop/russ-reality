@@ -1,43 +1,95 @@
 import { Link, useParams } from 'react-router-dom'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { ArrowUpRight, ArrowRight } from 'lucide-react'
 import { Market } from './Resources'
 import { Intro, Split, Brand } from './ui'
 import { Missing } from './Browse'
-import { citiesForGuides } from './guides'
-import { articles, researchedAt } from './editorial'
-import { sold } from './data'
+import { citiesForGuides, paymentGuide } from './guides'
+import { useJourney } from './Journey'
+import { articles, publishedGuides } from './editorial'
+import type { PublicStory } from './desk/model'
 import credits from './credits.json'
+import { staging } from './staging'
+import { ClientVoices } from './ClientVoices'
 export function Sold() {
   const [filter, set] = useState('')
+  const [items, load] = useState<PublicStory[] | null>(staging ? [] : null)
+  const [failed, fail] = useState(false)
+  useEffect(() => {
+    if (staging) return
+    let live = true
+    const refresh = async () => {
+      try {
+        const response = await fetch('/api/portfolio', { credentials: 'omit', cache: 'no-store' })
+        if (!response.ok) throw Error()
+        const list = await response.json()
+        if (!Array.isArray(list)) throw Error()
+        if (live) {
+          load(list)
+          fail(false)
+          set((old) => (list.some((item) => item.city === old) ? old : ''))
+        }
+      } catch {
+        if (live) {
+          load([])
+          fail(true)
+        }
+      }
+    }
+    void refresh()
+    window.addEventListener('focus', refresh)
+    return () => {
+      live = false
+      window.removeEventListener('focus', refresh)
+    }
+  }, [])
+  const cities = [...new Set(items?.map((item) => item.city))]
   return (
     <div className="wrap page">
-      <Intro tag="Illustrative portfolio" title="Sold homes">
-        <p>Sample properties only. Verified sales will appear here.</p>
-      </Intro>
-      <div className="actions">
-        {['', ...sold.map((h) => h.city)].map((c) => (
-          <button className="choice" key={c} aria-pressed={c === filter} onClick={() => set(c)}>
-            {c || 'All areas'}
-          </button>
-        ))}
-      </div>
-      {sold
-        .filter((h) => !filter || h.city === filter)
-        .map((h, i) => (
-          <Split
-            key={h.id}
-            img={h.image.slice(8)}
-            title={h.name}
-            tag={'Sold example · ' + h.city + ', MO · ' + h.type}
-            reverse={i % 2 === 1}
-          >
-            <p>{h.description}</p>
-            <Link className="lineLink" to="/valuation">
-              Plan a sale
-            </Link>
-          </Split>
-        ))}
+      <Intro tag="Southwest Missouri" title="Sold homes" />
+      {items === null ? (
+        <p role="status">Loading recent sales…</p>
+      ) : !items.length ? (
+        <Split img="interior.jpg" tag="Selling your home" title="What sold near you?">
+          {failed && <p>We couldn’t load recent sales.</p>}
+          <p>
+            Ask Russ what nearby homes like yours sold for and how size, condition and location affected the
+            price.
+          </p>
+          <Link className="lineLink" to="/contact?topic=Valuation">
+            Ask about recent sales
+          </Link>
+        </Split>
+      ) : (
+        <>
+          {cities.length > 1 && (
+            <div className="actions">
+              {['', ...cities].map((c) => (
+                <button className="choice" key={c} aria-pressed={c === filter} onClick={() => set(c)}>
+                  {c || 'All areas'}
+                </button>
+              ))}
+            </div>
+          )}
+          {items
+            .filter((h) => !filter || h.city === filter)
+            .map((h, i) => (
+              <section className={'split ' + (i % 2 ? 'reverse' : '')} key={h.photo + i}>
+                <img loading="lazy" src={'/api/portfolio/photo/' + h.photo} alt={h.title} />
+                <div>
+                  <div className="eyebrow">
+                    {h.city} · {h.kind} · Represented the {h.side.toLowerCase()}
+                  </div>
+                  <h2>{h.title}</h2>
+                  <p style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{h.description}</p>
+                  <Link className="lineLink" to={h.side === 'Buyer' ? '/plan' : '/valuation'}>
+                    {h.side === 'Buyer' ? 'Plan a purchase' : 'Plan a sale'}
+                  </Link>
+                </div>
+              </section>
+            ))}
+        </>
+      )}
     </div>
   )
 }
@@ -50,14 +102,28 @@ export function About() {
           <p>Real Estate. Real Results.</p>
         </div>
         <div>
-          <Intro tag="The Agency Real Estate" title="Meet Russ" />
+          <Intro tag="The Agency Real Estate" title="Meet Russ">
+            <p>Ruslan Prisyazhnyuk · Southwest Missouri real estate agent</p>
+          </Intro>
           <p>
-            Russ helps people buy and sell homes in Southwest Missouri through The Agency Real Estate.
-            Before real estate, he worked in sales at Select Motor Company.
+            I started my first business at just 19 years old. In the years that followed, I grew a company
+            that generated millions of dollars in revenue and developed a passion for real estate investing.
           </p>
           <p>
-            Send him a listing link or the address of a home you’re thinking of selling. Ask which nearby
-            sales he’d compare it with and why.
+            I began purchasing residential and commercial properties, turning them into rentals and building a
+            portfolio of my own. That experience taught me how to recognize opportunities, evaluate risk and
+            understand what makes a property worth owning.
+          </p>
+          <p>
+            Today, I help people across Southwest Missouri buy, sell and invest in real estate through The
+            Agency Real Estate.
+          </p>
+          <p>
+            When we walk through a property together, I’ll tell you what I like about it, what concerns me and
+            what I’d want to know before putting my own money into it.
+          </p>
+          <p>
+            <strong>And if I think you’re better off walking away, I’ll tell you that, too.</strong>
           </p>
           <div className="stack">
             <a href="tel:+14175015311">417-501-5311</a>
@@ -73,8 +139,9 @@ export function About() {
           </div>
         </div>
       </div>
+      <ClientVoices />
       <div className="discovery">
-        <h3>Before you talk</h3>
+        <h3>Start with a plan</h3>
         <Link className="lineLink" to="/plan">
           Plan a purchase <ArrowRight size={15} />
         </Link>
@@ -129,7 +196,7 @@ export function Insights() {
     <div className="wrap page guides">
       <Intro tag="Southwest Missouri" title="Buyer and seller guides">
         <p>
-          Look up a question or explore the Springfield area.{' '}
+          Find answers about loans, offers and selling in Springfield, Nixa and Ozark.{' '}
           <a href="#local-market" className="lineLink">
             See market trends
           </a>
@@ -142,7 +209,7 @@ export function Insights() {
             type="search"
             value={term}
             onChange={(e) => search(e.target.value)}
-            placeholder="Try Nixa or down payment"
+            placeholder="Try “Nixa” or “down payment”"
           />
         </label>
         <label className="guideCategory">
@@ -166,7 +233,7 @@ export function Insights() {
       <div role="status" className="guideCount">
         {found.length
           ? found.length + ' ' + (found.length === 1 ? 'guide' : 'guides')
-          : 'No matching guides. Try a different search or category.'}{' '}
+          : 'No guides found. Try fewer words or choose another topic.'}{' '}
         {(term || category !== 'All') && (
           <button
             className="lineLink"
@@ -181,10 +248,10 @@ export function Insights() {
       </div>
       {featured.length > 0 && (
         <div className="cards guideFeatures">
-          {featured.map((a) => (
+          {featured.map((a, i) => (
             <Link key={a.id} className="article" to={'/insights/' + a.id}>
               <div className="pic">
-                <img src={a.image} alt="" loading="lazy" />
+                <img src={a.image} alt="" loading={i === 0 ? 'eager' : 'lazy'} />
               </div>
               <div>
                 <small>
@@ -201,9 +268,9 @@ export function Insights() {
         <div className="discovery">
           <h3>
             {category === 'Selling'
-              ? 'Considering a sale?'
+              ? 'Thinking of selling?'
               : category === 'Financing'
-                ? 'What would you pay?'
+                ? 'What might you pay each month?'
                 : 'Ready to plan your move?'}
           </h3>
           <Link
@@ -213,7 +280,7 @@ export function Insights() {
             {category === 'Selling'
               ? 'Sell with Russ'
               : category === 'Financing'
-                ? 'Compare payments'
+                ? 'Try the mortgage calculator'
                 : 'My buying plan'}{' '}
             <ArrowRight size={16} />
           </Link>
@@ -226,42 +293,44 @@ export function Insights() {
   )
 }
 export function Article() {
-  const { id } = useParams(),
-    a = articles.find((v) => v.id === id)
+  const {
+    market: { pmms },
+  } = useJourney()
+  const { id } = useParams()
+  const a = id === '250k-monthly-payment' ? paymentGuide(pmms) : articles.find((v) => v.id === id)
   if (!a) return <Missing />
   const town = citiesForGuides.find((city) => a.id === city.toLowerCase() + '-buyer-guide')
   const next = town
-    ? ['/buy?q=' + town, 'Explore ' + town + ' examples']
+    ? ['/financing', 'Estimate a monthly payment']
     : a.category === 'Selling'
       ? a.id === 'buy-and-sell'
-        ? ['/sell#proceeds', 'Estimate my proceeds']
-        : ['/valuation', 'Prepare a pricing review']
+        ? ['/sell#proceeds', 'See what I’d keep']
+        : ['/valuation', 'Plan my sale']
       : a.id === '250k-monthly-payment'
-        ? ['/financing?example=250k&down=5', 'Adjust this example']
+        ? ['/financing?example=250k&down=5', 'Try this in the calculator']
         : a.id === 'missouri-down-payment' || a.id === 'low-down-payment'
-          ? ['/funding?goal=down-payment', 'Explore Missouri assistance']
+          ? ['/funding?goal=down-payment', 'Find down payment help']
           : a.category === 'Financing'
             ? ['/financing', 'Estimate a payment']
             : ['/plan', 'Build my buying plan']
-  const related = articles.filter((s) => s.category === a.category && s !== a).slice(0, 2)
+  const related = (publishedGuides[a.id] ?? []).flatMap((slug) => articles.filter((item) => item.id === slug))
   return (
     <article className="wrap page reading">
-      <Link className="lineLink" to="/insights">
-        All guides
-      </Link>
+      <nav aria-label="Breadcrumb">
+        <Link className="lineLink" to="/insights">
+          Buyer and seller guides
+        </Link>
+      </nav>
       <Intro tag={a.category + ' · ' + a.readTime} title={a.title}>
         <p>{a.excerpt}</p>
         <small>
-          Reviewed{' '}
-          {new Date(researchedAt + 'T12:00:00Z').toLocaleDateString('en-US', {
-            month: 'long',
-            day: 'numeric',
-            year: 'numeric',
-            timeZone: 'UTC',
-          })}
+          By{' '}
+          <Link className="lineLink" to="/about">
+            Russ Realty Group
+          </Link>
         </small>
       </Intro>
-      <img src={a.image} alt="" />
+      <img src={a.image} alt="" fetchPriority="high" />
       {a.sections.map((s) => (
         <section key={s.heading}>
           <h2>{s.heading}</h2>
@@ -289,8 +358,13 @@ export function Article() {
             (a.category === 'Selling' ? 'Valuation' : a.category === 'Financing' ? 'Financing' : 'Buying')
           }
         >
-          Discuss with Russ
+          {town ? 'Ask Russ about ' + town : 'Ask Russ a question'}
         </Link>
+        {town && (
+          <Link className="lineLink" to="/insights#local-market">
+            See local price trends
+          </Link>
+        )}
       </div>
       {related.length > 0 && (
         <section className="relatedGuides">
@@ -306,8 +380,8 @@ export function Credits() {
     <div className="wrap page reading">
       <h1>Image credits</h1>
       <p>
-        The dusk image of the timber and stone house is an AI illustration. All photography is for
-        illustration only.
+        The stone and timber house at dusk is an AI illustration. The photos are examples and may show
+        different homes.
       </p>
       <h3>Photography from Unsplash</h3>
       <div className="stack">

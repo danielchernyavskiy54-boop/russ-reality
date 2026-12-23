@@ -1,7 +1,7 @@
 import { useInventory } from './Inventory'
 import { useState, useContext, useEffect, useRef } from 'react'
 import { CompareHomes } from './CompareHomes'
-import { useJourney } from './Journey'
+import { calculatorKey, useJourney } from './Journey'
 import { budget, matchingHomes, paymentForHome, fitsLimits } from './buyer'
 import { loanLine } from './CostTools'
 import { Link, useSearchParams, useParams, useLocation } from 'react-router-dom'
@@ -19,17 +19,7 @@ import {
   Minus,
   MapPin,
 } from 'lucide-react'
-import {
-  homes as sampleOrder,
-  photo,
-  money,
-  number,
-  matches,
-  types,
-  flags,
-  ranges,
-  type Home,
-} from './data'
+import { homes as sampleOrder, photo, money, number, matches, types, flags, ranges, type Home } from './data'
 import { Cards, Intro, Modal, Save, Stats, savedContext } from './ui'
 import { ListingSource } from './ListingSource'
 import { LocationList } from './Home'
@@ -42,14 +32,12 @@ function DemoMap({ items }: { items: Home[] }) {
     [pick, select] = useState('')
   const start = useRef<number[]>([])
   const px = (v: number, axis: number) => 50 + (v - 50) * zoom + shift[axis]
-  const shown = items.filter(
-    (h) => px(h.x, 0) > 0 && px(h.x, 0) < 100 && px(h.y, 1) > 0 && px(h.y, 1) < 100,
-  )
+  const shown = items.filter((h) => px(h.x, 0) > 0 && px(h.x, 0) < 100 && px(h.y, 1) > 0 && px(h.y, 1) < 100)
   const selected = shown.find((h) => h.id === pick)
   return (
     <>
       <p className="muted">
-        Illustrative area map · Locations are approximate. Drag or zoom to filter homes in view.
+        Sample map · Locations are approximate. Drag or zoom to see only the homes in view.
       </p>
       <div
         className="map"
@@ -205,12 +193,12 @@ export function Browse({ saved = false, invest = false }: { saved?: boolean; inv
         tag="Southwest Missouri"
         title={saved ? 'Saved homes' : invest ? 'Investment properties' : 'Homes for sale'}
       >
-        <small>{saved ? 'Saved in this browser. ' : ''}Sample homes for this preview.</small>
+        <small>{saved ? 'Saved in this browser. ' : ''}Sample homes. Ask Russ what’s for sale today.</small>
       </Intro>
       {saved && results.length > 1 && <CompareHomes items={results} />}
       {saved && results.length === 1 && (
         <p>
-          Save a second home to compare prices, payments and upfront costs side by side.{' '}
+          Save another home to compare prices, monthly costs and cash needed upfront.{' '}
           <Link to="/buy" className="lineLink">
             Find another home
           </Link>
@@ -230,7 +218,7 @@ export function Browse({ saved = false, invest = false }: { saved?: boolean; inv
               checked={withinPlan}
               onChange={(e) => set('plan', e.target.checked ? '1' : '')}
             />
-            Only homes that fit my plan
+            Show only homes that fit my plan
           </label>
           <Link to="/plan" className="lineLink">
             Review plan
@@ -239,7 +227,7 @@ export function Browse({ saved = false, invest = false }: { saved?: boolean; inv
       )}
       {!active && q.get('plan') === '1' && (
         <p>
-          This tab has no completed plan. Showing all preview homes.{' '}
+          Finish a buying plan in this tab to see which homes fit your budget.{' '}
           <Link to="/plan" className="lineLink">
             Start my plan
           </Link>
@@ -247,11 +235,11 @@ export function Browse({ saved = false, invest = false }: { saved?: boolean; inv
       )}
       {invest && (
         <div className="actions">
-          <Link className="lineLink" to="/financing#investment">
+          <Link className="lineLink" to="/funding?goal=investment">
             Investment financing
           </Link>
           <Link className="lineLink" to="/contact?topic=Investment">
-            Talk through an investment
+            Ask Russ about a property
           </Link>
         </div>
       )}
@@ -288,8 +276,8 @@ export function Browse({ saved = false, invest = false }: { saved?: boolean; inv
                 <label>
                   Bathrooms{select('baths', 'Any', ['1', '1.5', '2', '2.5', '3', '3.5', '4'], '+')}
                 </label>
-                {input('area', 'Minimum sq ft')}
-                {input('land', 'Minimum acres')}
+                {input('area', 'Living area (min. sq ft)')}
+                {input('land', 'Lot size (min. acres)')}
                 {input('garage', 'Minimum garage spaces')}
               </div>
               <div className="actions">
@@ -356,11 +344,11 @@ export function Browse({ saved = false, invest = false }: { saved?: boolean; inv
       )}
       {!results.length ? (
         <div className="empty">
-          <h2>{saved && !ids.length ? 'Keep your favorites here.' : 'No matches yet.'}</h2>
+          <h2>{saved && !ids.length ? 'Save homes to compare' : 'No matches yet.'}</h2>
           <p>
             {saved && !ids.length
-              ? 'Tap the heart on a home to save it.'
-              : 'Try a wider price range or a different area.'}
+              ? 'Tap the heart on a home to save it here. Save two to compare costs.'
+              : 'Try a wider price range, a different area or fewer filters.'}
           </p>
           {saved ? (
             <Link className="btn ink" to="/buy">
@@ -372,7 +360,7 @@ export function Browse({ saved = false, invest = false }: { saved?: boolean; inv
                 Reset search
               </button>
               <Link className="lineLink" to="/plan">
-                {step ? 'Review my plan' : 'Try a buying plan'}
+                {step ? 'Review my plan' : 'Start a buying plan'}
               </Link>
             </div>
           )}
@@ -389,10 +377,10 @@ export function Browse({ saved = false, invest = false }: { saved?: boolean; inv
               View saved home
             </Link>
           ) : ids.length === 0 ? (
-            <small>Save two homes with the heart to compare their monthly costs.</small>
+            <small>Tap the heart on two homes to compare monthly costs.</small>
           ) : (
             <Link className="btn outline" to="/saved">
-              See my shortlist
+              View saved homes
             </Link>
           )}
           {!active && (
@@ -455,7 +443,7 @@ function Gallery({ home }: { home: Home }) {
           large
         >
           <div className="lightbox">
-            <img src={photos[index]} alt="Illustrative property view" />
+            <img src={photos[index]} alt="Sample photo gallery" />
             <button className="icon" aria-label="Previous photo" onClick={() => move(-1)}>
               <ChevronLeft />
             </button>
@@ -463,7 +451,7 @@ function Gallery({ home }: { home: Home }) {
               <ChevronRight />
             </button>
           </div>
-          <small>Illustrative photos from different homes.</small>
+          <small>These sample photos show different homes.</small>
         </Modal>
       )}
     </>
@@ -474,13 +462,13 @@ export function Detail() {
   const { homes } = useInventory()
   const h = homes.find((v) => v.id === id)
   const [copy, setCopy] = useState('Share')
-  const { active } = useJourney()
+  const { active, standard, remember } = useJourney()
   const { ids } = useContext(savedContext)
   const { state } = useLocation()
   const from = typeof state?.backTo === 'string' ? state.backTo : ''
   const back = /^\/(?:buy|saved|invest|plan)?(?:\?|$)/.test(from) ? from : '/buy'
   if (!h) return <Missing />
-  const costs = paymentForHome(h, active)
+  const costs = paymentForHome(h, active ?? standard)
   const limited = active && Number.isFinite(budget(active, h.hoa).cap)
   const ask = '/contact?home=' + h.id + '&topic='
   const share = async () => {
@@ -531,7 +519,7 @@ export function Detail() {
           </div>
           {limited && (
             <small>
-              {fitsLimits(active, h) ? 'Within your budget' : 'Outside your budget'} · {money(costs.cash)}{' '}
+              {fitsLimits(active, h) ? 'Within your budget' : 'Above your budget'} · {money(costs.cash)}{' '}
               upfront
             </small>
           )}
@@ -544,10 +532,10 @@ export function Detail() {
             </summary>
             <p>
               {h.land > 2
-                ? 'Ask about access, the well and septic records.'
+                ? 'Ask how you reach the property and request the well and septic records.'
                 : h.hoa
-                  ? 'Ask for the association budget, what the dues cover and any planned assessments.'
-                  : 'Ask when the roof, heating and cooling were last serviced.'}{' '}
+                  ? 'Ask for the homeowners association budget. What do the dues cover? Are there extra charges coming up?'
+                  : 'Ask how old the roof is and when the heating and cooling systems were last serviced.'}{' '}
               Look for signs of water damage and ask about past repairs.
             </p>
             <Link to="/insights/before-an-offer" className="lineLink">
@@ -563,12 +551,12 @@ export function Detail() {
                 Property: types[h.type],
                 'Year built': h.year,
                 Lot: h.land ? h.land + ' acres' : 'Shared grounds',
-                Garage: h.garage ? h.garage + ' spaces' : 'Off-street parking',
+                Parking: h.garage ? h.garage + ' in garage' : 'Off-street parking',
                 Inside: h.inside,
                 Outside: h.outside,
                 'Heating & cooling': 'Electric heat pump, central air',
                 Utilities: h.land > 2 ? 'Private well and septic' : 'Public water and sewer',
-                HOA: h.hoa ? money(h.hoa) + '/month' : 'None',
+                'HOA dues': h.hoa ? money(h.hoa) + '/month' : 'None',
               }).map(([k, v]) => (
                 <div key={k}>
                   <dt>{k}</dt>
@@ -578,26 +566,26 @@ export function Detail() {
             </dl>
           </details>
           <Link to={'/buy?map=1&q=' + h.zip} className="lineLink">
-            View illustrative map
+            View sample map
           </Link>
         </div>
         <aside>
-          <small>{active ? 'Based on your plan' : 'Payment example'}</small>
+          <small>{active ? 'Estimate from your plan' : 'Estimated monthly cost'}</small>
           <h2>
             {money(costs.monthly)}
             <small> / mo</small>
           </h2>
           <small>
-            {loanLine(costs.terms)} · {money(costs.cash)} upfront
+            {loanLine(costs.terms, active?.terms)} · {money(costs.cash)} upfront
           </small>
           <Link className="btn gold" to={ask + 'Showing'}>
-            Ask about touring similar homes
+            Ask to tour similar homes
           </Link>
           <Link className="btn outline" to={ask + 'Property'}>
             Ask about this example
           </Link>
           <a className="lineLink" href="#payment">
-            See the breakdown
+            See what’s included
           </a>
           <div className="officeContact">
             The Agency Real Estate · <a href="tel:+14175072877">417-507-2877</a>
@@ -611,13 +599,23 @@ export function Detail() {
             {ids.length > 1 ? 'Compare saved homes' : 'View saved home'}
           </Link>
         )}
-        <Link className="lineLink" to="/funding?goal=down-payment">
+        <Link
+          className="lineLink"
+          to="/funding?goal=down-payment&from=calculator"
+          onClick={() =>
+            remember({
+              scope: calculatorKey(h.id, !!active, h.price),
+              loan: costs.terms,
+              backTo: '/homes/' + h.id + '#payment',
+            })
+          }
+        >
           Need help with the down payment?
         </Link>
       </div>
       {homes.length > 1 && (
         <section className="nextHomes">
-          <h2>{active ? 'More homes in your plan' : 'Keep exploring'}</h2>
+          <h2>{active ? 'More homes that fit your plan' : 'Keep exploring'}</h2>
           {(() => {
             const choices = (active ? matchingHomes(active, homes) : homes)
               .filter((x) => x.id !== h.id)
@@ -627,7 +625,7 @@ export function Detail() {
               <Cards items={choices} />
             ) : (
               <p>
-                No more matches in this preview.{' '}
+                No other sample homes fit these choices.{' '}
                 <Link className="lineLink" to="/plan">
                   Review your plan
                 </Link>
@@ -642,7 +640,7 @@ export function Detail() {
 export function Missing() {
   return (
     <div className="wrap page empty">
-      <h1>Page unavailable</h1>
+      <h1>We couldn’t find that page</h1>
       <Link className="btn ink" to="/">
         Return home
       </Link>

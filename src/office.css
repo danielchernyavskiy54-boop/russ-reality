@@ -14,267 +14,145 @@
   place-items: center;
   padding: 44px 7vw;
 }
-.officeForm form,
-.editor form {
+.officeForm form {
   display: grid;
   gap: 21px;
   width: 100%;
   max-width: 440px;
 }
-.officeForm .lineLink {
-  justify-self: start;
+.officePanel,
+.gateActions {
+  display: grid;
+  gap: 13px;
+  width: 100%;
 }
-.officeForm h1,
-.office h1 {
-  font-size: clamp(2.8rem, 5.5vw, 5.4rem);
+.officePanel {
+  max-width: 444px;
+  gap: 20px;
+}
+.officePanel p {
+  margin: 0;
+  line-height: 1.5;
+}
+.officePanel h1 {
+  text-wrap: pretty;
+}
+.officePanel .btn {
+  min-height: 55px;
+  font-size: 1rem;
+}
+.officePanel .btn.ink svg,
+.addPasskey svg {
+  color: var(--gold);
+}
+.officePanel .accessSuccess {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #315535;
+}
+.gateLink {
+  min-height: 44px;
+  justify-self: start;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.gateLink:hover {
+  color: var(--bronze);
+}
+.officeForm h1 {
+  font-size: clamp(2.75rem, 5.1vw, 4.25rem);
 }
 .officeError {
   font-size: 1rem;
   color: #973714;
   margin: 0 0 12px;
 }
-.office {
-  padding-bottom: 75px;
+.accountOptions details {
+  border-top: 1px solid var(--rule);
+  padding-block: 6px;
 }
-.office .wrap {
-  max-width: 1130px;
-}
-.officeBar,
-.officeUser,
-.officeTabs,
-.officeFilters,
-.officeIntro,
-.officeCheck,
-.officeItem {
+.accountOptions summary,
+.accountLogout {
   display: flex;
   align-items: center;
-}
-.officeBar,
-.officeIntro {
-  justify-content: space-between;
-  gap: 16px;
-}
-.officeBar {
-  min-height: var(--bar);
-}
-.officeUser {
-  gap: 24px;
-  color: var(--gold);
-}
-.officeUser button {
-  color: white;
-  min-height: 46px;
-}
-.officeTabs,
-.officeFilters {
-  gap: clamp(18px, 3.5vw, 46px);
-  border-bottom: 1px solid var(--rule);
-}
-.officeTabs button,
-.officeFilters button {
+  gap: 10px;
+  min-height: 48px;
   font-weight: 600;
-  color: var(--mute);
-  min-height: 60px;
-  border-bottom: 2px solid transparent;
 }
-.office button[aria-pressed='true'] {
-  border-color: var(--bronze);
-  color: var(--ink);
+.accountOptions summary::-webkit-details-marker {
+  display: none;
 }
-.officeTabs a {
+.accountOptions summary::after {
+  content: '+';
   margin-left: auto;
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  font-size: 0.95rem;
-}
-.officeIntro {
-  margin: clamp(36px, 5vw, 68px) 0 30px;
-  flex-wrap: wrap;
-}
-.officeIntro .eyebrow {
-  margin-bottom: 13px;
-}
-.officeItem {
-  width: 100%;
-  justify-content: flex-start;
-  text-align: left;
-  border-bottom: 1px solid var(--rule);
-  padding: 20px 4px;
-  gap: 18px;
-}
-.officeItem:hover,
-.officeCheck:hover {
-  background: var(--soft);
-}
-.officeItem span:first-child,
-.propertyEditor span {
-  flex: 1;
-}
-.officeItem small,
-.officeCheck small,
-.launchGrid aside small {
-  display: block;
-  margin-top: 4px;
-}
-.officeItem strong {
-  font-size: 1.12rem;
-  font-weight: 600;
-}
-.officeItem b,
-.officeFilters b {
-  font-size: 0.86rem;
-  color: #805c23;
-  font-weight: 600;
-}
-.officeItem span + span {
-  text-align: right;
-}
-.propertyEditor img {
-  width: 104px;
-  aspect-ratio: 1.55;
-  border-radius: 7px;
-}
-.officeEmpty {
-  background: var(--soft);
-  border-radius: 10px;
-  text-align: center;
-  padding: clamp(26px, 4vw, 58px);
-  margin-top: 26px;
-}
-.officeEmpty h2,
-.launchGrid h2 {
-  font-size: clamp(2rem, 3.2vw, 2.8rem);
-}
-.officeEmpty svg {
   color: var(--bronze);
-  margin-bottom: 15px;
+  font-size: 1.25rem;
 }
-.officeEmpty p {
-  margin: 16px auto;
-  max-width: 46ch;
+.accountOptions details[open] summary::after {
+  content: '−';
+}
+.accountOptions details[open] {
+  padding-bottom: 18px;
+}
+.accountOptions p {
   font-size: 1rem;
+  margin: 6px 0 18px;
 }
-.officeHint {
-  font-size: 0.92rem;
-  margin: 22px 0;
-  max-width: 76ch;
-}
-.launchGrid {
-  display: grid;
-  grid-template-columns: 1.65fr 1fr;
-  gap: 6vw;
-  align-items: start;
-}
-.launchGrid aside {
-  padding: 26px;
-  background: var(--soft);
-  border-radius: 9px;
-}
-.launchGrid p {
-  font-size: 1rem;
-}
-.launchGrid aside div {
+.accountLogout {
+  padding-top: 12px;
   border-top: 1px solid var(--rule);
-  padding: 12px 0;
+  justify-content: flex-start;
+  width: 100%;
 }
-.launchGrid aside h3:not(:first-child) {
-  margin: 30px 0 16px;
-}
-.officeCheck {
-  flex-direction: row;
-  gap: 16px;
-  padding: 17px 2px;
-  font-size: 1rem;
-  font-weight: 500;
+.passkeyItem {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
   border-top: 1px solid var(--rule);
-  cursor: pointer;
+  padding-block: 15px;
 }
-.officeCheck input {
-  flex: none;
-  accent-color: #26392e;
-  min-height: 21px;
-  width: 21px;
-  height: 21px;
-  margin: 0;
-  padding: 0;
+.passkeyItem svg {
+  color: var(--bronze);
 }
-.office dialog {
-  max-width: 540px;
-  color: var(--ink);
-  background: var(--paper);
+.passkeyItem .lineLink {
+  margin-left: auto;
 }
-.office .modalBody {
-  padding: clamp(18px, 3vw, 34px);
+.passkeyItem small {
+  display: block;
 }
-.office .modalBody h2 {
-  font-size: 1.9rem;
+.confirmRemove {
+  width: 100%;
 }
-.office .modalBody .row {
-  margin-bottom: 19px;
+.confirmRemove button {
+  margin: 0 8px 6px 0;
 }
-.office .editor form {
-  max-width: none;
-  gap: 16px;
-}
-.office .editor .actions {
-  margin: 2px 0;
+.addPasskey {
+  margin-top: 8px;
 }
 @media (max-width: 760px) {
-  .officeGate,
-  .launchGrid {
+  .officeGate {
     grid-template-columns: 1fr;
   }
   .officeGate {
-    grid-template-rows: 30svh auto;
+    grid-template-rows: clamp(128px, 28svh, 252px) auto;
   }
   .officePhoto {
     background-position: center 57%;
   }
   .officeForm {
+    padding: clamp(26px, 5svh, 40px) 6vw 24px;
     align-items: start;
   }
-  .officeIntro {
-    align-items: flex-start;
+  .officePanel {
+    gap: 15px;
   }
-  .officeUser span,
-  .officeTabs a {
-    display: none;
+  .officePanel .btn,
+  .accountOptions .btn {
+    padding-inline: 12px;
   }
-  .officeItem {
-    gap: 9px;
-    font-size: 0.85rem;
-  }
-  .officeItem small,
-  .officeItem b {
-    font-size: 0.8rem;
-  }
-  .officeItem strong {
-    font-size: 0.99rem;
-  }
-  .officeTabs,
-  .officeFilters {
-    justify-content: space-between;
-    gap: 6px;
-    font-size: 0.9rem;
-  }
-  .officeFilters button {
-    gap: 4px;
-  }
-  .officeTabs button {
-    gap: 5px;
-  }
-  .propertyEditor img {
-    width: 62px;
-    aspect-ratio: 1;
-  }
-  .officeItem svg {
-    width: 15px;
-  }
-  .officeUser button {
-    font-size: 0.88rem;
-  }
-  .officeBar {
-    gap: 4px;
+  .officePanel p {
+    font-size: 1rem;
   }
 }

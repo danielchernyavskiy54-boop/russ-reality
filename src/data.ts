@@ -36,7 +36,7 @@ export const homes = [
     x: 56,
     y: 37,
     hoa: 35,
-    copy: 'A wall of windows frames the trees beyond the living room. The kitchen opens onto a covered terrace, with a quiet main-floor suite tucked away from the gathering spaces.',
+    copy: 'Living room windows look out over the trees. The kitchen opens onto a covered terrace. The main-floor suite sits away from the living areas.',
     inside: 'Vaulted great room, stone fireplace, walk-in pantry',
     outside: 'Covered terrace and a tree-lined lawn',
   },
@@ -58,7 +58,7 @@ export const homes = [
     x: 68,
     y: 63,
     hoa: 55,
-    copy: 'Tall windows bring morning light into the kitchen. A separate study near the entry makes space for work, and the upstairs loft opens off four bedrooms.',
+    copy: 'Tall windows bring morning light into the kitchen. A study sits just off the entry. Upstairs, four bedrooms open onto a shared loft.',
     inside: 'Oak floors, kitchen island, upstairs loft',
     outside: 'Brick exterior, garden beds and a covered patio',
   },
@@ -80,7 +80,7 @@ export const homes = [
     x: 42,
     y: 58,
     hoa: 0,
-    copy: 'A deep porch looks out over open ground. Inside, a single-level plan connects the kitchen, dining room and living area, while a mudroom keeps outdoor gear close to the garage.',
+    copy: 'The wraparound porch overlooks open pasture. The kitchen, dining room and living room share one level. A mudroom by the garage gives you a place to leave boots and coats.',
     inside: 'Split bedrooms, mudroom and breakfast nook',
     outside: 'Wraparound porch, open pasture and storage shed',
   },
@@ -102,7 +102,7 @@ export const homes = [
     x: 34,
     y: 15,
     hoa: 0,
-    copy: 'An old brick farmhouse with tall ceilings and original trim. The broad lot has room for a vegetable garden. A buyer would want to review the condition of the roof and mechanical systems.',
+    copy: 'This brick farmhouse still has its original trim and tall ceilings. There’s room for a vegetable garden outside. Ask about the condition of the roof, heating and cooling systems.',
     inside: 'Original woodwork and formal dining room',
     outside: 'Brick facade and detached garage',
   },
@@ -124,7 +124,7 @@ export const homes = [
     x: 20,
     y: 45,
     hoa: 95,
-    copy: 'A two-story layout makes the most of a compact lot. Both bedrooms are upstairs, with an open living space and a private courtyard below.',
+    copy: 'Both bedrooms and the laundry are upstairs. The open living area and a private courtyard are on the ground floor.',
     inside: 'Upstairs laundry and an open kitchen',
     outside: 'Private courtyard and attached garage',
   },
@@ -146,7 +146,7 @@ export const homes = [
     x: 56,
     y: 86,
     hoa: 165,
-    copy: 'This ground-floor condo opens to a shaded patio. A flexible second bedroom doubles as a study. Ask to review the association budget, rental policy and common-area maintenance.',
+    copy: 'This ground-floor condo opens to a shaded patio. The second bedroom could serve as a study. Ask what the condo dues cover and whether the association allows rentals.',
     inside: 'Large windows and built-in storage',
     outside: 'Shaded patio and shared grounds',
   },
@@ -168,7 +168,7 @@ export const homes = [
     x: 75,
     y: 43,
     hoa: 0,
-    copy: 'Timber, limestone and glass frame a two-story living room. The entry opens toward the wooded grounds, with a guest suite and a separate workshop off the garage.',
+    copy: 'The two-story living room pairs timber and limestone with tall windows. You can see the woods from the entry. A guest suite and a separate workshop sit off the garage.',
     inside: 'Double-height windows, fireplace and guest suite',
     outside: 'Stone steps, lit walkway and wooded acreage',
   },
@@ -176,32 +176,6 @@ export const homes = [
 export type Home = (typeof homes)[number]
 export const photo = (h: Home) => '/assets/' + h.img + (h.img === 'ozarks' ? '.webp' : '.jpg')
 export const cities = Array.from(new Set(homes.map((h) => h.city))).sort()
-export const sold = [
-  {
-    id: 'creekside',
-    name: 'Creekside cottage',
-    city: 'Ozark',
-    type: 'House',
-    image: '/assets/kitchen.jpg',
-    description: 'A bright kitchen with a garden view, a breakfast bar and space for a dining table.',
-  },
-  {
-    id: 'park-place',
-    name: 'Park Place',
-    city: 'Springfield',
-    type: 'Condo',
-    image: '/assets/interior.jpg',
-    description: 'An open living room with floor-to-ceiling light and a quiet place to read.',
-  },
-  {
-    id: 'west-gable',
-    name: 'West Gable',
-    city: 'Nixa',
-    type: 'House',
-    image: '/assets/home-3.jpg',
-    description: 'A country house with a sheltered porch and open views across the lawn.',
-  },
-]
 export function matches(h: Home, q: URLSearchParams) {
   const term = q.get('q')?.toLowerCase().trim() || ''
   const min = (s: string) => Number(q.get(s)) || 0

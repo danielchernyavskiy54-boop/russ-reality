@@ -1,0 +1,331 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import {
+  Search,
+  Calculator,
+  Plus,
+  ArrowUpRight,
+  House,
+  Users,
+  ChartNoAxesCombined,
+  PanelsTopLeft,
+  ChevronRight,
+  Settings2,
+  MapPinned,
+  MessageSquareQuote,
+} from 'lucide-react'
+import { Brand } from '../ui'
+import { homes, type Home } from '../data'
+import { clockOf, peopleView, central, type Deal } from './model'
+import {
+  Desk,
+  Sheet,
+  useDesk,
+  tabs,
+  type Tab,
+  type Panel,
+  type Filter,
+  type Controls,
+  Issue,
+  Avatar,
+  matchesContact,
+  phoneText,
+  NoRows,
+} from './shared'
+import { createCountyLoader } from './CountyMap'
+import { Account } from './Account'
+import { Tools } from './Tools'
+import { Today } from './Today'
+import { Leads, PersonSheet } from './Leads'
+import { Listings, StorySheet, FeatureSheet } from './Listings'
+import { Reports, SpendSheet } from './Reports'
+import { Scout, SiteSheet } from './Scout'
+import { matchesSite } from './scouting'
+import { Testimonials, TestimonialSheet } from './Testimonials'
+const icons = [PanelsTopLeft, Users, House, MapPinned, ChartNoAxesCombined, MessageSquareQuote]
+
+function Find() {
+  const [q, set] = useState('')
+  const { people, show, go, open, data } = useDesk()
+  const sites = q.trim() ? (data.sites || []).filter((s) => matchesSite(s, q)).slice(0, 8) : []
+  const matched = people.filter((p) => matchesContact(p, q)).slice(0, 12)
+  const properties = q.trim()
+    ? homes.filter((h) => [h.city, h.zip, h.name].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
+    : []
+  return (
+    <Sheet title="Search">
+      <input
+        data-start
+        type="search"
+        aria-label="Search leads, homes or sites"
+        placeholder="Name, phone, email, property or site"
+        value={q}
+        onChange={(e) => set(e.target.value)}
+      />
+      <div>
+        <h3>{q ? 'Leads' : 'Recent leads'}</h3>
+        {matched.map((p) => (
+          <button key={p.id} className="rr-hit" onClick={() => show(p.id)}>
+            <Avatar person={p} />
+            <span>
+              {p.name}
+              <small>
+                {p.label} · {phoneText(p.phone) || p.email}
+              </small>
+            </span>
+            <ChevronRight />
+          </button>
+        ))}
+      </div>
+      {properties.length > 0 && (
+        <div>
+          <h3>Preview homes</h3>
+          {properties.map((h) => (
+            <button className="rr-hit" key={h.id} onClick={() => go('Listings', 'All', h.id)}>
+              <House />
+              <span>
+                {h.name}
+                <small>{h.city}</small>
+              </span>
+              <ChevronRight />
+            </button>
+          ))}
+        </div>
+      )}
+      {sites.length > 0 && (
+        <div>
+          <h3>Saved sites</h3>
+          {sites.map((s) => (
+            <button key={s.id} className="rr-hit" onClick={() => open({ kind: 'site', draft: s })}>
+              <MapPinned />
+              <span>
+                {s.title}
+                <small>{s.done ? 'Finished' : s.step}</small>
+              </span>
+              <ChevronRight />
+            </button>
+          ))}
+        </div>
+      )}
+      {!matched.length && !properties.length && !sites.length && (
+        <NoRows title={q ? 'No matches' : 'No leads yet'} />
+      )}
+    </Sheet>
+  )
+}
+export function Dashboard(props: Controls) {
+  const { data, dismiss, offline } = props
+  const loadCounties = useMemo(createCountyLoader, [])
+  const [params, setParams] = useSearchParams()
+  const scoutLink = params.get('tab') === 'scout'
+  const testimonialLink = params.get('tab') === 'testimonials'
+  const [tab, select] = useState<Tab>(scoutLink ? 'Scout' : testimonialLink ? 'Testimonials' : 'Today')
+  const [filter, choose] = useState<Filter>('All')
+  const [focus, highlight] = useState(
+    scoutLink
+      ? ['owners', 'trace'].includes(params.get('view') || '')
+        ? 'owners'
+        : params.get('view') === 'map'
+          ? 'area'
+          : params.get('view') === 'next'
+            ? 'next'
+            : params.get('view') === 'find'
+              ? 'find'
+              : params.get('view') === 'saved'
+                ? 'saved'
+                : ''
+      : '',
+  )
+  const [scoutView, revisit] = useState(0)
+  const [panel, display] = useState<Panel | null>(null)
+  const [tool, calc] = useState<{ home?: Home } | null>(null)
+  const [notice, flash] = useState('')
+  const [now, tick] = useState(clockOf())
+  const today = now.slice(0, 10)
+  const people = useMemo(() => peopleView(data), [data])
+  const byId = useMemo(() => new Map(people.map((p) => [p.id, p])), [people])
+  const replies = people.filter((p) => p.unanswered).length
+  const open = (p: Panel | null) => {
+    dismiss()
+    display(p)
+  }
+  const go = (where: Tab, filter: Filter = 'All', focus = '') => {
+    if (where === 'Scout') revisit((n) => n + 1)
+    if ((scoutLink && where !== 'Scout') || testimonialLink || where === 'Testimonials') {
+      const next = new URLSearchParams(params)
+      if (where === 'Testimonials') next.set('tab', 'testimonials')
+      else next.delete('tab')
+      if (scoutLink && ['map', 'trace', 'owners', 'next', 'find', 'saved'].includes(next.get('view') || ''))
+        next.delete('view')
+      setParams(next, { replace: true })
+    }
+    select(where)
+    choose(filter)
+    highlight(focus)
+    open(null)
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }
+  const tools = (home?: Home) => {
+    open(null)
+    calc({ home })
+  }
+  const show = (id: number, edit?: Deal) => open({ kind: 'lead', id, edit })
+  useEffect(() => {
+    const timer = setInterval(() => tick(clockOf()), 15000)
+    return () => clearInterval(timer)
+  }, [])
+  useEffect(() => {
+    if (notice) {
+      const timer = setTimeout(() => flash(''), 3200)
+      return () => clearTimeout(timer)
+    }
+  }, [notice])
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (!tool && !panel && e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault()
+        open({ kind: 'search' })
+      }
+    }
+    document.addEventListener('keydown', key)
+    return () => document.removeEventListener('keydown', key)
+  }, [tool, panel])
+  useEffect(() => {
+    const prior = document.title
+    document.title = (tool ? 'Calculator' : tab) + ' | Russ Realty Group'
+    return () => {
+      document.title = prior
+    }
+  }, [tab, tool])
+  const date = new Date(today + 'T12:00:00Z').toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    timeZone: central,
+  })
+  return (
+    <Desk.Provider value={{ ...props, loadCounties, people, byId, now, today, go, open, show, tools, flash }}>
+      {tool && <Tools home={tool.home} close={() => calc(null)} />}
+      <div className="rr" hidden={!!tool}>
+        <aside className="rr-rail">
+          <Brand />
+          <nav aria-label="Office">
+            {tabs.map((t, i) => {
+              const Icon = icons[i]
+              return (
+                <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => go(t)}>
+                  <Icon />
+                  {t === 'Testimonials' ? (
+                    <>
+                      <span className="rr-nav-wide">Testimonials</span>
+                      <span className="rr-nav-short">Reviews</span>
+                    </>
+                  ) : (
+                    t
+                  )}
+                  {t === 'Leads' && replies > 0 && <span className="rr-replies">{replies}</span>}
+                </button>
+              )
+            })}
+          </nav>
+          <a className="rr-out" href="/" target="_blank" rel="noreferrer">
+            View website
+            <ArrowUpRight />
+          </a>
+          <button
+            className="rr-account"
+            aria-label={data.actor + '’s account'}
+            onClick={() => open({ kind: 'account' })}
+          >
+            <span className="rr-avatar">{data.actor[0]}</span>
+            <span>
+              {data.actor}
+              <small>Account</small>
+            </span>
+            <Settings2 />
+          </button>
+        </aside>
+        <main className="rr-page">
+          <div className="rr-toolbar">
+            <button
+              className="rr-find"
+              aria-label="Search leads, homes or sites"
+              onClick={() => open({ kind: 'search' })}
+            >
+              <Search />
+              <span>Search leads, homes or sites</span>
+              <kbd>{/Mac|iPad|iPhone/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd>
+            </button>
+            <button className="rr-btn rr-calc" aria-label="Calculator" onClick={() => tools()}>
+              <Calculator />
+              <span>Calculator</span>
+            </button>
+            {tab === 'Testimonials' ? (
+              data.testimonials.some((t) => t.position !== null) && (
+                <a className="rr-btn" href="/#testimonials" target="_blank" rel="noreferrer">
+                  View on site <ArrowUpRight aria-hidden />
+                </a>
+              )
+            ) : (
+              <button className="rr-btn gold" onClick={() => open({ kind: 'new' })}>
+                <Plus /> Add lead
+              </button>
+            )}
+          </div>
+          <div className="rr-body">
+            {tab !== 'Scout' && (
+              <div className="rr-title">
+                <h1>{tab}</h1>
+                {tab !== 'Testimonials' && <span>{date}</span>}
+              </div>
+            )}
+            {offline && (
+              <div className="rr-issue" role="alert">
+                Offline. Waiting to reconnect…
+              </div>
+            )}
+            {!panel && <Issue />}
+            {tab === 'Today' ? (
+              <Today />
+            ) : tab === 'Leads' ? (
+              <Leads filter={filter} choose={choose} />
+            ) : tab === 'Listings' ? (
+              <Listings focus={focus} />
+            ) : tab === 'Scout' ? (
+              <Scout key={scoutView} focus={focus} />
+            ) : tab === 'Testimonials' ? (
+              <Testimonials />
+            ) : (
+              <Reports />
+            )}
+          </div>
+        </main>
+        {panel?.kind === 'account' && <Account />}
+        {panel?.kind === 'search' && <Find />}
+        {panel?.kind === 'site' && (
+          <SiteSheet
+            key={'revision' in panel.draft ? panel.draft.id + '-' + panel.draft.revision : 'new'}
+            {...panel}
+          />
+        )}
+        {panel?.kind === 'feature' && <FeatureSheet />}
+        {panel?.kind === 'story' && <StorySheet id={panel.deal} />}
+        {panel?.kind === 'testimonial' && <TestimonialSheet entry={panel.entry} />}
+        {panel?.kind === 'spend' && <SpendSheet source={panel.source} campaign={panel.campaign} />}
+        {(panel?.kind === 'new' || panel?.kind === 'lead') && (
+          <PersonSheet
+            key={panel.kind === 'lead' ? panel.id : 'new'}
+            person={panel.kind === 'lead' ? byId.get(panel.id) : undefined}
+            initial={panel.kind === 'lead' ? panel.edit : undefined}
+            adding={panel.kind === 'new'}
+          />
+        )}
+        {notice && !panel && (
+          <div className="rr-flash" role="status">
+            {notice}
+          </div>
+        )}
+      </div>
+    </Desk.Provider>
+  )
+}

@@ -1,14 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import {
-  newBuyer,
-  budget,
-  matchingHomes,
-  describeBuyer,
-  termsFor,
-  kinds,
-  type Buyer,
-} from '../src/buyer.ts'
+import { newBuyer, budget, matchingHomes, describeBuyer, termsFor, kinds, type Buyer } from '../src/buyer.ts'
 import { estimate } from '../src/math.ts'
 import { homes, matches } from '../src/data.ts'
 import { articles } from '../src/editorial.ts'
@@ -52,7 +44,7 @@ test('Savings cap, down payment, and closing costs all use one scenario', () => 
   const { cap, cost } = budget(a)
   assert.equal(cap, 250000)
   assert.equal(cost.cash, 20000)
-  assert.equal(Math.round(cost.monthly), 2011)
+  assert.equal(Math.round(cost.monthly), 1968)
   assert.equal(budget({ ...a, funds: '0' }).cap, 0)
   assert.equal(matchingHomes({ ...a, limit: '200' }, homes).length, 0)
 })
@@ -65,7 +57,7 @@ test('Per-home HOA costs determine eligibility and cash buyers skip principal an
   const cash = answers({ mode: 'Cash purchase', limit: '', funds: '257500', unknownFunds: false })
   const model = budget(cash)
   assert.equal(model.cap, 250000)
-  assert.equal(model.cost.monthly, 400)
+  assert.equal(model.cost.monthly.toFixed(2), '347.92')
   assert.equal(model.cost.pi, 0)
   assert.equal(model.cost.mi, 0)
 })

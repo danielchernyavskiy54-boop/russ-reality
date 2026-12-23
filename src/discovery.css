@@ -125,6 +125,45 @@
 }
 .homePlan .split > div {
   padding: clamp(36px, 4.7vw, 78px);
+  --mute: #dfdfd8;
+  --rule: #ffffff30;
+}
+.homePlan .split img {
+  max-height: none;
+}
+.trialSplit {
+  margin: 14px 0 0;
+  border-top: 1px solid var(--rule);
+}
+.trialSplit > div {
+  padding: 7px 0;
+  font-variant-numeric: tabular-nums;
+}
+.trialSplit dd {
+  flex-shrink: 0;
+}
+.homePlan .assume summary {
+  font-size: 0.94rem;
+  color: var(--gold);
+}
+.homePlan .assume .fine {
+  font-size: 0.86rem;
+  margin: 12px 0;
+}
+.homePlan .assume .fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+}
+.homePlan .assume .moneyInput {
+  max-width: none;
+}
+.homePlan .assume .lineLink {
+  color: var(--gold);
+}
+.homePlan .assume select {
+  color: var(--ink);
+}
+.homePlan label small[role='alert'] {
+  color: #ffccae;
 }
 .homePlan .moneyInput {
   max-width: 360px;
@@ -446,18 +485,6 @@
     padding-top: 28px;
   }
 }
-.fundGoal {
-  background: #edeae1;
-  border-radius: 9px;
-  padding: 20px;
-  margin: 9px 0 22px;
-}
-.fundGoal p {
-  margin: 8px 0;
-}
-.fundGoal a.lineLink {
-  text-decoration: none;
-}
 .compose .draftReview {
   padding-block: 7px 12px;
 }
@@ -746,5 +773,39 @@
   }
   .pairData :is(td, th) {
     font-size: 0.805rem;
+  }
+}
+
+.contactFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 17px;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+.contactFields .tick {
+  align-items: flex-start;
+}
+.contactFields .tick input {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.contactFields .sendIssue {
+  color: #942d12;
+}
+.contactReply > span {
+  display: block;
+  font-size: 0.91rem;
+  margin-bottom: 8px;
+}
+.compose .sentReceipt {
+  align-content: start;
+}
+@media (max-width: 640px) {
+  .contactReply .fields {
+    grid-template-columns: 1fr;
+    gap: 12px;
   }
 }

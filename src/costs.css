@@ -280,6 +280,10 @@ p.fine {
   align-items: center;
   gap: 6px;
 }
+.financePage .calcContext .lineLink {
+  min-height: 44px;
+  margin-left: auto;
+}
 .calc h2 + .calcContext {
   margin-top: 24px;
 }
@@ -288,6 +292,9 @@ p.fine {
 }
 .mobilePayment {
   display: none;
+}
+.loanFields .cashFields > :first-child {
+  grid-column: 1 / -1;
 }
 .steps .updatePlan {
   display: block;
@@ -360,6 +367,57 @@ p.fine {
 .monthlyLines dl {
   margin-block: 15px;
 }
+.monthlyLines .firstPayment {
+  margin-bottom: 8px;
+}
+.rateNote,
+.numberHeader .rateNote {
+  display: block;
+  font-weight: 400;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  margin-top: 8px;
+}
+.rateNote time {
+  white-space: nowrap;
+}
+.sourceList {
+  display: grid;
+  gap: 15px;
+  margin: 18px 0 4px;
+  max-width: 65ch;
+  font-size: 0.91rem;
+  line-height: 1.55;
+}
+.sourceList > div > div,
+.sourceList > small {
+  color: var(--mute);
+}
+.sourceList b {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: 600;
+}
+.sourceList a,
+.rateNote a,
+.rateNote button {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  color: #645029;
+}
+.night .sourceList a,
+.night .rateNote a,
+.night .rateNote button {
+  color: var(--gold);
+}
+.costSources summary svg {
+  flex-shrink: 0;
+}
+.assume .costSources {
+  border-top: 1px solid var(--rule);
+  margin-top: 16px;
+}
 .breakdown details {
   margin-top: 18px;
 }
@@ -406,6 +464,12 @@ p.fine {
 .scenarioHead span:first-child {
   text-align: left;
 }
+.scenarioTerm {
+  display: block;
+  font-size: 0.93em;
+  color: var(--mute);
+  margin-top: 2px;
+}
 .scenarioList button[aria-pressed='true'] {
   background: #eee5d4;
   font-weight: 650;
@@ -440,9 +504,19 @@ p.fine {
     border-radius: 8px;
     box-shadow: 0 3px 8px #12161212;
   }
-  .mobilePayment span {
+  .mobilePayment button {
     display: grid;
-    min-width: 0;
+    gap: 0;
+    justify-items: start;
+    text-align: left;
+    min-height: 44px;
+  }
+  .mobilePayment a {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin-right: -10px;
   }
   .mobilePayment small {
     font-size: 0.8rem;
@@ -455,7 +529,7 @@ p.fine {
     letter-spacing: -0.04em;
     overflow-wrap: anywhere;
   }
-  .mobilePayment span:first-child b,
+  .mobilePayment button:first-child b,
   .mobilePayment svg {
     color: #f4d698;
   }
@@ -485,7 +559,6 @@ p.fine {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .financePage .calc,
-  .financePage .intro,
   .financePage .fundingCall,
   .financePage .programs {
     max-width: 740px;
@@ -493,6 +566,13 @@ p.fine {
   }
 }
 @media (max-width: 740px) {
+  .financePage .calcContext {
+    border: 0;
+    padding-bottom: 0;
+  }
+  .financePage h1 {
+    font-size: clamp(1.7rem, 10vw - 4px, 2.7rem);
+  }
   .outcome .eyebrow {
     margin-bottom: 10px;
   }

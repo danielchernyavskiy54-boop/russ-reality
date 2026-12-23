@@ -1,0 +1,829 @@
+/* Mortgage calculator & down payment comparison */
+.helpTrigger {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 48px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  color: #352717;
+  border: 1px solid #d9be89;
+  background: #faf1df;
+  border-radius: 7px;
+  font-size: clamp(0.88rem, 1.25vw, 1rem);
+  font-weight: 650;
+  text-align: left;
+  line-height: 1.28;
+}
+.helpTrigger svg:first-child {
+  color: #89622b;
+}
+.helpTrigger svg:last-child {
+  margin-left: auto;
+}
+.helpTrigger:hover {
+  background: #f2e1bc;
+}
+dialog.helpModal {
+  --pad: clamp(16px, 4.4vw, 30px);
+  width: min(94vw, 580px);
+  max-width: none;
+  max-height: 94dvh;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  color: var(--ink);
+}
+.helpModal .modalBody {
+  padding: 0 var(--pad) var(--pad);
+}
+.helpModal .modalBody > .row {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  margin: 0 calc(-1 * var(--pad)) 0;
+  padding: 14px var(--pad) 8px;
+  gap: 10px;
+  background: var(--paper);
+}
+.helpModal .modalBody > .row h2 {
+  font-size: clamp(1.75rem, 6vw, 2.3rem);
+  font-weight: 600;
+}
+.helpModal .row .icon {
+  flex-shrink: 0;
+  background: var(--soft);
+  width: 40px;
+  height: 40px;
+}
+.helpModal p,
+.funding p {
+  font-size: 0.965rem;
+  line-height: 1.5;
+  margin: 12px 0;
+}
+.helpModal small,
+.fundRow small,
+.guideFine {
+  display: block;
+  line-height: 1.45;
+  color: var(--mute);
+  font-size: 0.87rem;
+  font-weight: 400;
+}
+.helpModal small {
+  margin-top: 8px;
+}
+.helpModal summary,
+.helpContacts summary {
+  font-size: 0.94rem;
+  line-height: 1.35;
+  padding: 13px 0;
+  min-height: 48px;
+}
+.helpModal details,
+.helpContacts details {
+  padding: 0;
+}
+.helpModal details[open],
+.helpContacts details[open] {
+  padding-bottom: 14px;
+}
+.helpModal details > p:first-of-type {
+  margin-top: 0;
+}
+.helpModal :is(input, select, summary, button) {
+  scroll-margin: 70px 0 20px;
+}
+.helpPrice {
+  color: var(--mute);
+  margin-bottom: 16px;
+  font-size: 0.96rem;
+}
+.helpFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+.helpFields label {
+  font-size: 0.9rem;
+  line-height: 1.28;
+}
+.helpFields :is(input, select) {
+  padding-block: 8px;
+  padding-left: 10px;
+  min-height: 44px;
+  line-height: 1.4;
+}
+.helpFields select {
+  padding-right: 26px;
+  background-position: right 8px center;
+}
+.helpResult {
+  font-variant-numeric: tabular-nums;
+  margin: 16px 0 14px;
+  background: #18211c;
+  color: white;
+  padding: 12px 18px;
+  border-radius: 10px;
+}
+.helpResult table {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  width: 100%;
+  border-collapse: collapse;
+  line-height: 1.35;
+}
+.helpResult th,
+.helpResult td {
+  border-bottom-color: #ffffff28;
+  padding: 6px 0;
+  text-align: right;
+}
+.helpResult th {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #e2e3dd;
+}
+.helpResult th:first-child {
+  text-align: left;
+}
+.helpResult td {
+  font-size: 1.25rem;
+  font-weight: 550;
+}
+.helpResult td:last-child,
+.helpResult th:last-child {
+  color: #f4d398;
+}
+.helpResult tbody tr:last-child > * {
+  border: 0;
+}
+.helpResult tbody tr:last-child td {
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+.helpResult > div {
+  margin-top: 6px;
+  border-top: 1px solid #ffffff40;
+  padding: 12px 0 2px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 10px;
+  font-size: 0.93rem;
+}
+.helpResult strong {
+  font-weight: 600;
+  color: #f4d398;
+}
+.helpIssue {
+  background: #f6ecd8;
+  padding: 12px;
+  border-radius: 6px;
+}
+.helpLedger > div,
+.helpContacts details > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 18px;
+  font-size: 0.93rem;
+  line-height: 1.45;
+  padding: 6px 0;
+}
+.helpLedger dd,
+.helpContacts details > div > :last-child {
+  font-weight: 650;
+  white-space: nowrap;
+}
+.helpContacts details > div {
+  flex-wrap: wrap;
+}
+.helpModal .helpText {
+  width: 100%;
+  margin: 18px 0 0;
+}
+.helpContacts {
+  margin-top: 16px;
+}
+.helpContacts > .lineLink,
+.helpContacts summary span,
+.helpBottom,
+.helpSources,
+.helpActions,
+.helpDraft button.lineLink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.helpContacts > .lineLink {
+  width: fit-content;
+  margin: 0 auto 16px;
+}
+.helpContacts details {
+  border-top: 1px solid var(--rule);
+}
+.helpContacts details > a {
+  font-size: 0.88rem;
+  margin: 8px 0;
+}
+.helpSources,
+.helpBottom,
+.helpActions {
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-top: 16px;
+}
+.helpBottom {
+  justify-content: space-between;
+}
+.helpBottom .lineLink,
+.helpDraft .lineLink {
+  font-size: 0.9rem;
+}
+.helpSources a,
+.funding a[href^='tel:'],
+.helpContacts a[href^='tel:'] {
+  color: #75521d;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: #bda26f;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.helpSources a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.9rem;
+}
+.helpDraft .helpCheck {
+  flex-direction: row;
+  align-items: center;
+  padding: 14px 0;
+}
+.helpCheck input {
+  min-height: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0 4px 0 0;
+  accent-color: var(--ink);
+}
+.helpDraft textarea {
+  resize: vertical;
+  line-height: 1.45;
+}
+.helpDraft [role='status'] {
+  display: block;
+  margin: 12px 0;
+  font-size: 0.9rem;
+}
+.helpActions .btn {
+  flex: 1 1 auto;
+  padding-inline: 14px;
+}
+
+/* Funding directory */
+.funding {
+  max-width: 990px;
+}
+.guideHead,
+.fundTools,
+.finderSteps,
+.finderResultNote {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.guideHead .eyebrow {
+  margin-bottom: 10px;
+}
+.guideHead p {
+  margin: 10px 0 0;
+  color: var(--mute);
+}
+.funding h1 {
+  font-size: clamp(2.8rem, 5.6vw, 4.7rem);
+}
+.finderAction {
+  text-align: center;
+}
+.finderAction small {
+  display: block;
+  font-size: 0.84rem;
+  margin-top: 7px;
+}
+.fundGoals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 30px 0;
+}
+.fundGoals button,
+.finderChoices button {
+  border: 1px solid #d2d1c8;
+  border-radius: 7px;
+  background: #fff;
+  padding: 14px 18px;
+  min-height: 48px;
+  font-weight: 550;
+  line-height: 1.25;
+  text-align: left;
+}
+.fundGoals button {
+  justify-content: start;
+  gap: 12px;
+}
+.fundGoals svg {
+  color: #886632;
+}
+.funding .fundGoals button[aria-pressed='true'],
+.finderChoices button[aria-pressed='true'] {
+  border-color: #987235;
+  background: #f8eed9;
+  box-shadow: inset 0 0 0 1px #987235;
+}
+.fundGoals button:hover,
+.finderChoices button:hover {
+  border-color: #987235;
+}
+.guideSpot,
+.guideContact {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 34px;
+}
+.guideSpot {
+  padding: 30px 32px;
+  background: #18211c;
+  color: white;
+  border-radius: 12px;
+}
+.guideSpot > div:first-child > div {
+  color: #e9cd9b;
+  font-size: 0.92rem;
+  margin-bottom: 9px;
+}
+.guideSpot h2,
+.guideContact h2 {
+  font-size: clamp(2rem, 3.4vw, 2.9rem);
+}
+.guideSpot p {
+  color: #eeeae4;
+  max-width: 39ch;
+}
+.guideSpot > div:last-child {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+.guideSpot .lineLink {
+  font-size: 0.9rem;
+  color: #f1dbaa;
+}
+.compareLinkBtn {
+  padding-inline: 16px;
+}
+.funding .guideNote {
+  max-width: none;
+  background: var(--soft);
+  padding: 18px 22px;
+  border-radius: 8px;
+}
+.guideNote .lineLink {
+  padding: 0;
+}
+.fundLibrary {
+  margin: 36px 0 40px;
+}
+.fundTools {
+  padding-bottom: 18px;
+  border-bottom: 1px solid #bfbdaf;
+}
+.fundTools h2 {
+  font-size: clamp(1.85rem, 3vw, 2.55rem);
+  font-weight: 600;
+  scroll-margin-top: 15px;
+}
+.fundTools .lineLink,
+.finderResultNote .lineLink {
+  flex-shrink: 0;
+}
+.guideSearch {
+  position: relative;
+  flex: 0 1 305px;
+}
+.guideSearch > svg {
+  position: absolute;
+  left: 13px;
+  top: 15px;
+  color: var(--mute);
+}
+.guideSearch input {
+  min-height: 46px;
+  padding: 8px 36px 8px 39px;
+}
+.guideSearch input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+.guideSearch button {
+  top: 0;
+  position: absolute;
+  right: 0;
+  height: 100%;
+  width: 40px;
+}
+.fundLibrary details {
+  padding: 0;
+}
+.fundLibrary summary {
+  padding: 18px 0;
+  font-size: 1.08rem;
+  line-height: 1.35;
+}
+.fundLibrary summary:hover b,
+.fundGroup > summary:hover {
+  color: var(--bronze);
+}
+.fundGroup > summary > span + span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.88rem;
+  color: var(--mute);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.fundGroup > .fundRow {
+  margin-left: 22px;
+  border-top: 1px solid var(--rule);
+  border-bottom: 0;
+}
+.fundRow {
+  scroll-margin-top: 10px;
+}
+.fundRow b {
+  font-weight: 650;
+}
+.fundRow small {
+  font-size: 0.95rem;
+  margin-top: 4px;
+}
+.fundRow em {
+  display: inline-block;
+  color: #77521a;
+  font-style: normal;
+  font-size: 0.82rem;
+  margin-left: 12px;
+  line-height: 1.5;
+}
+.fundRow[open] > summary {
+  color: #805d26;
+}
+.fundDetails {
+  padding: 0 0 22px;
+  font-size: 0.98rem;
+}
+.fundDetails dl {
+  display: grid;
+  margin: 0;
+  gap: 0;
+}
+.fundDetails dl > div {
+  display: grid;
+  grid-template-columns: 165px 1fr;
+  gap: 15px;
+  padding: 12px 0;
+}
+.fundDetails dl > div:first-child {
+  padding-top: 0;
+}
+.fundDetails dl > div:last-child {
+  border: 0;
+}
+.fundDetails dt {
+  font-weight: 650;
+  color: var(--ink);
+}
+.fundDetails dd {
+  text-align: left;
+  font-weight: 400;
+  color: #464b44;
+  max-width: 64ch;
+}
+.fundDetails > p {
+  max-width: none;
+  padding: 15px 18px;
+  border-left: 2px solid #b0915b;
+  background: #f1efe8;
+}
+.fundDetails > :is(.lineLink, .btn) {
+  margin-top: 22px;
+}
+.guideContact {
+  grid-template-columns: 1fr 1fr;
+  background: var(--soft);
+  padding: 30px;
+  border-radius: 10px;
+  align-items: start;
+}
+.guideContact p {
+  max-width: 42ch;
+  margin: 10px 0 20px;
+}
+.guideContact .helpContacts {
+  margin-top: 4px;
+}
+.guideContact .helpContacts > .lineLink {
+  margin-inline: 0;
+}
+.funding > .helpBottom {
+  justify-content: flex-start;
+  gap: 14px 28px;
+  margin: 26px 0;
+}
+.guideFine {
+  max-width: 85ch;
+}
+.pathFinder progress {
+  margin: 6px 0 0;
+  display: block;
+  height: 5px;
+  width: 100%;
+  border: 0;
+  appearance: none;
+  background: var(--soft);
+  color: var(--bronze);
+}
+.pathFinder progress::-webkit-progress-value {
+  background: var(--bronze);
+}
+.pathFinder progress::-moz-progress-bar {
+  background: var(--bronze);
+}
+.pathFinder progress::-webkit-progress-bar {
+  background: var(--soft);
+}
+.pathFinder > span {
+  display: block;
+  color: var(--bronze);
+  font-weight: 600;
+  font-size: 0.87rem;
+  margin: 14px 0 6px;
+}
+.pathFinder h3 {
+  font-family: inherit;
+  font-weight: 600;
+  font-size: clamp(1.25rem, 4.8vw, 1.55rem);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.finderChoices {
+  display: grid;
+  gap: 10px;
+  margin-block: 20px 12px;
+}
+.finderChoices button {
+  justify-content: space-between;
+}
+.finderSteps {
+  min-height: 48px;
+}
+.finderSteps button:first-child {
+  font-size: 0.94rem;
+  min-height: 44px;
+}
+.finderResultNote {
+  border-bottom: 1px solid var(--rule);
+  padding: 4px 0;
+}
+@media (max-width: 810px) {
+  .guideSpot,
+  .guideContact {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 24px;
+  }
+  .guideSpot > div:last-child {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .guideSpot p,
+  .guideContact p {
+    max-width: none;
+  }
+  .guideSpot p {
+    margin-bottom: 0;
+  }
+  .guideHead {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .finderAction {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+  .finderAction small {
+    margin: 0;
+  }
+}
+@media (max-width: 660px) {
+  .funding.page {
+    padding-top: 28px;
+  }
+  .funding h1 {
+    font-size: clamp(2rem, 10.3vw, 3rem);
+  }
+  .guideHead .eyebrow {
+    margin-bottom: 6px;
+  }
+  .finderAction {
+    width: 100%;
+    gap: 10px;
+  }
+  .finderAction .btn {
+    padding-inline: 13px;
+    min-height: 48px;
+    flex-shrink: 0;
+    font-size: 0.92rem;
+    gap: 7px;
+  }
+  .finderAction small {
+    font-size: 0.8rem;
+    text-align: left;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+  .fundGoals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    margin: 22px 0;
+  }
+  .fundGoals button {
+    padding: 10px 9px;
+    gap: 7px;
+    font-size: clamp(0.82rem, 3.67vw, 0.96rem);
+    min-height: 46px;
+  }
+  .guideSpot,
+  .guideContact {
+    padding: 21px 18px;
+  }
+  .guideSpot > div:last-child {
+    display: grid;
+    gap: 8px;
+  }
+  .compareLinkBtn {
+    width: 100%;
+    gap: 7px;
+    padding-inline: 10px;
+    font-size: clamp(0.8rem, 3.65vw, 0.95rem);
+  }
+  .fundLibrary {
+    margin: 27px 0;
+  }
+  .fundTools {
+    padding-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 9px 12px;
+  }
+  .fundTools h2 {
+    font-size: clamp(1.57rem, 6vw, 2rem);
+  }
+  .fundTools .lineLink {
+    font-size: 0.86rem;
+  }
+  .guideSearch {
+    flex-basis: 100%;
+  }
+  .fundLibrary summary {
+    font-size: 1rem;
+    padding: 16px 0;
+  }
+  .fundGroup > summary > span + span {
+    font-size: 0.81rem;
+    gap: 6px;
+  }
+  .fundGroup > .fundRow {
+    margin-left: 10px;
+  }
+  .fundDetails dl > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .fundRow em {
+    display: block;
+    margin: 3px 0;
+  }
+  .fundRow small,
+  .fundDetails,
+  .funding p {
+    font-size: 0.92rem;
+  }
+  .finderResultNote {
+    display: block;
+    padding-bottom: 14px;
+  }
+  .guideContact .btn {
+    width: 100%;
+  }
+}
+@media (max-width: 520px) {
+  .helpTrigger {
+    padding: 9px 11px;
+    gap: 7px;
+    font-size: clamp(0.81rem, 3.62vw, 0.95rem);
+  }
+  .helpTrigger + .fine {
+    font-size: 0.82rem;
+    margin: 7px 0 12px;
+  }
+  dialog.helpModal {
+    width: 96vw;
+    max-height: 96dvh;
+    --pad: 16px;
+  }
+  .helpModal .modalBody > .row {
+    padding-top: 10px;
+    padding-bottom: 5px;
+  }
+  .helpModal .row .icon {
+    width: 36px;
+    height: 36px;
+  }
+  .helpPrice {
+    font-size: 0.87rem;
+    margin-bottom: 12px;
+  }
+  .helpFields {
+    gap: 10px;
+  }
+  .helpFields label {
+    font-size: 0.84rem;
+  }
+  .helpResult {
+    padding: 9px 12px;
+    margin: 12px 0;
+  }
+  .helpResult th {
+    font-size: clamp(0.76rem, 3.36vw, 0.91rem);
+  }
+  .helpResult td {
+    font-size: clamp(1rem, 4.7vw, 1.22rem);
+  }
+  .helpResult td,
+  .helpResult th {
+    padding: 4px 0;
+  }
+  .helpResult > div {
+    font-size: clamp(0.8rem, 3.4vw, 0.92rem);
+    gap: 3px 7px;
+    padding: 10px 0 2px;
+  }
+  .helpModal p {
+    font-size: 0.9rem;
+    line-height: 1.45;
+    margin: 10px 0;
+  }
+  .helpModal small {
+    font-size: 0.81rem;
+  }
+  .helpModal .helpText {
+    margin-top: 14px;
+  }
+  .helpModal summary {
+    min-height: 46px;
+    font-size: 0.89rem;
+  }
+}
+@media (max-width: 375px) {
+  .fundGoals svg,
+  .helpTrigger svg:first-child,
+  .compareLinkBtn svg:first-child {
+    display: none;
+  }
+  .fundGoals button {
+    justify-content: center;
+  }
+  .helpFields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .helpFields :is(select, input) {
+    padding-left: 6px;
+  }
+  .helpFields select {
+    background-position: right 3px center;
+    padding-right: 18px;
+  }
+  .helpFields label {
+    font-size: 0.78rem;
+  }
+  .finderAction .btn svg:first-child {
+    display: none;
+  }
+}

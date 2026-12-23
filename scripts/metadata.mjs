@@ -1,30 +1,50 @@
 import { build } from 'vite'
-import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises'
-import { researchedAt } from '../src/editorial.ts'
-import { paths, metadata } from '../src/seo.ts'
+import { readFile, writeFile, mkdir, copyFile, cp, readdir } from 'node:fs/promises'
+import { paths, metadata, indexablePaths, privateRobots, siteRobots } from '../src/seo.ts'
 process.env.NODE_ENV = 'production'
+const staging = process.argv.includes('--staging')
+const dist = staging ? '.deployment/staging/site' : 'dist'
+const renderDir = staging ? '.deployment/staging/render' : '.deployment/render'
+const mode = staging ? 'staging' : 'production'
+if (staging) {
+  await build({ mode, build: { outDir: dist, copyPublicDir: false, emptyOutDir: true } })
+  for (const item of ['assets', 'robots.txt', 'favicon.svg'])
+    await cp('public/' + item, dist + '/' + item, { recursive: true })
+}
 await build({
-  build: { ssr: 'src/render.tsx', outDir: '.deployment/render', copyPublicDir: false, emptyOutDir: true },
+  mode,
+  build: { ssr: 'src/render.tsx', outDir: renderDir, copyPublicDir: false, emptyOutDir: true },
 })
-const { render } = await import('../.deployment/render/render.js')
-const template = await readFile('dist/index.html', 'utf8')
+const { render } = await import('../' + renderDir + '/render.js')
+const template = await readFile(dist + '/index.html', 'utf8')
+const fallback = '<meta name="robots" content="' + privateRobots + '"/>'
+if (!template.includes(fallback) || !template.includes('<div id="root"></div>'))
+  throw new Error('Build from a fresh Vite template with the private robots default.')
+const assets = await readdir(dist + '/assets')
+const preloads = assets
+  .filter((name) =>
+    /^(dm-sans-latin-wght-normal|cormorant-garamond-latin-500-normal)-[\w-]+\.woff2$/.test(name),
+  )
+  .map((name) => '<link rel="preload" href="/assets/' + name + '" as="font" type="font/woff2" crossorigin/>')
 const escape = (v) => v.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
-await copyFile('src/market.json', 'dist/market.json')
+await copyFile('src/market.json', dist + '/market.json')
 for (const path of paths) {
-  const { url, title, description, image, article, name } = metadata(path)
-  const json = {
-    '@context': 'https://schema.org',
-    '@type': article ? 'Article' : 'WebPage',
-    name,
-    description,
-    url,
-    image,
-    ...(article ? { headline: name, dateModified: researchedAt } : {}),
-  }
+  if (staging && path === '/admin') continue
+  const { url, title, description, image, article, robots, json } = metadata(path, staging)
   const head = [
+    ...(!staging && path === '/'
+      ? ['<meta name="google-site-verification" content="J29JR4KkQyAqzSOmLekEEnKdElJdN8o3g9euUqbatkE"/>']
+      : []),
+    ...(path === '/admin'
+      ? [
+          '<link rel="manifest" href="/office.webmanifest"/>',
+          '<link rel="apple-touch-icon" href="/office-192.png"/>',
+          '<meta name="apple-mobile-web-app-capable" content="yes"/>',
+        ]
+      : []),
     '<title>' + escape(title) + '</title>',
     '<meta name="description" content="' + escape(description) + '"/>',
-    '<link rel="canonical" href="' + url + '"/>',
+    '<link rel="canonical" href="' + escape(url) + '"/>',
     ...Object.entries({
       title,
       description,
@@ -34,27 +54,33 @@ for (const path of paths) {
       site_name: 'Russ Realty Group',
     }).map(([k, v]) => '<meta property="og:' + k + '" content="' + escape(v) + '"/>'),
     '<meta name="twitter:card" content="summary_large_image"/>',
-    '<script type="application/ld+json" id="page-data">' +
-      JSON.stringify(json).replaceAll('<', '\\u003c') +
-      '</script>',
+    ...(json
+      ? [
+          '<script type="application/ld+json" id="page-data">' +
+            JSON.stringify(json).replaceAll('<', '\\u003c') +
+            '</script>',
+        ]
+      : []),
   ].join('\n')
   const html = template
+    .replace(fallback, () =>
+      ['<meta name="robots" content="' + robots + '"/>', ...(json ? preloads : [])].join('\n'),
+    )
     .replace('</head>', () => head + '</head>')
     .replace(
       '<div id="root"></div>',
       () => '<div id="root">' + (path === '/admin' ? '' : render(path)) + '</div>',
     )
-  await mkdir('dist' + path, { recursive: true })
-  await writeFile('dist' + path + '/index.html', html)
+  await mkdir(dist + path, { recursive: true })
+  await writeFile(dist + path + '/index.html', html)
 }
-const eligible = paths.filter(
-  (path) =>
-    !path.startsWith('/homes/') &&
-    !['/credits', '/saved', '/sold', '/admin', '/privacy', '/terms'].includes(path),
-)
-await writeFile(
-  'dist/sitemap.xml',
-  '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-    eligible.map((path) => '<url><loc>' + metadata(path).url + '</loc></url>').join('') +
-    '</urlset>',
-)
+if (!staging) {
+  await writeFile(
+    dist + '/sitemap.xml',
+    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+      indexablePaths.map((path) => '  <url><loc>' + escape(metadata(path).url) + '</loc></url>').join('\n') +
+      '\n</urlset>\n',
+  )
+  await writeFile(dist + '/robots.txt', siteRobots)
+}
+await import('./check-index.mjs')

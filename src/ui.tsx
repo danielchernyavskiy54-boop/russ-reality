@@ -1,4 +1,13 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import { createPortal } from 'react-dom'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Heart, Menu, X, Phone, BedDouble, Bath, Maximize, Check, MapPin } from 'lucide-react'
 import { useJourney } from './Journey'
@@ -49,13 +58,13 @@ export function Brand() {
 const mainLinks = [
   ['Homes', '/buy'],
   ['Sell', '/sell'],
-  ['Financing', '/financing'],
+  ['Calculator', '/financing'],
   ['Guides', '/insights'],
   ['About Russ', '/about'],
 ]
 const moreLinks = [
   ['Buying plan', '/plan'],
-  ['Down payment help', '/funding'],
+  ['Ways to buy', '/funding'],
   ['Invest', '/invest'],
   ['Sold homes', '/sold'],
 ]
@@ -100,7 +109,7 @@ export function Header() {
         <Brand />
         <nav className="desk">{links(mainLinks)}</nav>
         <div className="barActions">
-          <NavLink to="/saved" className="icon saves" aria-label={'Saved properties, ' + ids.length}>
+          <NavLink to="/saved" className="icon saves" aria-label={'Saved homes, ' + ids.length}>
             <Heart size={22} fill={ids.length ? 'currentColor' : 'none'} />
             {!!ids.length && <b>{ids.length}</b>}
           </NavLink>
@@ -127,8 +136,8 @@ export function Header() {
                 {links([
                   ['Homes', '/buy'],
                   ['Buying plan', '/plan'],
-                  ['Financing', '/financing'],
-                  ['Down payment help', '/funding'],
+                  ['Calculator', '/financing'],
+                  ['Ways to buy', '/funding'],
                   ['Invest', '/invest'],
                 ])}
               </div>
@@ -138,7 +147,7 @@ export function Header() {
                   ['Sell with Russ', '/sell'],
                   ['Selling plan', '/valuation'],
                 ])}
-                <Link to="/sell#proceeds">Seller proceeds</Link>
+                <Link to="/sell#proceeds">What I’d keep</Link>
                 {links([['Sold homes', '/sold']])}
               </div>
               <div className="menuMore">
@@ -182,9 +191,7 @@ export function Footer() {
           </div>
         </div>
         <div className="legal">
-          <span>
-            Website preview · Homes and images are illustrative. Email drafts open in your own app.
-          </span>
+          <span data-nosnippet="">Website preview · Search results show sample homes.</span>
           <nav aria-label="Website information">
             <Link to="/privacy">Privacy</Link>
             <Link to="/terms">Terms &amp; copyright</Link>
@@ -238,7 +245,7 @@ export function Stats({ h }: { h: Home }) {
 export function Cards({ items, explain }: { items?: Home[]; explain?: (home: Home) => ReactNode }) {
   const { featured } = useInventory()
   const rows = items ?? featured
-  const { active } = useJourney()
+  const { active, standard } = useJourney()
   const { pathname, search } = useLocation()
   const backTo = pathname + search
   return (
@@ -247,7 +254,7 @@ export function Cards({ items, explain }: { items?: Home[]; explain?: (home: Hom
         <article className="property" key={h.id} id={'card-' + h.id}>
           <Link to={'/homes/' + h.id} state={{ backTo }}>
             <div className="pic">
-              <img loading="lazy" src={photo(h)} alt={h.name + ' illustrative exterior'} />
+              <img loading="lazy" src={photo(h)} alt={h.name + ' sample exterior'} />
               <span className="status">
                 {h.flags.includes(4)
                   ? 'Open house'
@@ -256,13 +263,15 @@ export function Cards({ items, explain }: { items?: Home[]; explain?: (home: Hom
                     : h.flags.includes(0)
                       ? 'New build'
                       : 'For sale'}{' '}
-                · Demo
+                · Sample
               </span>
             </div>
             <div className="price">
               {money(h.price)}
               {active && !explain && (
-                <span className="monthlyTag">{money(paymentForHome(h, active).monthly)}/mo est.</span>
+                <span className="monthlyTag">
+                  {money(paymentForHome(h, active ?? standard).monthly)}/mo est.
+                </span>
               )}
             </div>
             {active && !explain && !fitsLimits(active, h) && (
@@ -310,7 +319,7 @@ export function Split({
 }) {
   return (
     <section className={'split ' + (reverse ? 'reverse ' : '') + (dark ? 'night' : '')}>
-      <img loading="lazy" src={'/assets/' + img} alt="Illustrative residential photography" />
+      <img loading="lazy" src={'/assets/' + img} alt="Sample home photo" />
       <div>
         <div className="eyebrow">{tag}</div>
         {primary ? <h1>{title}</h1> : <h2>{title}</h2>}
@@ -324,23 +333,35 @@ export function Modal({
   children,
   close,
   large = false,
+  className = '',
 }: {
   title: string
   children: ReactNode
   close: () => void
   large?: boolean
+  className?: string
 }) {
   const el = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = el.current!
+    const trigger = document.activeElement
     dialog.showModal()
-    return () => dialog.close()
+    return () => {
+      dialog.close()
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true })
+    }
   }, [])
-  return (
+  // Keep the dialog out of any styled callout or nested disclosure that
+  // launched it. Native dialogs still inherit the launcher's text colors.
+  if (typeof document === 'undefined') return null
+  return createPortal(
     <dialog
       ref={el}
-      className={large ? 'large' : ''}
+      className={large ? 'large' : className}
       aria-label={title}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') e.stopPropagation()
+      }}
       onCancel={close}
       onClick={(e) => {
         if (e.target === el.current) close()
@@ -355,7 +376,8 @@ export function Modal({
         </div>
         {children}
       </div>
-    </dialog>
+    </dialog>,
+    document.body,
   )
 }
 export function CheckLabel({ value, on, label }: { value: boolean; on: () => void; label: string }) {

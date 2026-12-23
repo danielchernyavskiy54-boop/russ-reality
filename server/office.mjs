@@ -1,12 +1,35 @@
+import jpeg from 'jpeg-js'
+import {
+  clients,
+  clientVersion,
+  deskData,
+  changeClients,
+  receive,
+  publicStories,
+  publicTestimonialFeed,
+  photoData,
+  storePhoto,
+} from './clients.mjs'
 import { createServer } from 'node:http'
-import { randomBytes, createHash, timingSafeEqual } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import atlas from './scout-data/nixa.json' with { type: 'json' }
+import research from './scout-data/research.json' with { type: 'json' }
+import { photoReview } from './scout-photo.mjs'
+import { officeTrace, traceClient } from './scout-trace.mjs'
+import { mapClient, mapFile, mapInput } from './scout-map.mjs'
+import { randomBytes } from 'node:crypto'
 import { lstatSync, mkdirSync, readFileSync, unlinkSync, writeFileSync, chmodSync } from 'node:fs'
 import { openStore, inventory, overview, change, Problem, check } from './store.mjs'
 import { base as siteOrigin } from '../src/data.ts'
+import { passkeyService, readCookie, setCookie } from './passkeys.mjs'
 
-const cookie = '__Host-russ'
-const ttl = 60 * 60
-const digest = (value) => createHash('sha256').update(value).digest()
+const ttl = 60 * 60 * 1000
+const aerials = new Map(
+  [
+    'city-2024.jpg',
+    ...Object.keys(atlas.areas).flatMap((area) => [area + '-2020.jpg', area + '-2024.jpg']),
+  ].map((name) => ['/api/office/scout/' + name, new URL('./scout-data/' + name, import.meta.url)]),
+)
 function accessFile(actor) {
   const file = 'private/' + actor.toLowerCase() + '-access.txt'
   try {
@@ -19,27 +42,56 @@ function accessFile(actor) {
   if (!/^[a-zA-Z0-9_-]{32}$/.test(code)) throw Error('Check local office access files')
   return code
 }
-async function body(req) {
-  check(req.headers['content-type'] === 'application/json', 'Use JSON.', 415)
-  check(Number(req.headers['content-length'] || 0) <= 8192, 'Too large.', 413)
+async function read(req, max) {
+  check(Number(req.headers['content-length'] || 0) <= max, 'Too large.', 413)
   const chunks = []
   let size = 0
   for await (const chunk of req) {
     size += chunk.length
-    check(size <= 8192, 'Too large.', 413)
+    check(size <= max, 'Too large.', 413)
     chunks.push(chunk)
   }
+  return Buffer.concat(chunks)
+}
+async function body(req) {
+  check(req.headers['content-type'] === 'application/json', 'Use JSON.', 415)
+  const bytes = await read(req, 8192)
   let data
   try {
-    data = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    data = JSON.parse(bytes.toString('utf8'))
   } catch {
     throw new Problem(400, 'Check the submitted details.')
   }
   check(data && typeof data === 'object' && !Array.isArray(data))
   return data
 }
-export function officeServer(db, origin, codes) {
-  const accounts = Object.entries(codes).map(([user, code]) => [user, digest(code)])
+function cleanPhoto(bytes) {
+  check(
+    bytes[0] === 255 && bytes[1] === 216 && bytes.at(-2) === 255 && bytes.at(-1) === 217,
+    'Choose a JPEG photo.',
+  )
+  try {
+    const { width, height, data } = jpeg.decode(bytes, {
+      maxResolutionInMP: 4,
+      maxMemoryUsageInMB: 64,
+      tolerantDecoding: false,
+      useTArray: true,
+    })
+    check(width > 0 && height > 0 && width <= 2400 && height <= 2400)
+    return jpeg.encode({ width, height, data }, 88).data
+  } catch {
+    throw new Problem(400, 'Could not read this photo. Choose a different one.')
+  }
+}
+export function officeServer(
+  db,
+  origin,
+  codes,
+  clientDb = clients(),
+  photos = photoReview(),
+  maps = mapClient(),
+  traces = traceClient(),
+) {
   const sessions = new Map()
   const rates = new Map()
   function allow(id, limit) {
@@ -53,6 +105,14 @@ export function officeServer(db, origin, codes) {
     }
     check(++entry.count <= limit, 'Too many attempts. Try again in a minute.', 429)
   }
+  const keys = passkeyService(db, origin, codes, sessions, allow)
+  const workspace = (session, result = overview(db, session.actor)) => ({
+    ...result,
+    ...deskData(clientDb, session.actor),
+    canReviewPhoto: photos.available(),
+    expires: session.until,
+    security: keys.view(session),
+  })
   const server = createServer(
     { maxHeaderSize: 16384, requestTimeout: 10000, headersTimeout: 8000 },
     async (req, res) => {
@@ -65,6 +125,33 @@ export function officeServer(db, origin, codes) {
         })
         res.end(JSON.stringify(data))
       }
+      function image(bytes) {
+        check(bytes, 'Photo unavailable.', 404)
+        res.writeHead(200, {
+          'Content-Type': 'image/jpeg',
+          'Cache-Control': 'private, no-store',
+          'Cross-Origin-Resource-Policy': 'same-origin',
+          'X-Content-Type-Options': 'nosniff',
+        })
+        res.end(bytes)
+      }
+      function photo(staff) {
+        image(photoData(clientDb, req.url.split('/').at(-1), staff))
+      }
+      function sendMapData(key, { type, bytes, compressed }) {
+        check(sessions.get(key)?.until > Date.now(), 'Session expired.', 401)
+        res.writeHead(200, {
+          'Content-Type': type,
+          'Cache-Control': 'private, no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'Cross-Origin-Resource-Policy': 'same-origin',
+          ...(compressed ? { 'Content-Encoding': 'gzip' } : {}),
+        })
+        res.end(bytes)
+      }
+      async function sendMap(key, input) {
+        sendMapData(key, await maps.call(input))
+      }
       try {
         const ip = String(req.headers['cf-connecting-ip'] || 'local').slice(0, 48)
         const path = req.url
@@ -73,55 +160,168 @@ export function officeServer(db, origin, codes) {
           allow('p' + ip, 180)
           return send(200, inventory(db))
         }
+        if (req.method === 'POST' && path === '/api/inquiries') {
+          check(
+            req.headers.origin === origin && req.headers['x-russ-inquiry'] === '1',
+            'Please submit from our website.',
+            403,
+          )
+          allow('inquiry:' + ip, 5)
+          allow('inquiries', 60)
+          return send(200, receive(clientDb, await body(req)))
+        }
+        if (req.method === 'GET' && path === '/api/testimonials') {
+          allow('testimonials:' + ip, 90)
+          return send(200, publicTestimonialFeed(clientDb))
+        }
+        if (req.method === 'GET' && path === '/api/portfolio') {
+          allow('portfolio:' + ip, 90)
+          return send(200, publicStories(clientDb))
+        }
+        if (req.method === 'GET' && /^\/api\/portfolio\/photo\/[a-f0-9-]{36}$/.test(path)) {
+          allow('images:' + ip, 240)
+          return photo(false)
+        }
         check(path.startsWith('/api/office'), 'Missing route.', 404)
-        const key = req.headers.cookie?.match(/(?:^|;\s*)__Host-russ=([\w-]{43})(?:;|$)/)?.[1]
+        const key = readCookie(req, '')
         for (const [k, v] of sessions) if (v.until <= Date.now()) sessions.delete(k)
-        const actor = sessions.get(key)?.actor
+        const session = sessions.get(key)
+        const actor = session?.actor
         if (req.method === 'GET') {
-          if (path === '/api/office/session') return send(200, { signedIn: !!actor })
+          if (path === '/api/office/session')
+            return send(200, {
+              signedIn: !!actor,
+              setup: actor ? undefined : keys.setup(key),
+              actor,
+              version: actor ? clientVersion(clientDb) : undefined,
+              inventory: actor
+                ? inventory(db)
+                    .map((p) => p.revision)
+                    .join('.')
+                : undefined,
+            })
           check(actor, 'Sign in to open the office.', 401)
+          if (path === '/api/office/scout') return send(200, { ...atlas, research })
+          if (path === '/api/office/scout/counties') {
+            allow('counties:' + actor, 24)
+            const bytes = await readFile(new URL('./scout-data/counties.json.gz', import.meta.url)).catch(
+              () => null,
+            )
+            check(
+              bytes && bytes.length <= 1500000 && bytes[0] === 31 && bytes[1] === 139,
+              'County suggestions unavailable.',
+              503,
+            )
+            return sendMapData(key, { type: 'application/json', bytes, compressed: true })
+          }
+          const file = mapFile(path)
+          if (file) {
+            allow(
+              file.file.startsWith('recent/') || file.file.startsWith('prior/')
+                ? 'air:' + actor
+                : 'tiles:' + actor,
+              file.file.startsWith('recent/') || file.file.startsWith('prior/') ? 220 : 1400,
+            )
+            return await sendMap(key, file)
+          }
+          if (aerials.has(path)) {
+            allow('scout:' + ip, 240)
+            const bytes = await readFile(aerials.get(path))
+            check(sessions.get(key)?.until > Date.now(), 'Session expired.', 401)
+            return image(bytes)
+          }
+          if (/^\/api\/office\/photo\/[a-f0-9-]{36}$/.test(path)) return photo(true)
           check(path === '/api/office', 'Missing route.', 404)
-          return send(200, overview(db, actor))
+          return send(200, workspace(session))
         }
         check(
           req.headers.origin === origin && req.headers['x-russ-office'] === '1',
           'Invalid request origin.',
           403,
         )
-        const setCookie = (value) =>
-          res.setHeader(
-            'Set-Cookie',
-            cookie +
-              '=' +
-              value +
-              '; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age=' +
-              (value ? ttl : 0),
-          )
-        if (path === '/api/office/login') {
-          allow('login' + ip, 8)
-          allow('login-all', 90)
-          const { code } = await body(req)
-          check(typeof code === 'string')
-          const candidate = digest(code.trim())
-          const name = accounts.find(([, value]) => timingSafeEqual(value, candidate))?.[0]
-          check(name, 'That access code did not match.', 401)
+        function signIn(name, keyNumber) {
           const token = randomBytes(32).toString('base64url')
           sessions.delete(key)
           if (sessions.size >= 100) sessions.delete(sessions.keys().next().value)
-          sessions.set(token, { actor: name, until: Date.now() + ttl * 1000 })
-          setCookie(token)
-          return send(200, overview(db, name))
+          const since = Date.now()
+          const current = { actor: name, keyNumber, since, until: since + ttl }
+          sessions.set(token, current)
+          setCookie(res, '', token, ttl)
+          return send(200, workspace(current))
+        }
+        if (path === '/api/office/setup') {
+          allow('setup:' + ip, 8)
+          allow('setup-all', 90)
+          check(!session, 'Sign out before setting up another account.', 409)
+          const { code } = await body(req)
+          check(typeof code === 'string')
+          return send(200, keys.redeem(code.trim(), res))
         }
         if (path === '/api/office/logout') {
-          sessions.delete(key)
-          setCookie('')
+          if (!sessions.delete(key)) keys.cancelSetup(key)
+          setCookie(res, '', '')
           return send(200, { ok: true })
         }
+        if (path.startsWith('/api/office/passkey/')) {
+          const action = path.slice('/api/office/passkey/'.length)
+          const input = await body(req)
+          if (action === 'remove') {
+            allow('remove:' + ip, 8)
+            keys.remove(key, input)
+            return send(200, workspace(session))
+          }
+          const result = await keys.ceremony(action, req, res, key, input, ip)
+          if (action === 'login') return signIn(result.actor, result.keyNumber)
+          return send(200, result)
+        }
         check(actor, 'Session expired. Sign in again.', 401)
+        if (path === '/api/office/scout/map') {
+          allow('map:' + actor, 180)
+          const input = mapInput(await body(req))
+          check(sessions.get(key)?.until > Date.now(), 'Session expired.', 401)
+          if (
+            input.kind === 'project' ||
+            input.kind === 'inspect' ||
+            input.kind === 'trip' ||
+            input.kind === 'city'
+          )
+            allow(
+              'map:' + input.kind + ':' + actor,
+              input.kind === 'project' ? 4 : input.kind === 'city' ? 12 : 24,
+            )
+          return await sendMap(key, input)
+        }
         allow('staff' + ip, 100)
+        if (path === '/api/office/scout/review') {
+          allow('review:' + actor, 4)
+          check(req.headers['content-type'] === 'image/jpeg', 'Choose a JPEG photo.', 415)
+          check(photos.available(), 'Photo check is offline. You can still enter a field observation.', 503)
+          const bytes = await read(req, 1000000)
+          check(sessions.get(key)?.until > Date.now(), 'Session expired.', 401)
+          const result = await photos.review(cleanPhoto(bytes))
+          check(sessions.get(key)?.until > Date.now(), 'Session expired.', 401)
+          return send(200, result)
+        }
+        if (path === '/api/office/photo') {
+          allow('upload:' + ip, 12)
+          check(req.headers['content-type'] === 'image/jpeg', 'Upload a JPEG photo.', 415)
+          const bytes = await read(req, 3000000)
+          check(sessions.get(key)?.until > Date.now(), 'Session expired.', 401)
+          return send(200, storePhoto(clientDb, cleanPhoto(bytes)))
+        }
         const input = await body(req)
         check(sessions.get(key)?.until > Date.now(), 'Session expired.', 401)
-        return send(200, change(db, actor, path.slice('/api/office/'.length), input))
+        if (path === '/api/office/scout/trace') {
+          allow('trace:' + actor, 24)
+          const result = await officeTrace(clientDb, traces, actor, input)
+          check(sessions.get(key)?.until > Date.now(), 'Session expired.', 401)
+          return send(200, result)
+        }
+        if (path.startsWith('/api/office/crm/')) {
+          changeClients(clientDb, actor, path.slice('/api/office/crm/'.length), input)
+          return send(200, workspace(session))
+        }
+        return send(200, workspace(session, change(db, actor, path.slice('/api/office/'.length), input)))
       } catch (error) {
         if (error instanceof Problem) return send(error.status, { error: error.message })
         console.error('Office request failed', error.code || error.name)
@@ -135,10 +335,15 @@ if (import.meta.main) {
   process.umask(0o077)
   mkdirSync('private', { recursive: true, mode: 0o700 })
   const db = openStore('private/office.sqlite')
-  const server = officeServer(db, siteOrigin, {
-    Danny: accessFile('Danny'),
-    Russ: accessFile('Russ'),
-  })
+  const server = officeServer(
+    db,
+    siteOrigin,
+    {
+      Danny: accessFile('Danny'),
+      Russ: accessFile('Russ'),
+    },
+    clients('private/clients.sqlite'),
+  )
   const socket = './office.sock'
   if (lstatSync(socket, { throwIfNoEntry: false })?.isSocket()) unlinkSync(socket)
   server.listen(socket)

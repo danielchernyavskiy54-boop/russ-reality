@@ -1,7 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { money } from './data'
-import { amountAt, estimate, type Loan } from './math'
+import { UnitAmount } from './UnitAmount'
+import { planAmounts, planLoanAt, type PlanLoan } from './planCosts'
+import { RateNote } from './CostSources'
+import { paymentNames } from './paymentEdit'
+import { amountAt, estimate, paymentBreakdown, upfrontBreakdown, type Loan } from './math'
 
 // While editing, leave the caret and any incomplete decimal alone. Show
 // thousands separators on blur so a missing zero is easy to catch.
@@ -116,7 +120,7 @@ export function Numeric({
 export function Term({ loan, change }: { loan: Loan; change: (s: Loan) => void }) {
   return (
     <label>
-      Fixed loan term
+      Loan length (fixed rate)
       <select value={loan.years} onChange={(e) => change({ ...loan, years: Number(e.target.value) })}>
         {[10, 15, 20, 25, 30].map((y) => (
           <option key={y} value={y}>
@@ -132,8 +136,8 @@ export function DownChoices({
   change,
   invest = false,
 }: {
-  loan: Loan
-  change: (s: Loan) => void
+  loan: PlanLoan
+  change: (s: PlanLoan) => void
   invest?: boolean
 }) {
   return (
@@ -142,8 +146,11 @@ export function DownChoices({
         <button
           key={n}
           type="button"
-          aria-pressed={n === loan.percent}
-          onClick={() => change(amountAt(loan, loan.price, n))}
+          aria-pressed={loan.fixedDown === undefined && n === loan.percent}
+          onClick={() => {
+            const { fixedDown, ...terms } = loan
+            change(amountAt(terms, terms.price, n))
+          }}
         >
           {n}%
         </button>
@@ -154,110 +161,202 @@ export function DownChoices({
 
 export function Costs({
   loan: s,
+  price = s.price,
   change,
   plan = false,
   cash = false,
+  children,
 }: {
-  loan: Loan
-  change: (v: Loan) => void
+  loan: PlanLoan
+  price?: number
+  change: (v: PlanLoan) => void
   plan?: boolean
   cash?: boolean
+  children?: ReactNode
 }) {
-  const field = (key: 'tax' | 'insurance' | 'mi' | 'hoa', name: string) => (
-    <Dollars
-      label={name}
-      value={String(s[key])}
-      placeholder="0"
-      decimal
-      onChange={(v) => change({ ...s, [key]: Number(v) })}
-      max={1000000}
-    />
-  )
+  const resolved = plan ? planLoanAt(s, price, cash) : s
+  const m = estimate(resolved)
+  const values = { tax: m.annualTax, insurance: m.annualInsurance, mi: m.mi, hoa: s.hoa }
+  const includeMi = !cash && resolved.percent < 20
+  const custom = resolved.tax !== null || resolved.insurance !== null || (includeMi && resolved.mi !== null)
+  const field = (key: 'tax' | 'insurance' | 'mi' | 'hoa', name: string) => {
+    if (key !== 'hoa') {
+      const rateKey = ({ tax: 'taxRate', insurance: 'insuranceRate', mi: 'miRate' } as const)[key]
+      return (
+        <UnitAmount
+          label={key === 'mi' ? 'Mortgage insurance' : name}
+          automatic={resolved[key] === null}
+          value={String(resolved[key] ?? values[key])}
+          rate={s[rateKey]}
+          base={key === 'mi' ? m.loan : price}
+          of={key === 'mi' ? 'loan' : 'home price'}
+          monthly={key === 'mi'}
+          max={1000000}
+          placeholder="Auto"
+          onChange={(value, rate) =>
+            change({ ...s, [key]: value === '' || rate !== undefined ? null : +value, [rateKey]: rate })
+          }
+        />
+      )
+    }
+    return (
+      <Dollars
+        label={name}
+        value={String(s.hoa)}
+        placeholder="0"
+        decimal
+        onChange={(v) => change({ ...s, hoa: Number(v) })}
+        max={1000000}
+      />
+    )
+  }
   return (
     <details className="assume">
       <summary>
-        {plan ? 'Adjust these estimates' : 'Taxes, insurance, HOA & closing costs'}
+        {children
+          ? 'View and adjust costs'
+          : plan
+            ? 'Edit cost estimates'
+            : 'Taxes, insurance, HOA & closing costs'}
         <ChevronDown size={19} />
       </summary>
+      {children}
       <div className="fields">
         {plan && !cash && (
           <>
-            <Numeric
-              label="Down payment (%)"
-              max={99.999}
-              value={s.percent}
-              onChange={(v) => change(amountAt(s, s.price, v))}
+            <UnitAmount
+              label="Down payment"
+              maxRate={99.999}
+              base={price}
+              of="home price"
+              value={String(s.fixedDown ?? m.down)}
+              rate={s.fixedDown === undefined ? s.percent : undefined}
+              onChange={(amount, rate) =>
+                change({
+                  ...s,
+                  fixedDown: rate === undefined && amount !== '' ? +amount : undefined,
+                  percent: rate ?? 0,
+                })
+              }
             />
-            <Numeric label="Interest rate (%)" value={s.rate} onChange={(rate) => change({ ...s, rate })} />
+            <Numeric
+              label="Interest rate (%)"
+              value={s.rate}
+              onChange={(rate) => change({ ...s, rate, customRate: true })}
+            />
             <Term loan={s} change={change} />
           </>
         )}
-        <Numeric
-          label="Closing costs (% of price)"
-          value={s.closing}
-          onChange={(closing) => change({ ...s, closing })}
+        <UnitAmount
+          label="Closing costs"
+          base={price}
+          of="home price"
+          value={String(s.fixedClosing ?? m.closing)}
+          rate={s.fixedClosing === undefined ? s.closing : undefined}
+          onChange={(amount, rate) =>
+            change({
+              ...s,
+              fixedClosing: rate === undefined && amount !== '' ? +amount : undefined,
+              closing: rate ?? 0,
+            })
+          }
         />
-        {field('tax', 'Annual property tax ($)')}
-        {field('insurance', 'Annual home insurance ($)')}
-        {!cash && s.percent < 20 && field('mi', 'Monthly mortgage insurance ($)')}
-        {field('hoa', plan ? 'Example HOA ($/mo)' : 'Monthly HOA ($)')}
+        {field('tax', 'Annual property tax')}
+        {field('insurance', 'Annual home insurance')}
+        {includeMi && field('mi', 'Monthly mortgage insurance')}
+        {field('hoa', plan ? 'Est. HOA dues ($/mo)' : 'HOA dues ($/mo)')}
       </div>
+      {custom && (
+        <button
+          className="lineLink"
+          type="button"
+          onClick={() => {
+            const { taxRate, insuranceRate, miRate, ...terms } = s
+            change({ ...terms, tax: null, insurance: null, mi: null })
+          }}
+        >
+          Use estimated taxes and insurance
+        </button>
+      )}
       <p className="fine">
-        Tax and insurance amounts are fixed examples. Replace them with a property tax bill and quotes.{' '}
-        {plan && 'Each sample home uses its own HOA dues in the search. '}
-        {!cash && 'This conventional example drops mortgage insurance at 20% down. Loan programs vary.'}
+        Enter dollars for a fixed amount. Choose % to let the cost change with the price or loan. Clear a tax
+        or insurance field to restore the estimate.
       </p>
-      {!cash && (
-        <a className="lineLink" href="https://www.freddiemac.com/pmms" target="_blank" rel="noreferrer">
-          Check weekly rates at Freddie Mac
-        </a>
+      {plan && !cash && !children && <RateNote loan={s} change={change} />}
+      {plan && (
+        <p className="fine">Search results use the homeowners association (HOA) dues for each home.</p>
       )}
     </details>
   )
 }
 
-export function PaymentLines({ loan: s, children }: { loan: Loan; children?: ReactNode }) {
+type MonthlyField = 'pi' | 'tax' | 'insurance' | 'mi' | 'hoa'
+export function PaymentLines({
+  loan: s,
+  children,
+  editAmount,
+}: {
+  loan: Loan
+  children?: ReactNode
+  editAmount?: (field: MonthlyField, amount: number) => ReactNode
+}) {
   const m = estimate(s)
-  const pieces: [string, number, string][] = [
-    ['Principal & interest', m.pi, '#d6ae66'],
-    ['Property tax', s.tax / 12, '#8ca59d'],
-    ['Home insurance', s.insurance / 12, '#d4ceba'],
-    ['Mortgage insurance', m.mi, '#cd865b'],
-    ['HOA dues', s.hoa, '#8b94b7'],
+  const parts = paymentBreakdown(m)
+  const pieces: [MonthlyField, string][] = [
+    ['pi', '#d6ae66'],
+    ['tax', '#8ca59d'],
+    ['insurance', '#d4ceba'],
+    ['mi', '#cd865b'],
+    ['hoa', '#8b94b7'],
   ]
   return (
     <div className="monthlyLines">
       <div className="paymentStripe" aria-hidden="true">
-        {pieces.map(([k, v, color]) => (
-          <span key={k} style={{ background: color, flex: v }} />
+        {pieces.map(([key, color]) => (
+          <span key={key} style={{ background: color, flex: parts[key] }} />
         ))}
       </div>
       <dl>
-        {pieces.map(
-          ([k, v, color]) =>
-            (s.percent !== 100 || !['Principal & interest', 'Mortgage insurance'].includes(k)) && (
-              <div key={k}>
-                <dt>
-                  <i style={{ background: color }} />
-                  {k}
-                </dt>
-                <dd>{money(v)}</dd>
-              </div>
-            ),
-        )}
+        {pieces.map(([key, color]) => {
+          if (s.percent === 100 && (key === 'pi' || key === 'mi')) return null
+          const off = key === 'mi' && s.percent >= 20
+          return (
+            <div key={key}>
+              <dt>
+                <i style={{ background: color }} />
+                {off && editAmount ? (
+                  <span>
+                    Mortgage insurance<small>None in this example at 20% down or more</small>
+                  </span>
+                ) : (
+                  paymentNames[key]
+                )}
+              </dt>
+              <dd>{editAmount && !off ? editAmount(key, parts[key]) : money(parts[key])}</dd>
+            </div>
+          )
+        })}
       </dl>
       {children}
-      <small>Rounded estimates. Utilities, repairs and maintenance are separate.</small>
+      {m.loan > 0 && parts.pi > 0 && (
+        <small className="firstPayment">
+          In the first month, {money(parts.pi)} goes to the loan. Of that, {money(parts.principal)} pays down
+          the {money(upfrontBreakdown(m).loan)} you borrowed and {money(parts.interest)} goes to interest.
+          {s.rate > 0 && ' Over time, more of each payment pays down the loan.'}
+        </small>
+      )}
+      <small>Amounts are rounded. Budget separately for utilities, repairs and upkeep.</small>
     </div>
   )
 }
-export function loanLine(s: Loan) {
+export function loanLine(s: Loan, input: PlanLoan = s) {
+  const { down, closing } = planAmounts(input)
   return (
     (s.percent === 100
       ? 'Cash purchase'
-      : +s.percent.toFixed(3) + '% down at ' + s.rate + '% for ' + s.years + ' years') +
+      : down + ' down · ' + s.rate + '% interest · ' + s.years + ' years') +
     ' · ' +
-    s.closing +
-    '% closing costs'
+    closing +
+    ' closing costs'
   )
 }

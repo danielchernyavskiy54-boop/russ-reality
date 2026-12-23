@@ -1,0 +1,324 @@
+/* The pilot is a subview of Reports, on the same private CRM data. */
+.rr-reportmode {
+  width: fit-content;
+}
+.rr-marketing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  container: campaign / inline-size;
+}
+.rr-marketing .rr-mover {
+  color: #ffc399;
+}
+.rr-mheading,
+.rr-moffer,
+.rr-mspend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 9px;
+}
+.rr-mheading > span,
+.rr-moffer > span {
+  color: var(--dim);
+  font-size: 0.84rem;
+}
+.rr-mheading small {
+  margin-top: 4px;
+}
+.rr-msummary {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr 1.1fr;
+  padding: 24px 0;
+}
+.rr-msummary > div {
+  padding: 0 var(--inside);
+}
+.rr-msummary > div + div {
+  border-left: 1px solid var(--line);
+}
+.rr-msummary span,
+.rr-mresults span,
+.rr-mspend span,
+.rr-mlink label {
+  color: #c3c8ce;
+  font-size: 0.86rem;
+}
+.rr-msummary strong {
+  display: block;
+  margin: 7px 0 9px;
+  font-size: clamp(1.38rem, 2.75cqw, 2.2rem);
+  line-height: 1.14;
+  font-weight: 550;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.rr-msummary em {
+  font:
+    450 0.84rem/1.35 'DM Sans Variable',
+    sans-serif;
+  color: var(--dim);
+  letter-spacing: 0;
+}
+.rr-mbudget strong {
+  color: var(--gold);
+}
+.rr-mbar {
+  display: flex;
+  height: 6px;
+  background: var(--line);
+  margin: 0 0 7px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.rr-mbar i:first-child,
+.rr-mchannels button:nth-of-type(1) {
+  --tone: #e1bf81;
+}
+.rr-mbar i:nth-child(2),
+.rr-mchannels button:nth-of-type(2) {
+  --tone: #a4beeb;
+}
+.rr-mbar i:nth-child(3),
+.rr-mchannels button:nth-of-type(3) {
+  --tone: #9ecbbc;
+}
+.rr-mbar i:nth-child(4),
+.rr-mchannels button:nth-of-type(4) {
+  --tone: #e3a786;
+}
+.rr-mbar i {
+  background: var(--tone);
+}
+.rr-mgrid {
+  display: grid;
+  grid-template-columns: 1fr 1.08fr;
+  gap: var(--gap);
+  align-items: start;
+}
+.rr-mchannels h3,
+.rr-moffer {
+  display: flex;
+  align-items: center;
+  min-height: 71px;
+  padding: 14px var(--inside);
+}
+.rr-mchannels button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(48px, auto) 17px;
+  align-items: center;
+  width: 100%;
+  gap: 13px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  padding: 15px var(--inside);
+  min-height: 91px;
+}
+.rr-mchannels button[aria-pressed='true'],
+.rr-mchannels button:hover {
+  background: var(--raised);
+}
+.rr-mchannels button[aria-pressed='true'] {
+  box-shadow: inset 3px 0 var(--tone);
+}
+.rr-mchannels button:focus-visible,
+.rr-mresults button:focus-visible {
+  outline-offset: -3px;
+}
+.rr-mchannels b,
+.rr-mresults b,
+.rr-mspend b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.rr .rr-mchannel .rr-meach {
+  color: var(--tone);
+}
+.rr .rr-msummary .rr-mafter {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.79rem;
+  overflow-wrap: anywhere;
+}
+.rr-mchannels small {
+  margin-top: 3px;
+}
+.rr-micon {
+  display: grid;
+  place-items: center;
+  background-color: color-mix(in srgb, var(--tone) 10%, transparent);
+  color: var(--tone);
+  width: 39px;
+  height: 39px;
+  border-radius: 9px;
+}
+.rr-mamount {
+  text-align: right;
+  max-width: 125px;
+}
+.rr-mchannels button > svg,
+.rr-mresults svg {
+  color: var(--dim);
+}
+.rr-mchannels button[aria-pressed='true'] > svg {
+  color: var(--tone);
+}
+.rr .rr-moffer select {
+  appearance: none;
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 16px;
+  font-size: 0.85rem;
+  max-width: 100%;
+  min-height: 40px;
+  padding-block: 8px;
+}
+.rr-mresults {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-block: 1px solid var(--line);
+}
+.rr-mresults > * {
+  display: block;
+  width: 100%;
+  padding: 12px var(--inside);
+  text-align: left;
+}
+.rr-mresults > :nth-child(n + 3) {
+  border-top: 1px solid var(--line);
+}
+.rr-mresults > :nth-child(even) {
+  border-left: 1px solid var(--line);
+}
+.rr-mresults b {
+  font-size: 1.15rem;
+  margin-top: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.rr-mresults button:hover {
+  background: var(--raised);
+}
+.rr-mspend {
+  padding: 4px var(--inside);
+  border-bottom: 1px solid var(--line);
+}
+.rr-mspend b {
+  margin-left: 6px;
+  color: var(--paper);
+}
+.rr-mlink {
+  display: grid;
+  gap: 11px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--inside);
+}
+.rr-mlink input {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  color: var(--paper);
+}
+.rr-mlink small {
+  overflow-wrap: anywhere;
+}
+.rr-mlink a {
+  text-decoration: none;
+}
+.rr-mnote {
+  font-size: 0.88rem;
+  color: var(--dim);
+}
+.rr-mnote summary {
+  padding: 9px 0;
+  width: fit-content;
+  max-width: 100%;
+  cursor: pointer;
+}
+.rr .rr-mnote p {
+  max-width: 90ch;
+  margin: 5px 0;
+}
+@container campaign (max-width: 790px) {
+  .rr-mgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rr-mchannels {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rr-mchannels h3 {
+    grid-column: 1 / -1;
+    min-height: 56px;
+  }
+  .rr-mchannels button {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 14px;
+  }
+  .rr-mchannels button:nth-of-type(even) {
+    border-left: 1px solid var(--line);
+  }
+  .rr-mchannels .rr-micon,
+  .rr-mchannels button > svg {
+    display: none;
+  }
+  .rr-msummary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0;
+  }
+  .rr-msummary > div {
+    padding: 16px;
+  }
+  .rr-msummary > div:nth-child(3) {
+    border-left: 0;
+  }
+  .rr-msummary > div:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+}
+@container campaign (max-width: 560px) {
+  .rr-mchannels button {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .rr-mamount {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+    max-width: none;
+    text-align: left;
+  }
+  .rr-mamount small {
+    font-size: 0.76rem;
+  }
+  .rr-mchannels .rr-mamount b {
+    font-size: 0.84rem;
+  }
+  .rr-mheading > span {
+    display: none;
+  }
+  .rr-mchannels small {
+    font-size: 0.79rem;
+  }
+  .rr-moffer {
+    min-height: 57px;
+  }
+  .rr-msummary > div {
+    padding: 14px;
+  }
+  .rr-mspend {
+    gap: 0 7px;
+  }
+  .rr-mlink .rr-btn {
+    padding-inline: 11px;
+  }
+  .rr .rr-mlink input {
+    font-size: 1rem;
+  }
+}

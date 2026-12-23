@@ -7,6 +7,6 @@ export function rememberCampaign(search: string) {
     if (value && /^[a-zA-Z0-9_-]{1,60}$/.test(value)) labels[key.slice(4)] = value
   }
 }
-export function campaignLabel() {
-  return [labels.source, labels.medium, labels.campaign].filter(Boolean).join(' / ')
+export function campaign() {
+  return { ...labels }
 }

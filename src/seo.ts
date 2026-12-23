@@ -1,94 +1,197 @@
 import { homes, photo, base } from './data.ts'
-import { articles } from './editorial.ts'
+import { articles, publishedGuides } from './editorial.ts'
 
 const sections: Record<string, [string, string, string?]> = {
   '/': [
     'Southwest Missouri Real Estate',
-    'Search sample homes in Springfield, Nixa, Ozark and nearby communities. Compare monthly costs and plan your next step with Russ Realty Group.',
+    'Compare sample homes in Springfield, Nixa and Ozark. Estimate your monthly payment or ask Russ what similar homes near you sold for.',
   ],
   '/buy': [
     'Homes for Sale in Southwest Missouri',
-    'Search by city, ZIP code, price or acreage. Explore illustrative properties and estimate payments for each home.',
+    'Browse sample homes by city, ZIP code, price or acreage. Compare monthly costs and ask Russ which similar homes are for sale.',
     'home-2.jpg',
   ],
   '/invest': [
     'Southwest Missouri Investment Properties',
-    'Explore sample investment properties and compare expected monthly housing expenses.',
+    'Compare sample investment properties in Southwest Missouri. Estimate monthly costs and see which questions to ask before you buy.',
     'hero.jpg',
   ],
   '/sell': [
-    'Selling a Home in Southwest Missouri',
-    'Build a selling plan, estimate net proceeds and compare offers. Ask Russ to review nearby sales for your Southwest Missouri home.',
+    'Missouri Home Sale Proceeds Calculator',
+    'Selling in Southwest Missouri? Compare two offers and estimate what you’d keep after your mortgage payoff, repairs, fees and closing costs.',
     'home-3.jpg',
   ],
   '/sold': [
-    'Sold Homes Portfolio Preview',
-    'See how Russ Realty Group could present a sold home. All properties in the preview are illustrative.',
+    'Sold Homes in Southwest Missouri',
+    'Ask Russ about recent home sales in Southwest Missouri and how a home’s location, size and condition can affect the price.',
     'interior.jpg',
   ],
   '/financing': [
-    'Mortgage Calculator for Missouri Homebuyers',
-    'Compare fixed loan terms, cash at closing and monthly costs including taxes, insurance and HOA fees.',
+    'Missouri Mortgage Calculator with Taxes & Insurance',
+    'Estimate your monthly payment and cash to close. Enter your own tax bill, insurance and HOA dues, then compare costs with and without Missouri assistance.',
     'kitchen.jpg',
   ],
   '/funding': [
-    'Missouri Down Payment Help for Homebuyers',
-    'Explore Missouri First Place and Next Step assistance, local housing counseling and the costs of buying a first home.',
+    'Missouri Home Loans & Down Payment Assistance',
+    'Compare FHA, VA, USDA and conventional loans. See how Missouri’s First Place and Next Step programs could help with a down payment or closing costs.',
     'interior.jpg',
   ],
   '/about': [
-    'Meet Russ in Southwest Missouri',
-    'Learn about Russ Realty Group, its affiliation with The Agency Real Estate and how to reach Russ.',
+    'Ruslan “Russ” Prisyazhnyuk, Southwest Missouri Agent',
+    'Meet Russ, a real estate agent with The Agency Real Estate. Learn how his experience owning rentals shapes his advice to buyers and sellers in Southwest Missouri.',
   ],
   '/insights': [
-    'Southwest Missouri Homebuyer Guides & Springfield Market',
-    'Follow Springfield metro home price trends and local home values with sources, dates and guides to buying and selling.',
+    'Southwest Missouri Buyer and Seller Guides',
+    'Buying or selling near Springfield, Nixa or Ozark? Check local prices, compare mortgage offers and learn what to look for before you sign.',
     'home-3.jpg',
   ],
   '/contact': [
-    'Contact Russ Realty Group',
-    'Call Russ at 417-501-5311 for questions about buying, selling or investing in Southwest Missouri.',
+    'Contact Russ in Southwest Missouri',
+    'Call Russ at 417-501-5311 or send a question about buying, selling or investing in Springfield, Nixa, Ozark and the surrounding area.',
   ],
   '/plan': [
     'Build a Home Buying Plan',
-    'Compare a monthly budget with upfront costs, see matching Southwest Missouri home examples and plan your next three steps. No email required.',
+    'Enter your monthly budget and savings to estimate a home price. See sample homes that fit and three steps to take next. No email required.',
     'home-2.jpg',
   ],
   '/valuation': [
     'Prepare for a Missouri Home Pricing Review',
-    'Plan a sale in three steps. Get a checklist based on your property, timing and priorities and prepare for a pricing review with Russ.',
+    'Tell us about your property, recent work and timing. Get a three-step selling plan and see what to bring to a pricing review with Russ.',
     'kitchen.jpg',
   ],
   '/saved': [
     'Compare Saved Homes',
-    'Compare two saved homes by monthly estimate, upfront costs, dues and features on this device.',
+    'Compare two homes saved in this browser. See the price, monthly costs, cash upfront and features side by side.',
   ],
-  '/privacy': ['Privacy', 'How this preview handles saved homes, calculators and email drafts.'],
-  '/terms': ['Terms and copyright', 'Preview terms, property information and copyright concerns.'],
-  '/admin': ['Office sign-in', 'Private preview workspace for Russ and the site administrator.'],
-  '/credits': ['Image Credits', 'Sources for the illustrative home photography used in this preview.'],
+  '/privacy': ['Privacy', 'See what stays in your browser and what Russ receives when you send a question.'],
+  '/terms': [
+    'Terms and copyright',
+    'How to use sample homes, cost estimates and local data, and where to send a correction or copyright question.',
+  ],
+  '/admin': ['Office sign-in', 'Private workspace for Russ and the site administrator.'],
+  '/credits': [
+    'Image Credits',
+    'Photo credits and information about the home illustrations in this preview.',
+  ],
 }
 export const paths = [
   ...Object.keys(sections),
   ...homes.map((h) => '/homes/' + h.id),
   ...articles.map((a) => '/insights/' + a.id),
 ]
-export function metadata(path: string) {
+// New pages, sample listings and personal plans are excluded unless explicitly reviewed.
+export const indexablePaths = [
+  '/financing',
+  '/funding',
+  '/sell',
+  '/about',
+  '/contact',
+  '/insights',
+  ...Object.keys(publishedGuides).map((slug) => '/insights/' + slug),
+]
+export const siteRobots = 'User-agent: *\nAllow: /\nSitemap: ' + base + '/sitemap.xml\n'
+export const privateRobots = 'noindex,nofollow,noarchive'
+export function metadata(path: string, preview = false, search = '') {
   const home = homes.find((h) => path === '/homes/' + h.id)
   const article = articles.find((a) => path === '/insights/' + a.id)
+  const canIndex =
+    !preview &&
+    indexablePaths.includes(path) &&
+    paths.includes(path) &&
+    !new URLSearchParams(search).has('home')
+  const robots =
+    preview || path === '/admin'
+      ? privateRobots
+      : canIndex
+        ? 'index,follow,max-image-preview:large'
+        : 'noindex,follow'
   const [name, description, img] =
-    sections[path] ||
+    (Object.hasOwn(sections, path) && sections[path]) ||
     (home
-      ? [
-          home.name + ' in ' + home.city + ', MO',
-          'Illustrative listing. ' + home.copy.split('. ')[0] + '.',
-          undefined,
-        ]
+      ? [home.name + ' in ' + home.city + ', MO', 'Sample home. ' + home.copy.split('. ')[0] + '.', undefined]
       : article
         ? [article.title, article.excerpt, undefined]
         : ['Page unavailable', 'Russ Realty Group', undefined])
   const url = base + path
   const image = base + (home ? photo(home) : article?.image || '/assets/' + (img || 'ozarks.webp'))
   const title = name + ' | Russ Realty Group'
-  return { name, url, title, description, image, article: !!article }
+  const info = { name, url, title, description, image, article: !!article }
+  return { ...info, robots, json: canIndex ? structuredData(path, info) : null }
+}
+
+function structuredData(
+  path: string,
+  {
+    name,
+    url,
+    description,
+    image,
+    article,
+  }: { name: string; url: string; description: string; image: string; article: boolean },
+) {
+  const publisher = {
+    '@type': 'Organization',
+    '@id': base + '/about#organization',
+    name: 'Russ Realty Group',
+    url: base + '/about',
+    telephone: '+14175015311',
+    email: 'russ@yourpropertyagency.com',
+  }
+  const type =
+    path === '/about'
+      ? 'AboutPage'
+      : path === '/contact'
+        ? 'ContactPage'
+        : path === '/insights'
+          ? 'CollectionPage'
+          : 'WebPage'
+  return {
+    '@context': 'https://schema.org',
+    '@type': type,
+    '@id': url + '#page',
+    url,
+    name,
+    description,
+    inLanguage: 'en-US',
+    publisher,
+    ...(path === '/about' || path === '/contact'
+      ? {
+          mainEntity: {
+            '@type': 'Person',
+            '@id': base + '/about#russ',
+            name: 'Ruslan Prisyazhnyuk',
+            alternateName: 'Russ',
+            url: base + '/about',
+            jobTitle: 'Real estate agent',
+            worksFor: {
+              '@type': 'Organization',
+              name: 'The Agency Real Estate',
+              url: 'https://yourpropertyagency.com/',
+            },
+          },
+        }
+      : {}),
+    ...(article
+      ? {
+          mainEntity: {
+            '@type': 'Article',
+            '@id': url + '#article',
+            mainEntityOfPage: { '@id': url + '#page' },
+            headline: name,
+            description,
+            image,
+            url,
+            author: { '@id': publisher['@id'] },
+            publisher: { '@id': publisher['@id'] },
+          },
+          breadcrumb: {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Buyer and seller guides', item: base + '/insights' },
+              { '@type': 'ListItem', position: 2, name },
+            ],
+          },
+        }
+      : {}),
+  }
 }

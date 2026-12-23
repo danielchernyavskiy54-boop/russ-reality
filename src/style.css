@@ -956,7 +956,7 @@ summary {
 summary::-webkit-details-marker {
   display: none;
 }
-details[open] summary svg {
+details[open] > summary svg {
   transform: rotate(180deg);
 }
 details .fields {
@@ -1672,63 +1672,19 @@ progress::-webkit-progress-value {
   margin-bottom: 24px;
 }
 .browse .intro h1,
-.financePage .intro h1,
+.financePage h1,
 .funding h1,
 .trend h2,
 .split h1 {
   font-size: clamp(2.7rem, 4.6vw, 5rem);
 }
-.browse .intro .eyebrow,
-.financePage .intro .eyebrow {
+.browse .intro .eyebrow {
   margin-bottom: 10px;
 }
-.funding {
-  max-width: 850px;
-}
-.needList {
-  border-top: 1px solid var(--rule);
-  margin-top: 36px;
-}
-.needList section {
-  border-bottom: 1px solid var(--rule);
-}
-.needList section > button {
-  font-size: clamp(1.1rem, 1.65vw, 1.35rem);
-  justify-content: space-between;
-  text-align: left;
-  font-weight: 500;
-  padding: 23px 0;
-  width: 100%;
-}
-.needList section > button[aria-expanded='true'] {
-  color: var(--bronze);
-}
-.needList section > button[aria-expanded='true'] svg {
-  transform: rotate(180deg);
-}
-.needList section > div {
-  padding: 0 0 32px;
-}
-.needList section p:first-child {
-  margin-top: 0;
-}
-.needList p,
-.counselor p {
-  margin: 14px 0 18px;
-}
-.needList p a,
-.counselor a,
 .localData a:not(.lineLink) {
   text-decoration: underline;
   text-decoration-color: #bc9757;
   text-underline-offset: 4px;
-}
-.counselor {
-  margin-bottom: 28px;
-  font-size: 0.97rem;
-}
-.counselor summary {
-  font-weight: 500;
 }
 .trend {
   display: grid;
@@ -1789,18 +1745,15 @@ progress::-webkit-progress-value {
 .localData .newsItem small {
   display: block;
 }
-.financePage .intro .lineLink {
-  margin-top: 12px;
+.financePage {
+  padding-top: clamp(16px, 3.6vw, 64px);
 }
 .financePage .calcGrid {
   margin-top: 0;
 }
 .financePage .calc {
-  padding-top: 8px;
+  padding-top: 0;
   border-top: 0;
-}
-.financePage .intro {
-  margin-bottom: 26px;
 }
 .rateTools .lineLink {
   font-size: 0.9rem;
@@ -1920,15 +1873,6 @@ progress::-webkit-progress-value {
   }
   .trend small {
     font-size: 0.81rem;
-  }
-  .needList section > button {
-    padding: 19px 0;
-  }
-  .goalIntro p {
-    font-size: 1rem;
-  }
-  .needList {
-    margin-top: 18px;
   }
   .listing .info {
     padding-top: 20px;

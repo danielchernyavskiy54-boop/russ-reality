@@ -3,26 +3,36 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, ChevronDown, Phone } from 'lucide-react'
 import { money } from './data'
 import { Dollars } from './CostTools'
+import { ProceedsSources } from './CostSources'
 import { useJourney } from './Journey'
-import { emptyAlternative, compareOffer, emptyProceeds, proceeds, type SaleFields } from './proceeds'
+import { UnitAmount } from './UnitAmount'
+import { priced } from './amounts'
+import {
+  emptyAlternative,
+  compareOffer,
+  emptyProceeds,
+  proceeds,
+  saleAmounts,
+  type SaleCost,
+} from './proceeds'
 
 const decisions = [
   {
     label: 'Pricing',
     image: 'home-1',
     alt: 'Illustrative home and front drive',
-    title: 'Which sales tell you the most?',
-    copy: 'Ask Russ to show you the closest recent sales. A finished basement, a larger lot or a new roof can make two houses on the same street very different comparisons.',
-    ask: 'Which sale would a buyer point to when negotiating with me?',
+    title: 'Which sales help set your price?',
+    copy: 'Start with nearby homes that sold recently. Even on the same street, a finished basement, a larger lot or a new roof can change what a buyer will pay.',
+    ask: 'Which home is most like mine, and what did it sell for?',
     link: '/contact?topic=Valuation',
-    action: 'Ask Russ for a pricing review',
+    action: 'Request a pricing review',
   },
   {
     label: 'Listing prep',
     image: 'kitchen',
     alt: 'Illustrative kitchen with a large island',
     title: 'What will buyers see first?',
-    copy: 'Walk from the curb to the kitchen. Pick a lead photo, decide which features deserve a closer look and list the work a buyer can’t see, like new wiring or a replacement furnace.',
+    copy: 'Walk from the curb to the kitchen. What would you photograph first? Make a list of the updates a photo can’t show, like new wiring or a new furnace.',
     ask: 'What’s worth fixing before photos, and what can wait?',
     link: '/insights/prepare-to-sell',
     action: 'Prepare for listing photos',
@@ -32,8 +42,8 @@ const decisions = [
     image: 'home-5',
     alt: 'Illustrative covered patio at twilight',
     title: 'Is the higher offer better?',
-    copy: 'An offer with a larger price can leave less after credits and repairs. Compare both totals, then look at inspection terms, financing and when each buyer can close.',
-    ask: 'Which offer leaves enough for my next move, and on what date?',
+    copy: 'A higher offer can leave you with less if the buyer asks you to cover repairs or closing costs. Compare what you’d keep, then check each buyer’s financing, inspection terms and closing date.',
+    ask: 'How much would I have for my next home, and when?',
     link: '#proceeds',
     action: 'Compare two offers',
   },
@@ -88,8 +98,8 @@ export function Sell() {
             <br /> home <em>sell for?</em>
           </h1>
           <p>
-            Start with what you’ve updated and when you’d like to move. Get a checklist for your pricing
-            review in three steps.
+            Selling in Southwest Missouri? Prepare for a pricing review with Russ, or compare two offers to
+            see what you’d keep at closing.
           </p>
           <div className="actions">
             <Link className="btn gold" to="/valuation">
@@ -101,7 +111,7 @@ export function Sell() {
               <ArrowRight size={17} />
             </Link>
             <a href="#proceeds" className="lineLink">
-              Estimate my proceeds
+              See what I’d keep
             </a>
           </div>
           <small>No address or email needed to start.</small>
@@ -111,10 +121,10 @@ export function Sell() {
       <section className="saleBlock" id="proceeds">
         <div className="wrap section">
           <div className="eyebrow">Seller proceeds calculator</div>
-          <h2>What might you keep?</h2>
+          <h2>What could you keep?</h2>
           <p>
-            Try a sale price and subtract what you’d pay out. Use your own estimates. Enter zero for costs
-            that don’t apply.
+            Enter a sale price. We’ll subtract your debts on the property and the cost of selling. Enter zero
+            for anything that doesn’t apply.
           </p>
           <Proceeds />
         </div>
@@ -141,9 +151,9 @@ export function Sell() {
               <ChevronDown size={18} />
             </summary>
             <p>
-              Ask to see recent nearby sales with similar finished space, land and condition. Bring dates
-              and receipts for major work. A pricing review helps you decide on an asking range. This
-              calculator only uses the sale price you enter.
+              Russ can compare your home with nearby homes that sold recently. Size, lot, condition and
+              updates all matter. Bring dates and receipts for major work. The calculator above uses your
+              price. It can’t tell you what the home is worth.
             </p>
             <Link className="lineLink" to="/valuation">
               Prepare for a pricing review
@@ -151,12 +161,27 @@ export function Sell() {
           </details>
           <details>
             <summary>
+              How do I compare two offers?
+              <ChevronDown size={18} />
+            </summary>
+            <p>
+              Enter the first price and each cost above. Include any repairs or closing costs you agreed to
+              cover for the buyer. Choose “Compare another offer” and enter the second price and credits.
+              Compare what you’d keep, then look at each closing date and what could let the buyer back out.
+            </p>
+            <a className="lineLink" href="#proceeds">
+              Compare offers in the seller calculator
+            </a>
+          </details>
+          <details>
+            <summary>
               Should I make repairs before listing?
               <ChevronDown size={18} />
             </summary>
             <p>
-              Start with a walk-through. Separate safety or maintenance concerns from cosmetic updates, then
-              compare the cost and time involved with your target launch date.
+              Walk through the home with Russ. Flag safety issues and overdue maintenance first. Before
+              spending money on paint or finishes, ask what buyers are likely to notice and how long the work
+              would take.
             </p>
             <Link className="lineLink" to="/insights/prepare-to-sell">
               Prepare for listing photos
@@ -168,11 +193,11 @@ export function Sell() {
               <ChevronDown size={18} />
             </summary>
             <p>
-              Work back from the day you need the keys. Check the sale proceeds, which dates can move and
-              what you’d do if closing is delayed.
+              Start with the day you need the keys. Find out when you’ll get the money from your sale and make
+              a backup plan in case either closing moves.
             </p>
             <Link className="lineLink" to="/insights/buy-and-sell">
-              Coordinate a sale and purchase
+              Plan a sale and purchase
             </Link>
           </details>
         </div>
@@ -181,22 +206,31 @@ export function Sell() {
   )
 }
 
-function Proceeds() {
-  const { saleCosts: s, setSaleCosts: change, alternative, compare, update, buyer, go, step } = useJourney()
+export function Proceeds({ office = false }: { office?: boolean }) {
+  const { saleCosts, setSaleCosts: change, alternative, compare, update, buyer, go, step } = useJourney()
+  const [resetKey, resetFields] = useState(0)
+  const s = saleAmounts(saleCosts)
   const other = compareOffer(s, alternative)
   const navigate = useNavigate()
   const m = proceeds(s)
-  const field = (key: keyof SaleFields, label: string) => (
-    <Dollars
+  const cost = (key: SaleCost, label: string) => (
+    <UnitAmount
       label={label}
       value={s[key]}
-      onChange={(v) => change({ ...s, [key]: v })}
-      placeholder="Amount"
+      rate={s.rates?.[key]}
+      base={+s.price}
+      of="sale price"
+      missing="Enter a sale price before choosing %."
+      onChange={(value, rate) => change({ ...s, [key]: value, rates: { ...s.rates, [key]: rate } })}
     />
+  )
+  const field = (key: 'price' | 'payoff', label: string) => (
+    <Dollars label={label} value={s[key]} onChange={(v) => change({ ...s, [key]: v })} placeholder="Amount" />
   )
   const ready = m.hasPrice && s.payoff !== ''
   const result = m.net
   const reset = () => {
+    resetFields((key) => key + 1)
     change(emptyProceeds)
     compare(emptyAlternative)
   }
@@ -209,45 +243,20 @@ function Proceeds() {
   }
   return (
     <div className="sellerTool">
-      <div className="saleFields">
+      <div className="saleFields" key={resetKey}>
         <div className="fields">
           {field('price', 'Possible sale price')}
-          {field('payoff', 'Loan payoff & liens')}
+          {field('payoff', 'Debts on the home')}
         </div>
         <small>
-          Use the payoff for your expected closing date.{' '}
-          <a
-            className="payoffGuide"
-            href="https://www.consumerfinance.gov/ask-cfpb/what-is-a-payoff-amount-and-is-it-the-same-as-my-current-balance-en-205/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Why it can differ from your balance
-          </a>
+          Ask your lender what you’ll owe on closing day. Add any other debts tied to the home. Enter costs
+          below in dollars or as a percentage of the sale price.
         </small>
         <div className="fields">
-          {field('fees', 'Agreed brokerage fees')}
-          {field('closing', 'Other closing costs')}
+          {cost('fees', 'Broker fees')}
+          {cost('closing', 'Other closing costs')}
         </div>
-        {field('credits', 'Buyer credits & repairs you’ll cover')}
-        <details>
-          <summary>
-            Which costs should I include?
-            <ChevronDown size={18} />
-          </summary>
-          <p>
-            Enter fees in dollars using the terms you negotiate. For other costs, include estimated title or
-            settlement charges, tax adjustments and other sale expenses. Count each item once.
-          </p>
-          <a
-            className="lineLink"
-            href="https://myhome.freddiemac.com/selling/costs-of-selling"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Freddie Mac’s selling cost guide
-          </a>
-        </details>
+        {cost('credits', 'Buyer costs & repairs you’ll cover')}
         <button className="lineLink" onClick={reset}>
           Clear amounts
         </button>
@@ -257,30 +266,27 @@ function Proceeds() {
           <small>
             {m.complete
               ? m.net < 0
-                ? 'Estimated shortfall'
-                : 'Estimated net proceeds'
+                ? 'You may need to bring'
+                : 'You could keep'
               : ready
-                ? 'Subtotal before missing costs'
+                ? 'Before remaining costs'
                 : 'Your estimate'}
           </small>
           <strong>{ready ? money(m.complete ? Math.abs(result) : result) : '—'}</strong>
           {!m.complete && (
             <p>
               {ready
-                ? (result < 0 ? 'Shortfall before other costs. ' : '') +
-                  'Fill in the remaining costs to see your estimated proceeds.'
-                : 'Enter a sale price and your payoff amount to start.'}
+                ? (result < 0 ? 'Costs already exceed the sale price. ' : '') +
+                  'Fill in each remaining cost to see the final estimate. Enter zero if it doesn’t apply.'
+                : 'Start with the sale price and what you owe on the home.'}
             </p>
           )}
           {m.complete && m.net < 0 && (
-            <p>
-              The amounts entered exceed the sale price. Check the payoff and discuss the gap before
-              committing to a sale.
-            </p>
+            <p>Your debts and costs exceed the sale price. Confirm the gap with your closing company.</p>
           )}
           {m.complete && m.net >= 0 && (
             <p>
-              After the payoff and costs you entered. Confirm the final amount with your closing company.
+              This is what’s left after debts and selling costs. Confirm the amount with your closing company.
             </p>
           )}
         </div>
@@ -290,14 +296,15 @@ function Proceeds() {
             <dd>{m.hasPrice ? money(+s.price) : '—'}</dd>
           </div>
           <div>
-            <dt>Payoff & liens</dt>
+            <dt>Debts on the home</dt>
             <dd>{s.payoff !== '' ? money(-Number(s.payoff) || 0) : '—'}</dd>
           </div>
           <div>
-            <dt>Other costs entered</dt>
+            <dt>Selling costs entered</dt>
             <dd>{[s.credits, s.fees, s.closing].some((v) => v !== '') ? money(-m.expenses || 0) : '—'}</dd>
           </div>
         </dl>
+        <ProceedsSources />
         {m.complete && (
           <details className="offerCompare" open={other ? true : undefined}>
             <summary>
@@ -305,14 +312,18 @@ function Proceeds() {
             </summary>
             <div className="fields">
               <Dollars
-                label="Other price"
+                label="Second offer"
                 value={alternative.price}
                 onChange={(price) => compare({ ...alternative, price })}
               />
-              <Dollars
+              <UnitAmount
                 label="Credits & repairs"
-                value={alternative.credits}
-                onChange={(credits) => compare({ ...alternative, credits })}
+                value={priced(alternative.credits, alternative.creditRate, +alternative.price)}
+                rate={alternative.creditRate}
+                base={+alternative.price}
+                of="second offer"
+                missing="Enter the second offer before choosing %."
+                onChange={(credits, creditRate) => compare({ ...alternative, credits, creditRate })}
               />
             </div>
             {other && (
@@ -320,30 +331,32 @@ function Proceeds() {
                 The second offer{' '}
                 {other.net >= 0 ? 'leaves ' + money(other.net) : 'falls short by ' + money(-other.net)}.{' '}
                 {diff === 0
-                  ? 'Both offers have the same net.'
-                  : 'That’s ' +
+                  ? 'The offers come out the same after costs.'
+                  : 'After costs, you’d be ' +
                     money(Math.abs(diff)) +
-                    (diff > 0 ? ' more' : ' less') +
-                    ' in net proceeds than the first.'}
+                    (diff > 0 ? ' better off' : ' worse off') +
+                    ' than with the first offer.'}
               </p>
             )}
             <small>
-              Uses the same payoff, fees and other closing costs for both. Check any price-dependent charges
-              separately.
+              The payoff stays the same. Fees and closing costs set as a percentage change with the price.
+              Enter zero if you won’t cover any credits or repairs.
             </small>
           </details>
         )}
-        <Link className="btn gold" to="/contact?topic=Valuation&from=proceeds">
-          Review the numbers with Russ
-        </Link>
-        {m.positive && (
+        {!office && (
+          <Link className="btn gold" to="/contact?topic=Valuation&from=proceeds">
+            Review the numbers with Russ
+          </Link>
+        )}
+        {!office && m.positive && (
           <details className="moveOn">
             <summary>
               Buying your next home? <ChevronDown size={18} />
             </summary>
             <p>
-              Try your estimated proceeds in the buying plan. This will replace the cash there. Adjust it to
-              leave room for moving and repairs.
+              This replaces the cash amount in your buying plan with what you’d keep from the sale. You can
+              lower it to set money aside for moving and repairs.
             </p>
             <button className="lineLink" onClick={carry}>
               Use {money(m.net)} in my buying plan
@@ -351,8 +364,8 @@ function Proceeds() {
           </details>
         )}
         <small>
-          Planning example only. Your entries stay in this tab unless you choose to share them. This doesn’t
-          estimate market value or tax liability.
+          Your numbers stay in this tab unless you share them. This estimate doesn’t tell you what your home
+          is worth or what taxes you’ll owe.
         </small>
       </div>
     </div>

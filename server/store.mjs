@@ -96,6 +96,14 @@ function validDate(s) {
 function changed(count) {
   check(count === 1, 'Someone else updated this item. Refresh and try again.', 409)
 }
+export function recordActivity(db, actor, label) {
+  db.prepare('INSERT INTO activity(actor,action,at) VALUES(?,?,?)').run(
+    actor,
+    label,
+    new Date().toISOString(),
+  )
+  db.exec('DELETE FROM activity WHERE id <= (SELECT max(id)-200 FROM activity)')
+}
 export function change(db, actor, action, b) {
   const now = new Date().toISOString()
   return transact(db, () => {
@@ -144,6 +152,34 @@ export function change(db, actor, action, b) {
         )
         label = 'Updated sample #' + b.id
       }
+    } else if (action === 'featured') {
+      const all = inventory(db)
+      check(
+        Array.isArray(b.slots) &&
+          b.slots.length > 0 &&
+          b.slots.length <= 3 &&
+          new Set(b.slots).size === b.slots.length,
+        'Choose one to three different homes.',
+      )
+      check(
+        all.every((h) => b.revisions?.[h.id] === h.revision),
+        'The featured list changed. Refresh and try again.',
+        409,
+      )
+      check(
+        b.slots.every((id) => all.some((h) => h.visible && h.id === id)),
+        'Choose a visible home.',
+      )
+      db.exec('UPDATE preview_properties SET slot=NULL WHERE slot IS NOT NULL')
+      for (const row of all) {
+        const slot = b.slots.indexOf(row.id) + 1 || null
+        db.prepare('UPDATE preview_properties SET slot=?,revision=revision+? WHERE id=?').run(
+          slot,
+          Number(slot !== row.slot),
+          row.id,
+        )
+      }
+      label = 'Published featured homes'
     } else if (action === 'property') {
       const original = homes.find((h) => h.id === b.id)
       check(original && Number.isSafeInteger(b.price) && b.price > 0 && b.price <= 100000000)
@@ -157,9 +193,12 @@ export function change(db, actor, action, b) {
           b.slot,
         )
       }
-      db.prepare(
-        'UPDATE preview_properties SET price=?,visible=?,slot=?,revision=revision+1 WHERE id=?',
-      ).run(b.price, +b.visible, b.slot, b.id)
+      db.prepare('UPDATE preview_properties SET price=?,visible=?,slot=?,revision=revision+1 WHERE id=?').run(
+        b.price,
+        +b.visible,
+        b.slot,
+        b.id,
+      )
       check(
         db.prepare('SELECT 1 FROM preview_properties WHERE visible=1 AND slot IS NOT NULL').get(),
         'Keep at least one home featured.',
@@ -172,8 +211,7 @@ export function change(db, actor, action, b) {
       else db.prepare('DELETE FROM launch WHERE item=?').run(b.item)
       label = (b.checked ? 'Checked ' : 'Reopened ') + b.item
     } else throw new Problem(404, 'Unavailable action.')
-    db.prepare('INSERT INTO activity(actor,action,at) VALUES(?,?,?)').run(actor, label, now)
-    db.exec('DELETE FROM activity WHERE id <= (SELECT max(id)-200 FROM activity)')
+    recordActivity(db, actor, label)
     return overview(db, actor)
   })
 }

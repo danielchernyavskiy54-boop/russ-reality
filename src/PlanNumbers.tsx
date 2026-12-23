@@ -1,13 +1,27 @@
 import { Link } from 'react-router-dom'
-import { ChevronDown, Pencil, ArrowRight } from 'lucide-react'
+import { Pencil, ArrowRight } from 'lucide-react'
+import { RateNote, PaymentSources } from './CostSources'
 import { useJourney } from './Journey'
 import { money } from './data'
 import { budget, kinds } from './buyer'
+import { paymentBreakdown, upfrontBreakdown } from './math'
 import { Costs, DownChoices, PaymentLines, loanLine } from './CostTools'
 
 export function PlanNumbers() {
   const { buyer: a, go, update } = useJourney()
-  const { cap, cost, terms, goalTerms, goal, target, available, fixed, downOnly, shortfall } = budget(a)
+  const {
+    cap,
+    cost,
+    terms,
+    goalTerms,
+    goal,
+    target,
+    available,
+    minimumMonthly,
+    downOnly,
+    shortfall,
+    fixedGap,
+  } = budget(a)
   const cash = a.mode === 'Cash purchase'
   const monthly = a.mode === 'Monthly payment'
   const known = Number.isFinite(available)
@@ -17,19 +31,21 @@ export function PlanNumbers() {
   const gap = shortfall > 1e-7
   const downName = downOnly ? 'down payment' : 'cash'
   const m = blocked && goal ? goal : cost
+  const parts = paymentBreakdown(m)
+  const upfront = upfrontBreakdown(m)
   const t = blocked && goalTerms ? goalTerms : terms
   const goalLabel = monthly ? money(Number(a.limit)) + '/mo' : money(Number(a.limit))
   const showNumbers = !blocked || !!goal
   const heading = blocked
     ? 'Your target · more cash needed'
     : sample
-      ? 'A sample price'
+      ? 'Example home price'
       : !hasTarget
-        ? 'Based on your ' + downName
+        ? 'Price based on your ' + downName
         : gap
-          ? 'Price that fits both limits'
+          ? 'Price within your limits'
           : monthly
-            ? 'Price at your payment target'
+            ? 'Price based on your monthly budget'
             : 'Your target price'
   return (
     <section className="planNumbers" aria-label="Your budget">
@@ -41,36 +57,41 @@ export function PlanNumbers() {
               <strong>{money(t.price)}</strong>
             </>
           ) : (
-            <h2>{monthly && target === 0 ? 'Check your monthly target' : 'Start with upfront costs'}</h2>
+            <h2>{monthly && target === 0 ? 'Review your monthly budget' : 'Check your upfront costs'}</h2>
           )}
           <span>
-            {loanLine(t)}
-            {t.hoa > 0 ? ' · ' + money(t.hoa) + '/mo HOA' : ''}
+            {loanLine(t, a.terms)}
+            {t.hoa > 0 ? ' · ' + money(t.hoa) + '/mo in HOA dues' : ''}
           </span>
+          {!cash && <RateNote loan={t} />}
         </div>
         {showNumbers && (
           <div className="costPair">
             <div>
-              <small>{cash ? 'Monthly costs' : 'Est. monthly'}</small>
+              <small>{cash ? 'Monthly costs' : 'Est. per month'}</small>
               <b>{money(m.monthly)}</b>
             </div>
             <div>
-              <small>Cash needed</small>
+              <small>Cash upfront</small>
               <b>{money(m.cash)}</b>
             </div>
           </div>
         )}
       </div>
       <div className="numberBody">
-        {sample ? (
-          <p>
-            This is an example because you haven’t set a limit. Try a monthly payment or price to narrow the
-            search.
+        {fixedGap && (
+          <p role="status">
+            {downOnly
+              ? 'Your down payment is more than you’ve saved. Edit your savings or try a smaller down payment below.'
+              : 'Your savings won’t cover these upfront costs. Review your savings or change the costs below.'}
           </p>
+        )}
+        {sample ? (
+          <p>We’re using a sample price. Set a budget to see which homes fit.</p>
         ) : target === 0 ? (
           <p>
-            Your {goalLabel} target leaves nothing for the loan after {money(fixed)} in example property
-            taxes, insurance and dues. Update the costs or your target below.
+            In this example, taxes, insurance and dues start at {money(minimumMonthly)}/mo. Check those costs
+            or adjust your {goalLabel} budget.
           </p>
         ) : gap && goal ? (
           <div className="gapExplanation">
@@ -78,83 +99,87 @@ export function PlanNumbers() {
               {available === 0
                 ? 'What you’d need upfront'
                 : downOnly
-                  ? 'Your down payment sets the limit'
-                  : 'Your savings set the limit'}
+                  ? 'Your down payment'
+                  : 'What your savings cover'}
             </h3>
             <p>
               {monthly ? (
                 <>
-                  With <b>{goalLabel}</b>, the payment alone supports about <b>{money(target)}</b>.
+                  Your budget of <b>{goalLabel}</b> could cover a home around <b>{money(target)}</b> if you
+                  had enough cash upfront.
                 </>
               ) : (
                 <>
-                  At a price of <b>{goalLabel}</b>, monthly costs would be about{' '}
-                  <b>{money(goal.monthly)}</b>.
+                  At your target of <b>{goalLabel}</b>, you’d pay about <b>{money(goal.monthly)}</b> a month
+                  {cash ? ' for taxes, insurance and any association dues' : ''}.
                 </>
               )}
             </p>
             <dl className="gapLedger">
               <div>
-                <dt>{downOnly ? 'Down payment needed' : 'Total upfront at that price'}</dt>
+                <dt>{downOnly ? 'Down payment needed' : 'Cash needed upfront'}</dt>
                 <dd>{money(downOnly ? goal.down : goal.cash)}</dd>
               </div>
               <div>
-                <dt>{downOnly ? 'Set aside for the down payment' : 'Cash set aside'}</dt>
+                <dt>{downOnly ? 'Amount saved' : 'Cash set aside'}</dt>
                 <dd>{money(available)}</dd>
               </div>
               <div>
-                <dt>{downOnly ? 'More needed for the down payment' : 'More needed at that price'}</dt>
+                <dt>{downOnly ? 'Still needed' : 'Still needed upfront'}</dt>
                 <dd>{money(shortfall)}</dd>
               </div>
             </dl>
             {downOnly && (
-              <p className="fine">That price also needs about {money(goal.closing)} for closing.</p>
+              <p className="fine">
+                You’d also need about {money(upfrontBreakdown(goal).closing)} for closing costs.
+              </p>
             )}
             {!blocked && (
               <p className="fitSplit">
-                At <b>{money(cap)}</b>, {cash ? 'the price' : 'the down payment'} is <b>{money(m.down)}</b>
-                {downOnly ? ' with another ' : ' plus '}
-                <b>{money(m.closing)}</b> for closing.
+                At <b>{money(cap)}</b>, {cash ? 'your savings cover the full price of' : 'you’d put down'}{' '}
+                <b>{money(upfront.down)}</b>
+                {downOnly ? ' and set aside ' : ' plus '}
+                <b>{money(upfront.closing)}</b> for closing costs.
               </p>
             )}
             {!cash && a.kind !== kinds[4] && (
               <Link className="lineLink" to="/funding?goal=down-payment">
-                Explore Missouri assistance
+                See Missouri down payment help
               </Link>
             )}
           </div>
-        ) : blocked ? (
+        ) : blocked && fixedGap ? null : blocked ? (
           <p>
-            Your cash doesn’t cover this example. Review your savings and costs, or ask Russ how to prepare
-            for a lender conversation.
+            The cash you’ve set aside won’t cover the upfront costs. Check your savings or try a different
+            cost estimate.
           </p>
         ) : (
           <p>
-            {!hasTarget ? 'No monthly or price limit set. ' : ''}
-            {cash ? 'Price' : 'Down payment'} <b>{money(m.down)}</b> + closing costs{' '}
-            <b>{money(m.closing)}</b>.{' '}
+            {!hasTarget ? 'You haven’t set a monthly budget or price limit. ' : ''}
+            {cash ? 'Price' : 'Down payment'} <b>{money(upfront.down)}</b> + closing costs{' '}
+            <b>{money(upfront.closing)}</b>.{' '}
             {known
               ? downOnly
-                ? 'Your ' + money(available) + ' down payment budget excludes closing costs.'
+                ? 'Your ' + money(available) + ' covers the down payment only.'
                 : money(Math.max(0, available - m.cash)) +
-                  ' left from your ' +
+                  ' left of the ' +
                   money(available) +
-                  ' after these costs.'
-              : 'You haven’t set a cash limit.'}
+                  ' you set aside.'
+              : 'We haven’t checked this against your savings.'}
           </p>
         )}
         {blocked && !hasTarget && !cash && a.kind !== kinds[4] && (
           <Link to="/funding?goal=down-payment" className="lineLink">
-            Explore Missouri assistance
+            See Missouri down payment help
           </Link>
         )}
         {showNumbers && (
           <div className="printCosts">
-            <b>Monthly example</b>
+            <b>Monthly cost breakdown</b>
             <span>
-              {cash ? 'Cash purchase' : money(m.pi) + ' principal and interest'} · {money(t.tax / 12)} taxes
-              · {money(t.insurance / 12)} home insurance · {money(m.mi)} mortgage insurance · {money(t.hoa)}{' '}
-              HOA
+              {cash ? 'Cash purchase' : money(parts.pi) + ' principal and interest'} · {money(parts.tax)}{' '}
+              taxes · {money(parts.insurance)} home insurance · {money(parts.mi)} mortgage insurance ·{' '}
+              {money(parts.hoa)} HOA
             </span>
           </div>
         )}
@@ -178,21 +203,13 @@ export function PlanNumbers() {
             />
           </div>
         )}
-        {showNumbers && (
-          <details>
-            <summary>
-              What’s in the {money(m.monthly)} monthly estimate?
-              <ChevronDown size={18} />
-            </summary>
-            <PaymentLines loan={t} />
-          </details>
-        )}
-        <Costs plan cash={cash} loan={a.terms} change={(terms) => update({ ...a, terms })} />
+        <PaymentSources loan={t}>{showNumbers && <PaymentLines loan={t} />}</PaymentSources>
+        <Costs plan cash={cash} loan={a.terms} price={t.price} change={(terms) => update({ ...a, terms })} />
         <p className="fine">
-          For planning only. These are example rates, taxes and insurance.{' '}
+          This is an estimate.{' '}
           {cash
             ? 'Confirm costs with the closing company.'
-            : 'Ask a lender to verify terms and eligibility.'}
+            : 'A lender can confirm your costs and how much you can borrow.'}
         </p>
         {showNumbers && !cash && (
           <Link className="lineLink" to="/financing?from=plan">

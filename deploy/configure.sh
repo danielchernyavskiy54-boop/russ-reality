@@ -7,6 +7,11 @@ cd "$(dirname "$0")/.."
 : "${CADDY_BIN:?Set the path to the host Caddy executable}"
 [[ $RUSS_ROOT =~ ^/[a-zA-Z0-9_./-]+$ ]]
 test -s "$RUSS_ROOT/current/market.json"
+review_arg=
+if [[ -n ${STAGING_ROOT:-} ]]; then
+  [[ $STAGING_ROOT =~ ^/[a-zA-Z0-9_./-]+$ && -f "$STAGING_ROOT/review.env" && ! -S "$STAGING_ROOT/office.sock" ]]
+  review_arg=" --review-market $STAGING_ROOT/current/market.json"
+fi
 test -f "$RUSS_ROOT/Caddyfile"
 test -S "$RUSS_ROOT/office.sock"
 test "$(systemctl --user show -p WorkingDirectory --value russ-realty-preview.service)" = "$RUSS_ROOT"
@@ -30,7 +35,7 @@ Description=Refresh public Springfield market and homebuyer information
 [Service]
 Type=oneshot
 WorkingDirectory=$RUSS_ROOT
-ExecStart=/usr/bin/python3 refresh.py current/market.json
+ExecStart=/usr/bin/python3 refresh.py current/market.json$review_arg
 NoNewPrivileges=true
 UMask=0077
 TimeoutStartSec=120

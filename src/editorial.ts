@@ -1,79 +1,23 @@
 import { moreGuides } from './guides.ts'
-export const researchedAt = '2026-12-17'
 
-export const programs = [
-  {
-    id: 'conventional',
-    title: 'Conventional',
-    summary:
-      'A familiar starting point for home financing, with options for different down payments and loan terms.',
-    goodToKnow:
-      'Conventional loans are not insured by a specific government loan program. Mortgage insurance is typically required with less than 20% down. Your lender can explain the costs and requirements for your situation.',
-    source: 'https://www.consumerfinance.gov/owning-a-home/conventional-loans/',
-    sourceLabel: 'CFPB · Conventional loans',
-  },
-  {
-    id: 'fha',
-    title: 'FHA',
-    summary:
-      'Government-insured financing that can offer a lower down payment and more flexible credit requirements.',
-    goodToKnow:
-      'Some eligible borrowers can put as little as 3.5% down. FHA loans require mortgage insurance and have loan limits that vary by county. Compare the full cost with conventional options before choosing.',
-    source: 'https://www.consumerfinance.gov/owning-a-home/fha-loans/',
-    sourceLabel: 'CFPB · FHA loans',
-  },
-  {
-    id: 'va',
-    title: 'VA',
-    summary:
-      'A home financing benefit for eligible Veterans, service members, and certain surviving spouses.',
-    goodToKnow:
-      'VA purchase loans often allow no down payment and do not require monthly mortgage insurance. Eligibility, lender approval, occupancy rules, and appraisal requirements apply. Ask about the VA funding fee and possible exemptions.',
-    source: 'https://www.va.gov/housing-assistance/home-loans/loan-types/purchase-loan/',
-    sourceLabel: 'VA · Purchase loan benefits and eligibility',
-  },
-  {
-    id: 'usda',
-    title: 'USDA',
-    summary:
-      'Financing for eligible primary residences in qualifying rural areas, including some communities beyond the city.',
-    goodToKnow:
-      'The USDA Guaranteed program can offer 100% financing for eligible borrowers. Both household income and the property location matter. No down payment does not mean no closing costs; ask a participating lender for the complete estimate.',
-    source:
-      'https://www.rd.usda.gov/programs-services/single-family-housing-programs/single-family-housing-guaranteed-loan-program',
-    sourceLabel: 'USDA · Single Family Housing Guaranteed Loan Program',
-  },
-  {
-    id: 'jumbo',
-    title: 'Jumbo',
-    summary: 'An option when the amount you need to borrow exceeds the applicable conforming loan limit.',
-    goodToKnow:
-      'Jumbo lending requirements and pricing vary by lender. Compare down payment, available cash reserves, closing costs, and payment terms. Confirm the current loan limit for the property location with your lender.',
-    source: 'https://www.consumerfinance.gov/owning-a-home/conventional-loans/',
-    sourceLabel: 'CFPB · Conventional and jumbo loans',
-  },
-  {
-    id: 'assistance',
-    title: 'Missouri buyer assistance',
-    summary:
-      'Explore Missouri Housing Development Commission programs that may help eligible buyers with upfront costs.',
-    goodToKnow:
-      'MHDC offers First Place and Next Step through certified lenders. Eligibility and assistance terms vary. Ask whether assistance must be repaid and how it changes your rate, monthly payment, and total cost.',
-    source: 'https://www.mhdc.com/services/homebuyer-programs/',
-    sourceLabel: 'MHDC · Missouri homebuyer programs',
-  },
-  {
-    id: 'investment',
-    title: 'Investment property',
-    summary:
-      'Financing for a property you plan to rent out requires a different conversation from financing your own home.',
-    goodToKnow:
-      'Some conventional programs support one- to four-unit investment properties. Tell your lender how the property will be used and ask about down payment, reserves, rental-income documentation, and property restrictions.',
-    source:
-      'https://sf.freddiemac.com/working-with-us/origination-underwriting/mortgage-products/investment-property-mortgages',
-    sourceLabel: 'Freddie Mac · Investment Property Mortgages',
-  },
-]
+// Only reviewed guides belong here. Each entry points to two useful next questions.
+export const publishedGuides: Record<string, [string, string]> = {
+  'payment-beyond-the-rate': ['250k-monthly-payment', 'compare-financing'],
+  'first-home-cash-costs': ['missouri-down-payment', 'agent-fees'],
+  'buying-acreage': ['before-an-offer', 'ozark-buyer-guide'],
+  'prepare-to-sell': ['buy-and-sell', 'before-an-offer'],
+  'compare-financing': ['payment-beyond-the-rate', 'after-preapproval'],
+  'low-down-payment': ['missouri-down-payment', '250k-monthly-payment'],
+  'missouri-down-payment': ['first-home-cash-costs', 'compare-financing'],
+  '250k-monthly-payment': ['low-down-payment', 'payment-beyond-the-rate'],
+  'after-preapproval': ['before-an-offer', 'compare-financing'],
+  'agent-fees': ['first-home-cash-costs', 'before-an-offer'],
+  'before-an-offer': ['agent-fees', 'after-preapproval'],
+  'buy-and-sell': ['prepare-to-sell', 'first-home-cash-costs'],
+  'springfield-buyer-guide': ['missouri-down-payment', 'before-an-offer'],
+  'nixa-buyer-guide': ['ozark-buyer-guide', '250k-monthly-payment'],
+  'ozark-buyer-guide': ['nixa-buyer-guide', 'buying-acreage'],
+}
 
 export const articles = [
   {
@@ -81,21 +25,21 @@ export const articles = [
     title: 'What goes into a monthly mortgage payment?',
     category: 'Financing',
     excerpt:
-      'A comfortable home budget starts with the whole payment. Here is what to include before you fall in love with a price.',
+      'A mortgage quote may leave out taxes, insurance or neighborhood dues. Here’s how to check the full monthly cost.',
     image: '/assets/interior.jpg',
     readTime: '2 min read',
     sections: [
       {
-        heading: 'Start with the whole monthly cost',
-        text: 'Principal and interest are only part of the picture. Property taxes, homeowners insurance, and any mortgage insurance can add to the payment. Association dues may be paid separately. When you compare homes, use realistic estimates for each address, then leave room in your monthly budget for utilities, routine maintenance, and unexpected repairs.',
+        heading: 'Where your monthly payment goes',
+        text: 'Principal is the money you borrowed. Interest is what it costs to borrow it. Each loan payment covers interest and pays down some principal. Your lender may also collect property taxes and home insurance with the payment. Add mortgage insurance if your loan requires it, plus any homeowners association dues you pay separately. Leave room for utilities and repairs.',
       },
       {
-        heading: 'Understand what the rate leaves out',
-        text: 'The interest rate describes the cost of borrowing before certain fees. APR includes the rate and additional borrowing charges, so it offers a broader comparison. Neither number alone tells you whether a loan fits your plans. A lower rate can come with points paid upfront; ask how much cash that requires and how long the monthly savings would take to recover that cost.',
+        heading: 'Interest rate or APR?',
+        text: 'Use the interest rate to calculate the loan payment. The annual percentage rate (APR) includes interest and some loan fees. It helps you compare similar loans. If a lender offers a lower rate in exchange for an upfront fee called points, ask how long the monthly savings would take to cover that fee.',
       },
       {
-        heading: 'Check what could change',
-        text: 'A fixed interest rate does not freeze taxes or insurance premiums. An adjustable rate can also change the principal and interest payment. Read the projected payments on the Loan Estimate and ask the lender which amounts can change, when they can change, and what payment to plan for. Use a calculator to explore scenarios, then replace its assumptions with a lender estimate and property-specific numbers.',
+        heading: 'Will the payment stay the same?',
+        text: 'Even with a fixed interest rate, your taxes and insurance can change. With an adjustable rate, the loan payment can change too. Look for “Projected Payments” on the lender’s Loan Estimate. Ask which costs can rise and when. Then try those amounts in the calculator.',
       },
     ],
     sources: [
@@ -118,21 +62,21 @@ export const articles = [
     title: 'How much cash do you need to buy a home in Missouri?',
     category: 'Buying',
     excerpt:
-      'A practical way to organize the money you may need before closing, at the table, and after move-in.',
+      'Some bills come before closing day. Here’s when you may need cash and how to avoid counting your deposit twice.',
     image: '/assets/home-2.jpg',
     readTime: '2 min read',
     sections: [
       {
         heading: 'Before closing',
-        text: 'Build a simple timeline of expenses. An earnest money deposit, inspection, and appraisal may be due before closing day. Earnest money can usually be credited toward your down payment or closing costs when the purchase closes; it is not necessarily an additional charge on top of those amounts. Ask your agent and lender when each payment is due and who receives it.',
+        text: 'Earnest money is a deposit that shows the seller you’re serious about buying. It can usually count toward your down payment or closing costs if the sale goes through. Ask when it’s due and when you could get it back. You may also need to pay for the inspection and the lender’s appraisal of the home’s value before closing.',
       },
       {
-        heading: 'At the closing table',
-        text: 'Your cash to close combines more than the down payment. It can include lender and title charges, prepaid insurance or interest, and the initial deposit into an escrow account, reduced by applicable deposits and credits. The Loan Estimate organizes these costs. Review it early, then compare the Closing Disclosure with your latest estimate and ask about anything you do not recognize.',
+        heading: 'On closing day',
+        text: 'Look for “Cash to Close” on your Loan Estimate. That’s what the lender expects you’ll need to bring after deposits and credits. It can include your down payment, loan and title fees, interest, insurance and money set aside for future bills in an escrow account. Before you sign, compare it with the final amount on your Closing Disclosure.',
       },
       {
-        heading: 'After the keys',
-        text: 'Keep part of your savings available for the move and the first months of ownership. Utility setup, moving help, essential furniture, and a repair reserve belong in the plan. Ask about assistance programs before assuming you must use every dollar for a down payment. If assistance is available, have the lender explain repayment terms and its effect on the full loan cost.',
+        heading: 'After you move in',
+        text: 'Keep money for the move, utility setup and unexpected repairs. If the down payment would use up your savings, ask about assistance early. Find out how it affects your monthly payment and whether you would need to pay it back.',
       },
     ],
     sources: [
@@ -155,21 +99,21 @@ export const articles = [
     title: 'What to check before buying acreage in Missouri',
     category: 'Land & acreage',
     excerpt:
-      'Buying acreage means understanding the land, access, water, and wastewater systems as well as the home.',
+      'Before you buy land for a home, workshop or animals, check how you’ll reach it, what’s allowed and where the water comes from.',
     image: '/assets/hero.jpg',
     readTime: '3 min read',
     sections: [
       {
-        heading: 'Put your plans on paper',
-        text: 'Begin with how you want to use the property: a residence, garden, workshop, animals, or a future building. Make those plans part of your questions for the agent, lender, and local planning office. Ask the title professional or surveyor to help you understand boundaries, recorded access, easements, and restrictions. A fence line or an online parcel outline is a starting point for questions, not proof that a use or boundary is approved.',
+        heading: 'Can you use the land as planned?',
+        text: 'Tell the local planning office what you want to build or keep on the property. Ask a surveyor to confirm the boundaries, even if there’s a fence. Have the title company check your legal access to the road and any easements that let others use part of the land. Check recorded restrictions before relying on a map or a listing description.',
       },
       {
-        heading: 'Understand the systems beneath the scenery',
-        text: 'If the home has a private well, request records and discuss testing and condition with qualified professionals. The owner is responsible for ongoing well care. For septic or lagoon systems, ask about the system type, service history, and a licensed inspection. Missouri requirements can differ by county, and soil and site conditions affect wastewater options. Check locally before assuming an existing system can serve an addition or a new home.',
+        heading: 'Check the well and septic system',
+        text: 'If you buy a home with a private well, its upkeep is yours. Ask for test results and service records. Have a qualified professional check the water and the system. For a septic tank or lagoon, ask about inspections and local requirements. If you plan to add a bedroom or build a home, check whether the system can handle it.',
       },
       {
-        heading: 'Check the practical details early',
-        text: 'Use FEMA flood information as one part of your review and ask your insurer about coverage and cost for the specific property. Confirm power, internet availability, road maintenance arrangements, and any extension costs directly with the relevant providers. Share unusual acreage, outbuildings, or agricultural uses with your lender early. Keep a written list of unanswered questions and resolve the important ones during the purchase contract’s review period with the appropriate professionals.',
+        heading: 'What will it cost to live there?',
+        text: 'Ask who maintains the road, which internet service reaches the house and what it would cost to bring power to a new building. Check FEMA’s flood maps and get an insurance quote for the address. Tell your lender about acreage, outbuildings and farm use early. Resolve these questions before the deadlines in your contract.',
       },
     ],
     sources: [
@@ -196,21 +140,21 @@ export const articles = [
     title: 'How to prepare your home for listing photos',
     category: 'Selling',
     excerpt:
-      'Thoughtful preparation helps buyers see the space clearly. Start with a focused plan before spending on improvements.',
+      'Walk through the house with your phone first. A quick photo can show you what a buyer will notice from the doorway.',
     image: '/assets/home-1.jpg',
     readTime: '2 min read',
     sections: [
       {
-        heading: 'Start with a walk-through',
-        text: 'Walk through your home and make a preparation list. Begin with cleaning, small maintenance issues, and the entrance buyers will see first. Working lights and a cared-for yard help the visit feel welcoming. Set a budget and ask your agent which items deserve attention before starting larger projects.',
+        heading: 'Start at the curb',
+        text: 'Take a picture from the street, then another from the front door. Look for the easy fixes first. Clear the path, trim back shrubs, clean the entry and replace burned-out bulbs. Before you pay for a bigger project, ask Russ whether buyers are likely to notice the difference.',
       },
       {
-        heading: 'Help the rooms speak for themselves',
-        text: 'Clear counters and walkways, reduce excess furniture, and organize storage so buyers can understand the space. Removing some photographs and collections can help visitors imagine their own home here. Arrange furniture around a clear purpose for each room and use consistent, comfortable lighting.',
+        heading: 'Check the view from each doorway',
+        text: 'In the kitchen, clear enough counter space to show where someone could cook. In the living room, open a path between the furniture. If a spare room doubles as an office, decide which use the photo should show. Put away personal papers and family photos before the camera comes out.',
       },
       {
-        heading: 'Make the plan manageable',
-        text: 'Finish preparation before photography so the listing reflects the home buyers will visit. Create a quick showing routine for surfaces, dishes, lighting, and outdoor areas. Keep the priorities realistic: the goal is a clean, welcoming presentation that suits the property and your budget. Preparation can improve how a home presents, but it does not guarantee a price or a sale timeline.',
+        heading: 'Get ready for the first showing',
+        text: 'Finish the work before photo day so buyers see the same home when they visit. Keep a short routine for showings. Clear the sink, wipe the counters, check the lights and walk the front path. Good photos can show the space clearly, but they can’t guarantee a price or a quick sale.',
       },
     ],
     sources: [
@@ -225,24 +169,32 @@ export const articles = [
     title: 'How to compare two mortgage offers',
     category: 'Financing',
     excerpt:
-      'Use the same assumptions, read the complete estimate, and ask questions that make each offer easier to understand.',
+      'The lowest rate can cost more upfront. Put both offers side by side to see what you’d pay now and each month.',
     image: '/assets/home-3.jpg',
     readTime: '2 min read',
     sections: [
       {
-        heading: 'Give each lender the same starting point',
-        text: 'For a useful comparison, ask lenders to quote the same purchase price, down payment, loan amount, and loan term. Be clear about your intended occupancy and the property type. If one lender suggests another program, ask for an estimate for that option as well. Comparing a different down payment or term without noticing it can make an offer appear cheaper than it is.',
+        heading: 'Ask for the same loan',
+        text: 'Give each lender the same home price, down payment, loan amount and loan length. Tell them what kind of property it is and whether you’ll live there. Ask for written Loan Estimates on the same day. If a lender suggests another loan, ask for a separate estimate so you can see what changes.',
       },
       {
-        heading: 'Compare cash, payment, and borrowing costs',
-        text: 'Put the Loan Estimates beside each other. Review the rate and lock status, principal and interest, mortgage insurance, upfront lender charges, points or credits, and estimated cash to close. Check that tax and insurance assumptions are consistent. APR helps compare borrowing costs, but examine the loan features too, especially when one offer has a fixed rate and another has an adjustable rate.',
+        heading: 'Compare the money due now and later',
+        text: 'Find “Cash to Close” and “Projected Payments” on each estimate. Are the lenders using similar amounts for taxes and insurance? Check mortgage insurance and fees too. The annual percentage rate (APR) includes interest and some fees. It’s most useful when the loans are alike. Check whether each rate is fixed or adjustable and how long the offer lasts.',
       },
       {
-        heading: 'Ask for the explanation in plain language',
-        text: 'Useful questions include: What am I paying to obtain this rate? Which costs can change? Does this loan fit how long I expect to own the home? Can you show an option with different points or credits? A Loan Estimate is not a final loan approval. Take time to understand the differences, request corrections, and consider a HUD-certified housing counselor if you want help reviewing the offers.',
+        heading: 'Ask how much a lower rate costs',
+        text: 'Points are fees you pay upfront for a lower rate. Lender credits can reduce what you pay at closing in exchange for a higher rate. Ask to see the loan without either. How many months would it take for the savings to cover the extra cost? A Loan Estimate doesn’t guarantee approval. A HUD-certified housing counselor can help you compare the offers.',
+      },
+      {
+        heading: 'Compare the first five years',
+        text: 'Turn to page 3 of each Loan Estimate. Under “Comparisons,” find “In 5 years.” Subtract the amount of principal you’ll pay down from the total you’ll pay. The difference is what borrowing the money costs you in interest and fees over those five years. If you expect to move sooner, ask for the same comparison through your likely moving date.',
       },
     ],
     sources: [
+      {
+        label: 'CFPB · How to compare borrowing costs over five years',
+        url: 'https://www.consumerfinance.gov/owning-a-home/compare/compare-loan-estimates/',
+      },
       {
         label: 'CFPB · Request and review multiple Loan Estimates',
         url: 'https://www.consumerfinance.gov/owning-a-home/compare/request-and-review-multiple-loan-estimates/',

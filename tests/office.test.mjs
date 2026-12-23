@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { DatabaseSync } from 'node:sqlite'
 import { openStore, change, overview, inventory } from '../server/store.mjs'
 import { officeServer } from '../server/office.mjs'
 import { approvedImport, gridStore, sync, currentListings, candidate } from '../server/idx.mjs'
@@ -37,7 +38,7 @@ test('office roles, separate fields, stale edits, rollback and persistence', () 
   assert.equal(overview(db, 'Danny').inquiries[0].stage, 'Contacted')
   db.close()
 })
-test('office sessions require authentication, same-origin actions, and respect sign-out', async (t) => {
+test('office setup is same-origin, rate limited and cannot open or edit the office', async (t) => {
   const db = openStore(':memory:')
   const server = officeServer(db, 'https://russrealty417.com', { Russ: 'fixture-only' })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -53,20 +54,29 @@ test('office sessions require authentication, same-origin actions, and respect s
       body: JSON.stringify(body),
     })
   assert.equal((await fetch(base)).status, 401)
-  assert.equal((await post('login', { code: 'fixture-only' }, '', 'https://russ.chillyx.com')).status, 403)
+  const protectedMap = await fetch(base + '/scout/counties')
+  assert.equal(protectedMap.status, 401)
+  assert.equal(protectedMap.headers.get('cache-control'), 'private, no-store')
+  assert.equal((await post('setup', { code: 'fixture-only' }, '', 'https://russ.chillyx.com')).status, 403)
   assert.equal((await post('sample', {})).status, 401)
-  const logged = await post('login', { code: 'fixture-only' })
+  const logged = await post('setup', { code: 'fixture-only' })
   assert.equal(logged.status, 200)
   const set = logged.headers.get('set-cookie')
   for (const flag of ['Secure', 'HttpOnly', 'SameSite=Strict', 'Path=/']) assert.ok(set.includes(flag))
   const cookie = set.split(';')[0]
-  assert.equal((await fetch(base, { headers: { cookie } })).status, 200)
-  assert.equal((await post('check', { item: 'fees', checked: true }, cookie)).status, 403)
+  assert.equal((await fetch(base, { headers: { cookie } })).status, 401)
+  const pending = await (await fetch(base + '/session', { headers: { cookie } })).json()
+  assert.equal(pending.signedIn, false)
+  assert.equal(pending.setup.actor, 'Russ')
+  assert.equal((await post('check', { item: 'fees', checked: true }, cookie)).status, 401)
   assert.equal((await post('sample', {}, cookie, 'https://example.com')).status, 403)
   assert.equal((await post('logout', {}, cookie)).status, 200)
   assert.equal((await fetch(base, { headers: { cookie } })).status, 401)
-  for (let i = 0; i < 7; i++) assert.equal((await post('login', { code: 'bad' })).status, 401)
-  assert.equal((await post('login', { code: 'bad' })).status, 429)
+  assert.deepEqual(await (await fetch(base + '/session', { headers: { cookie } })).json(), {
+    signedIn: false,
+  })
+  for (let i = 0; i < 7; i++) assert.equal((await post('setup', { code: 'bad' })).status, 401)
+  assert.equal((await post('setup', { code: 'bad' })).status, 429)
 })
 const fixture = {
   OriginatingSystemName: 'somo',
@@ -86,6 +96,7 @@ const fixture = {
 }
 test('only eligible public fields pass the staging importer', async () => {
   await assert.rejects(approvedImport(null, {}))
+  await assert.rejects(approvedImport(null, {}, { rebuild: true }))
   assert.equal(candidate(fixture).PrivateRemarks, undefined)
   for (const extra of [
     { MlgCanUse: ['VOW'] },
@@ -110,6 +121,10 @@ test('incremental sync follows approved pages, removes opt-outs and fails closed
   assert.equal(currentListings(db).length, 2)
   await sync(db, async (url) => {
     assert.ok(!url.searchParams.get('$filter').includes('MlgCanView'))
+    const selected = url.searchParams.get('$select').split(',')
+    for (const field of ['MlgCanView', 'ListingKey', 'ModificationTimestamp', 'MlgCanUse'])
+      assert.ok(selected.includes(field))
+    assert.ok(!selected.includes('PrivateRemarks'))
     return {
       value: [
         { ...fixture, MlgCanView: false },
@@ -136,4 +151,61 @@ test('incremental sync follows approved pages, removes opt-outs and fails closed
   await sync(db, async () => ({ value: [{ ...later, StandardStatus: 'Withdrawn' }] }))
   assert.deepEqual(currentListings(db), [])
   db.close()
+})
+
+test('at seven days even an explicit full import needs a different empty database', async (t) => {
+  const db = gridStore(':memory:')
+  t.after(() => db.close())
+  await sync(db, async () => ({ value: [fixture] }))
+  db.prepare('UPDATE replication SET started=?').run(Date.now() - 7 * 86400000)
+  const neverFetch = async () => assert.fail('Expired sync must stop before fetching')
+  await assert.rejects(sync(db, neverFetch), /removal history/)
+  assert.deepEqual(currentListings(db), [])
+  await assert.rejects(sync(db, neverFetch, { rebuild: true }), /new, empty private database/)
+  assert.equal(db.prepare('SELECT key FROM listings').get().key, 'test')
+  assert.deepEqual(currentListings(db), [])
+  await assert.rejects(sync(db, neverFetch), /removal history/)
+  const clean = gridStore(':memory:')
+  t.after(() => clean.close())
+  const fresh = { ...fixture, ListingKey: 'new', ListingId: 'new' }
+  await sync(clean, async (url) => {
+    assert.match(url.searchParams.get('$filter'), /MlgCanView eq true/)
+    assert.doesNotMatch(url.searchParams.get('$filter'), /ModificationTimestamp/)
+    return { value: [fresh] }
+  })
+  assert.deepEqual(
+    currentListings(clean).map((r) => r.number),
+    ['new'],
+  )
+  assert.deepEqual(currentListings(db), [])
+})
+
+test('a checkpoint with no known start time stays private during migration', async (t) => {
+  const dir = mkdtempSync(tmpdir() + '/idx-upgrade-')
+  const path = dir + '/stage.sqlite'
+  const legacy = new DatabaseSync(path)
+  legacy.exec('CREATE TABLE replication(id INTEGER PRIMARY KEY, cursor TEXT, completed INTEGER) STRICT')
+  legacy.exec('CREATE TABLE listings(key TEXT PRIMARY KEY,data TEXT NOT NULL) STRICT')
+  legacy
+    .prepare('INSERT INTO listings VALUES (?,?)')
+    .run(fixture.ListingKey, JSON.stringify(candidate(fixture)))
+  legacy.prepare('INSERT INTO replication VALUES (1,?,?)').run(fixture.ModificationTimestamp, Date.now())
+  legacy.close()
+  const db = gridStore(path)
+  t.after(() => {
+    db.close()
+    rmSync(dir, { recursive: true, force: true })
+  })
+  assert.equal(db.prepare('SELECT completed FROM replication').get().completed, null)
+  assert.deepEqual(currentListings(db), [])
+  await assert.rejects(
+    sync(db, async () => ({ value: [] })),
+    /removal history/,
+  )
+  db.exec('UPDATE replication SET cursor=NULL')
+  await assert.rejects(
+    sync(db, async () => ({ value: [fixture] }), { rebuild: true }),
+    /removal history/,
+  )
+  assert.deepEqual(currentListings(db), [])
 })

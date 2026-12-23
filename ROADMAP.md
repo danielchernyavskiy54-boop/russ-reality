@@ -13,7 +13,7 @@ The homepage leads with a city or ZIP search. A visitor following a more specifi
 | Compare offers | [Seller proceeds](https://russrealty417.com/sell#proceeds) | Estimate net proceeds and explore buying another home |
 | Understand local prices | [Springfield market](https://russrealty417.com/insights) | Read the dated trend or explore a payment |
 
-Use these for preview testing only. The app reads simple campaign labels from the landing URL into memory and maps the source to an allowed practice category for signed-in staff. It has no conversion reporting, pixel or live form delivery. Keep personal information out of campaign URLs.
+Use these for preview testing only. The site keeps campaign tags in memory until a visitor submits an inquiry. The private office uses first-touch source and campaign for leads, closings and net payments. No advertising pixel is installed. Keep personal information out of campaign URLs.
 
 ## First campaigns and handoff
 
@@ -33,7 +33,7 @@ Use approved production URLs for promotion. Validate original page content, sour
 2. With a $375,000 price limit and $30,000 for all upfront costs, compare the plan, Clover Field and the calculator. Expect $2,762 per month in all three under the initial assumptions. Try 10% down in the calculator and check that the original plan stays unchanged until applied.
 3. Start a plan from Oak Terrace. Its $95 monthly HOA should follow the price into the plan. Other sample homes keep their own dues.
 4. Try a sale with a $347,000 price, $201,208 payoff, $14,211 fees, $4,712 other costs and $3,900 credits. The net is $122,969. A $350,000 offer with $9,000 credits yields $2,100 less using the same other costs.
-5. Inspect email drafts with financial sharing off and on. Test the return links and both print layouts. Use only synthetic values. Do not send test drafts.
+5. Inspect email drafts with financial sharing off and on. Test the return links and both print layouts. Use only synthetic values. Exercise intake and receipts in the isolated test office. Do not send test drafts.
 
 ## Measurement specification for production
 
@@ -56,4 +56,4 @@ Keep confirmed outcomes in the secured customer system, separate from anonymous 
 - Review [Missouri program details](https://mhdc.com/services/homebuyer-programs/) with a participating lender. The next useful funding feature is a comparison of upfront cash and monthly costs for lender-verified scenarios. Keep answers available without a contact gate.
 - Keep [Freddie Mac weekly rates](https://www.freddiemac.com/pmms) as a link unless redistribution is licensed. Compare rates and APR separately. Use verified comparable sales for an individual pricing review. FHFA metro trends and Census city values describe different geographies.
 - Set up secure lead delivery, consent, privacy disclosures and measurement before spending on ads. Test a completed inquiry end to end. Review housing advertising policies before launch.
-- Set the approved production origin, regenerate page previews and the sitemap, and remove the preview indexing restrictions from HTML, robots.txt and the server only on the production host. Verify the published URLs in Google Search Console.
+- The [selective search launch](SEO-RELEASE.md) is live. Before indexing the homepage or inventory, replace previews, confirm MLS permissions and freshness, and review the page policy, sitemap and HTTP headers together. Keep staging and the office private.

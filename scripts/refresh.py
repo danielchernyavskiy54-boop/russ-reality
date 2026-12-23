@@ -1,4 +1,5 @@
 """Refresh the site's small public data snapshot from agency sources."""
+import argparse
 import csv
 import json
 import os
@@ -10,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from email.utils import parsedate_to_datetime
+from html import unescape
 from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
@@ -17,12 +19,30 @@ from urllib.request import Request, urlopen
 NOW = datetime.now(ZoneInfo("America/Chicago"))
 TODAY = NOW.date().isoformat()
 URLS = {
+    "pmms": "https://www.freddiemac.com/pmms",
     "fhfa": "https://www.fhfa.gov/hpi/download/quarterly_datasets/hpi_at_metro.csv",
     "census": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25077.dat",
     "hud": "https://data.hud.gov/Housing_Counselor/search?AgencyName=&City=Springfield&State=MO",
     "fed": "https://www.federalreserve.gov/feeds/press_monetary.xml",
     "cfpb": "https://www.consumerfinance.gov/about-us/newsroom/feed/",
 }
+
+def mortgage_rates(data, today):
+    """Only accept the dated pair in the weekly PMMS summary, never news or APR text."""
+    text = " ".join(unescape(re.sub(r"<[^>]+>", " ", data)).split())
+    match = re.search(
+        r"U\.S\. weekly mortgage rate averages as of (\d{1,2}/\d{1,2}/\d{4}) "
+        r"30-year Fixed-Rate Mortgage (\d{1,2}\.\d{1,3})% "
+        r"15-year Fixed-Rate Mortgage (\d{1,2}\.\d{1,3})%",
+        text, re.I,
+    )
+    if not match:
+        raise ValueError("Missing weekly 30- and 15-year survey rates")
+    published = datetime.strptime(match[1], "%m/%d/%Y").date()
+    thirty, fifteen = float(match[2]), float(match[3])
+    if not 0 <= (today - published).days <= 10 or not all(0 < rate < 30 for rate in (thirty, fifteen)):
+        raise ValueError("Unexpected PMMS survey date or rate")
+    return {"date": published.isoformat(), "thirty": thirty, "fifteen": fifteen}
 
 def trend(data):
     series = {}
@@ -76,39 +96,62 @@ def download(key):
                         return {'median':int(value),'margin':int(margin),'period':'2020–2024'}
             raise ValueError("Missing Census estimate")
         data = response.read(12_000_000).decode('utf-8-sig')
+        if key=='pmms':
+            return mortgage_rates(data, NOW.date())
         if key=='fhfa':
             return trend(data)
         if key=='hud':
             return counselor(data)
         return read_news(key,data)
 
-def refresh(path):
+def save_snapshot(path, snapshot):
+    with tempfile.NamedTemporaryFile(mode='w',dir=path.parent,delete=False) as f:
+        json.dump(snapshot,f,ensure_ascii=False,indent=2,allow_nan=False)
+        f.write('\n')
+    os.replace(f.name,path)
+
+def refresh(path, rates_only=False, review_market=None):
     snapshot=json.loads(path.read_text()) if path.is_file() else {}
     failed=[]
     with ThreadPoolExecutor(4) as pool:
         jobs={}
         for key,url in URLS.items():
+            if rates_only and key != 'pmms':
+                continue
             current=snapshot.get(key,{})
             age=(NOW.date()-datetime.fromisoformat(current.get('checked','2000-01-01')).date()).days
-            if current.get('source')!=url or age >= {'census':90,'fhfa':7,'hud':7}.get(key,1):
+            if rates_only or current.get('source')!=url or age >= {'census':90,'fhfa':7,'hud':7}.get(key,1):
                 jobs[key]=pool.submit(download,key)
         for key,job in jobs.items():
             try:
                 update=job.result()
+                if key == 'pmms' and update['date'] < snapshot.get(key, {}).get('date', ''):
+                    raise ValueError('PMMS returned an older survey')
                 snapshot[key]={'source':URLS[key],'checked':TODAY,**update}
             except Exception as e:
                 failed.append(key)
                 print(key, str(e),file=sys.stderr)
-    if not set(URLS).issubset(snapshot):
+    if not (set(URLS) - {'pmms'}).issubset(snapshot):
         raise SystemExit("Incomplete initial snapshot")
-    if jobs:
-        with tempfile.NamedTemporaryFile(mode='w',dir=path.parent,delete=False) as f:
-            json.dump(snapshot,f,ensure_ascii=False,indent=2,allow_nan=False)
-            f.write('\n')
-        os.replace(f.name,path)
+    if set(jobs) - set(failed):
+        save_snapshot(path, snapshot)
+    # Only the public benchmark is shared with a configured private preview.
+    # Never replace a newer report being tested or any of the other datasets.
+    if review_market and review_market.is_file() and 'pmms' in snapshot:
+        preview = json.loads(review_market.read_text())
+        prior = preview.get('pmms', {})
+        report = snapshot['pmms']
+        if prior != report and prior.get('date', '') <= report['date']:
+            preview['pmms'] = report
+            save_snapshot(review_market, preview)
     print('Updated',sorted(set(jobs)-set(failed)), 'Retained',failed)
     if failed:
         raise SystemExit(1)
 
 if __name__=='__main__':
-    refresh(Path(sys.argv[1]).resolve())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('market', type=Path)
+    parser.add_argument('--rates-only', action='store_true', help='Force a rate check and skip the other sources')
+    parser.add_argument('--review-market', type=Path, help='Also update just PMMS on the private preview')
+    args = parser.parse_args()
+    refresh(args.market.resolve(), args.rates_only, args.review_market.resolve() if args.review_market else None)

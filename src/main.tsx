@@ -2,6 +2,7 @@ import { createRoot, hydrateRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { App } from './App'
 import { rememberCampaign } from './entry'
+import { staging } from './staging'
 import '@fontsource-variable/dm-sans/index.css'
 import '@fontsource/cormorant-garamond/latin-500.css'
 import '@fontsource/cormorant-garamond/latin-500-italic.css'
@@ -11,8 +12,11 @@ import './buying.css'
 import './costs.css'
 import './selling.css'
 import './discovery.css'
+import './funding.css'
 import './plan-print.css'
 
+// Only the review server can serve a valid invitation. Remove it before routing or sharing.
+if (staging && location.pathname.startsWith('/review/')) history.replaceState(null, '', '/')
 const root = document.getElementById('root')!
 const app = (
   <BrowserRouter>

@@ -1,5 +1,6 @@
 import { matches, money, type Home } from './data.ts'
-import { defaults, estimate, monthlyFixed, type Loan } from './math.ts'
+import { defaults, estimate, paymentBreakdown, maxPriceWhere, type Loan } from './math.ts'
+import { planAmounts, planLoanAt, type PlanLoan } from './planCosts.ts'
 
 export const kinds = [
   'Single-family home',
@@ -38,7 +39,7 @@ export type Buyer = {
   stage: string
   timing: string
   wants: string[]
-  terms: Loan
+  terms: PlanLoan
 }
 export function newBuyer(): Buyer {
   return {
@@ -57,34 +58,49 @@ export function newBuyer(): Buyer {
   }
 }
 export function termsFor(a: Buyer, price: number, hoa = a.terms.hoa): Loan {
-  const percent = a.mode === 'Cash purchase' ? 100 : a.terms.percent
-  return { ...a.terms, price, hoa, percent }
+  return planLoanAt(a.terms, price, a.mode === 'Cash purchase', hoa)
 }
-// For a given down payment and closing-cost percentage, cash and principal
-// payments scale with price. Do not let a cash shortfall change the user's goal.
-export function budget(a: Buyer, hoa = a.terms.hoa) {
+function limitsFor(a: Buyer) {
   const cash = a.mode === 'Cash purchase'
-  const byPayment = a.mode === 'Monthly payment'
-  const monthly = byPayment ? Number(a.limit) : Infinity
+  const monthly = a.mode === 'Monthly payment' ? Number(a.limit) : Infinity
   const maxPrice = (cash || a.mode === 'Purchase price') && a.limit ? Number(a.limit) : Infinity
   const available = a.unknownFunds || !a.funds ? Infinity : Number(a.funds)
   const downOnly = !cash && a.fundsUse === 'down'
-  const example = termsFor(a, 1, hoa)
-  const fixed = monthlyFixed(example)
-  const pi = estimate(example).pi
-  const factor = (example.percent + (downOnly ? 0 : example.closing)) / 100
-  // Protect whole-dollar boundaries from floating point error, then check
-  // the forward estimate before returning a purchasable search price.
-  const floor = (n: number) => Math.max(0, Math.floor(n + 1e-7))
-  const paymentCap = pi > 0 ? floor((monthly - fixed) / pi) : Infinity
+  // Reducing the price below a fixed down payment would silently turn
+  // a loan into an all-cash purchase. Flag a shortfall instead.
+  const down = cash ? 0 : (a.terms.fixedDown ?? 0)
+  const minimum = down + (downOnly ? 0 : (a.terms.fixedClosing ?? (down * a.terms.closing) / 100))
+  const fixedGap = minimum > available + 1e-7
+  return { monthly, maxPrice, available, downOnly, fixedGap }
+}
+function withinLimits(terms: Loan, limits: ReturnType<typeof limitsFor>) {
+  if (limits.fixedGap || terms.price > limits.maxPrice) return false
+  const m = estimate(terms)
+  return m.monthly <= limits.monthly + 1e-7 && (limits.downOnly ? m.down : m.cash) <= limits.available + 1e-7
+}
+// Keep the monthly target independent of the cash the buyer has saved.
+export function budget(a: Buyer, hoa = a.terms.hoa) {
+  const limits = limitsFor(a)
+  const { monthly, maxPrice, available, downOnly } = limits
+  const example = termsFor(a, 0, hoa)
+  // Fixed amounts and percentages can be mixed. Use the same forward
+  // calculation as a listing, even when the loan crosses 20% down.
+  const at = (price: number) => estimate(termsFor(a, price, hoa))
+  const paymentCap = !Number.isFinite(monthly)
+    ? Infinity
+    : monthly <= 0
+      ? 0
+      : maxPriceWhere((price) => at(price).monthly <= monthly + 1e-7)
   const target = Math.min(paymentCap, maxPrice)
-  const cashCap = factor > 0 ? floor(available / factor) : Infinity
-  let cap = Math.min(target, cashCap)
-  if (Number.isFinite(cap) && cap > 0) {
-    const m = estimate(termsFor(a, cap, hoa))
-    if (m.monthly > monthly + 1e-7 || (downOnly ? m.down : m.cash) > available + 1e-7 || cap > maxPrice)
-      cap--
-  }
+  const cashCap = limits.fixedGap
+    ? 0
+    : !Number.isFinite(available)
+      ? Infinity
+      : maxPriceWhere((price) => {
+          const cost = at(price)
+          return (downOnly ? cost.down : cost.cash) <= available + 1e-7
+        })
+  const cap = Math.min(target, cashCap)
   const terms = termsFor(a, Number.isFinite(cap) ? cap : a.terms.price, hoa)
   const goalTerms = Number.isFinite(target) && target > 0 ? termsFor(a, target, hoa) : null
   const goal = goalTerms ? estimate(goalTerms) : null
@@ -94,11 +110,13 @@ export function budget(a: Buyer, hoa = a.terms.hoa) {
     terms,
     cost: estimate(terms),
     available,
-    fixed,
+    minimumMonthly:
+      estimate(example).monthly + (!a.terms.fixedDown && example.percent < 20 ? (example.mi ?? 0) : 0),
     target,
     goalTerms,
     goal,
     cashCap,
+    fixedGap: limits.fixedGap,
     shortfall,
     downOnly,
   }
@@ -108,7 +126,8 @@ export function paymentForHome(h: Home, plan?: Buyer) {
   return { terms, ...estimate(terms) }
 }
 export function fitsLimits(a: Buyer, h: Home) {
-  return h.price <= budget(a, h.hoa).cap
+  // The listing already has a price. Avoid a reverse calculation for each home.
+  return withinLimits(termsFor(a, h.price, h.hoa), limitsFor(a))
 }
 
 export function matchingHomes(a: Buyer, homes: Home[]) {
@@ -136,7 +155,9 @@ export function matchingHomes(a: Buyer, homes: Home[]) {
     .sort((x, y) => rank(y) - rank(x) || x.price - y.price)
 }
 export function describeBuyer(a: Buyer) {
-  const { cap, downOnly, terms, cost } = budget(a)
+  const { cap, downOnly, terms, cost, goal } = budget(a)
+  const { down, closing } = planAmounts(a.terms)
+  const parts = paymentBreakdown(!cap && goal ? goal : cost)
   return {
     general: { Area: a.city, Property: a.kind, Timing: a.timing, Priorities: a.wants.join(', ') },
     privateDetails: {
@@ -167,18 +188,18 @@ export function describeBuyer(a: Buyer) {
       'Cost assumptions':
         (a.mode === 'Cash purchase'
           ? 'Cash purchase'
-          : +terms.percent.toFixed(3) + '% down, ' + terms.rate + '% fixed for ' + terms.years + ' years') +
+          : down + ' down, ' + terms.rate + '% fixed for ' + terms.years + ' years') +
         ', ' +
-        terms.closing +
-        '% closing costs',
+        closing +
+        ' closing costs',
       'Monthly cost inputs':
-        money(terms.tax / 12) +
+        money(parts.tax) +
         ' property tax, ' +
-        money(terms.insurance / 12) +
+        money(parts.insurance) +
         ' home insurance, ' +
-        money(cost.mi) +
+        money(parts.mi) +
         ' mortgage insurance, ' +
-        money(terms.hoa) +
+        money(parts.hoa) +
         ' HOA',
     },
   }

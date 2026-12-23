@@ -21,7 +21,7 @@ export function ListingSource({
   if (!m)
     return compact ? null : (
       <div className="attribution">
-        Illustrative property and photos. No active listing or showing is offered.
+        This home and its photos are examples. It isn’t listed for sale or available to tour here.
       </div>
     )
   return (

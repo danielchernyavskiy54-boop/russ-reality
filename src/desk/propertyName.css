@@ -1,0 +1,72 @@
+.rr .sp-pin-details {
+  display: grid;
+  gap: 5px;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.rr .sp-pin-details small {
+  color: var(--dim);
+  font-size: 0.78rem;
+}
+.rr .sp-pin-details b {
+  font-weight: 600;
+  color: var(--paper);
+}
+/* This block stays readable on the property report and in the map side panel. */
+.rr .sp-identity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  min-width: 0;
+  width: 100%;
+  padding: 12px 0 12px 14px;
+  border-left: 2px solid var(--gold);
+  background: linear-gradient(90deg, #e5c1840c, transparent 88%);
+  overflow-wrap: anywhere;
+}
+.rr .sp-identity small,
+.rr .sp-identity span {
+  display: block;
+  color: var(--dim);
+  font-size: 0.84rem;
+  line-height: 1.42;
+}
+.rr .sp-identity small {
+  color: var(--gold);
+  font-weight: 550;
+}
+.rr .sp-identity strong {
+  display: block;
+  margin: 3px 0 1px;
+  color: var(--paper);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.35;
+  user-select: text;
+}
+.rr .sp-identity b {
+  color: var(--paper);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+}
+.rr .sp-identity .rr-link {
+  min-height: 36px;
+  padding: 3px 0;
+}
+.rr .sp-identity div + div {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.rr .rg-expanded .sp-identity {
+  flex: none;
+  max-height: 25dvh;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+  padding: 7px max(13px, env(safe-area-inset-right)) 7px max(13px, env(safe-area-inset-left));
+  gap: 3px;
+}
+.rr .rg-expanded .sp-identity strong {
+  margin-block: 1px;
+  font-size: 0.93rem;
+}

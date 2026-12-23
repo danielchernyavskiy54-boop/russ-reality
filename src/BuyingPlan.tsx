@@ -5,6 +5,9 @@ import { CheckLabel, Cards } from './ui'
 import { useJourney } from './Journey'
 import { useInventory } from './Inventory'
 import { cities, money } from './data'
+import { UnitAmount } from './UnitAmount'
+import { planAmounts } from './planCosts'
+import { hasBase } from './amounts'
 import { DownChoices, Dollars } from './CostTools'
 import { PlanNumbers } from './PlanNumbers'
 import { PrintPlan, PrintFacts } from './PlanCopy'
@@ -47,44 +50,44 @@ const questions = [
   [
     'Area',
     'Where would you like to live?',
-    'Think about the drive you make most often.',
-    'Try the route at the time you’d usually leave. A short distance can still mean a long commute.',
+    'Choose an area, or select “Still exploring” to see all towns.',
+    'Try your usual drive at the time you’d normally leave. A short distance can still mean a long commute.',
   ],
   [
     'Property',
-    'What kind of home fits your plans?',
-    'Pick the feature you’d be least willing to trade.',
-    'Acreage here means at least one acre. For a condo, review the association dues and what they cover before comparing it with a house.',
+    'What kind of home are you looking for?',
+    'Choose the closest match. You can change it later.',
+    '“Home with acreage” means at least one acre. For a condo, check the association dues and what they cover.',
   ],
   [
     'Budget',
-    'Which limit do you have in mind?',
-    'Use the amount that leaves room for your everyday expenses.',
-    'The monthly estimate includes principal, interest, taxes, insurance and any HOA dues. Leave room for utilities and repairs. You can change the assumptions in your results.',
+    'How would you like to set your budget?',
+    'Start with a monthly payment or a home price. Buying without a loan? Choose “Cash purchase.”',
+    'A monthly budget includes the loan payment, property taxes, insurance and any homeowners association (HOA) dues. Leave room for utilities and repairs. You can edit the costs in your plan.',
   ],
   [
     'Savings',
-    'How much cash have you set aside?',
-    'Leave out moving costs and emergency savings.',
-    'Choose all upfront costs if this amount also has to cover closing. Pick down payment only if you’ve budgeted separately for closing.',
+    'How much have you saved for the purchase?',
+    'Leave out what you want to keep for moving and emergencies.',
+    'The down payment is your share of the price. Closing costs are the fees and expenses to complete the purchase. Choose “Down payment only” if you’ve set aside separate money for closing.',
   ],
   [
     'Financing',
     'Have you talked to a lender?',
-    'A preapproval gives you a starting point.',
-    'Ask when the letter expires and what could change the terms. The lender still needs to review your loan and the property.',
+    'A preapproval is a lender’s estimate of how much you could borrow.',
+    'A preapproval can help you set a price range. Ask when the letter expires. The lender still has to approve the loan and the home.',
   ],
   [
     'Timing',
     'When would you like to move?',
-    'Think about when you need the keys.',
-    'A lease end date or the sale of a current home can affect your search. Allow time for inspections, paperwork and the move itself.',
+    'Pick the closest time frame. A rough idea is fine.',
+    'Work back from the end of your lease or the sale of your home. Leave time for inspections, paperwork and the move.',
   ],
   [
     'Priorities',
-    'What should we prioritize?',
-    'Select everything that matters to you.',
-    'These preferences put some homes higher on your list. Your location, property choice and budget still apply.',
+    'What matters most to you?',
+    'Choose as many as you like.',
+    'Your area, home type and budget decide which homes match. These preferences change the order you see them in.',
   ],
 ]
 export function BuyingPlan() {
@@ -107,37 +110,46 @@ export function BuyingPlan() {
         <Compass size={46} aria-hidden="true" />
         <div className="eyebrow">My buying plan</div>
         <h1>
-          Let’s figure out
+          What could
           <br />
-          <em>your next move.</em>
+          <em>you buy?</em>
         </h1>
-        <p>
-          See what fits your monthly budget, how much cash to set aside and which sample homes match your
-          plans.
-        </p>
-        {a.city && <p className="prefillCity">Starting in {a.city}. You can change the area.</p>}
+        <p>See what you could spend on a home, what you’d need upfront and which sample homes fit.</p>
+        {a.city && <p className="prefillCity">We’ll start in {a.city}. You can change it.</p>}
         <button className="btn ink" onClick={() => go(1)}>
           Build my plan <ArrowRight size={19} />
         </button>
         <small>Up to 7 questions · No email required</small>
-        <small>Answers stay in this tab until you refresh or leave the site.</small>
+        <small>Your answers stay in this tab. Refreshing or leaving the site clears them.</small>
       </section>
     )
   if (step === 8) return <Results />
   const [label, title, tip, extra] = questions[step - 1]
+  const price = step === 4 ? budget(a).target : 0
+  const { down, closing } = planAmounts(a.terms)
   const amount = (label: string, key: 'limit' | 'funds') => (
     <div
       className="amount"
       onKeyDown={(e) => {
-        if (e.key === 'Enter' && ready && !(e.target as HTMLInputElement).matches('[aria-invalid=true]'))
+        if (e.key === 'Enter' && ready && (e.target as HTMLElement).matches('input:not([aria-invalid=true])'))
           advance()
       }}
     >
-      <Dollars
-        label={label}
-        value={a[key]}
-        onChange={(v) => set(key === 'limit' ? { limit: v } : { funds: v, unknownFunds: false })}
-      />
+      {key === 'funds' && !cash && hasBase(price) ? (
+        <UnitAmount
+          label={label}
+          value={a.funds}
+          base={price}
+          of={money(price) + (a.mode === 'Monthly payment' ? ' estimated price' : ' price limit')}
+          onChange={(funds) => set({ funds, unknownFunds: false })}
+        />
+      ) : (
+        <Dollars
+          label={label}
+          value={a[key]}
+          onChange={(v) => set(key === 'limit' ? { limit: v } : { funds: v, unknownFunds: false })}
+        />
+      )}
     </div>
   )
   let content: ReactNode
@@ -167,9 +179,9 @@ export function BuyingPlan() {
                 kind === a.kind
                   ? a.terms
                   : kind === kinds[4]
-                    ? { ...a.terms, percent: 20 }
+                    ? { ...a.terms, fixedDown: undefined, percent: 20 }
                     : a.kind === kinds[4]
-                      ? { ...a.terms, percent: newBuyer().terms.percent }
+                      ? { ...a.terms, fixedDown: undefined, percent: newBuyer().terms.percent }
                       : a.terms,
             })
           }
@@ -202,7 +214,7 @@ export function BuyingPlan() {
               cash
                 ? 'Maximum price (optional)'
                 : a.mode === 'Monthly payment'
-                  ? 'Comfortable monthly payment'
+                  ? 'Monthly budget including taxes and insurance'
                   : 'Maximum home price',
               'limit',
             )}
@@ -217,7 +229,7 @@ export function BuyingPlan() {
             </button>
           )}
           {a.limit && Number(a.limit) === 0 && (
-            <small role="alert">Choose a positive amount or select “Not sure yet”.</small>
+            <small role="alert">Enter more than zero or choose “Not sure yet”.</small>
           )}
         </>
       )
@@ -238,10 +250,10 @@ export function BuyingPlan() {
           )}
           {amount(
             cash
-              ? 'Total cash including closing costs'
+              ? 'Cash for the price and closing costs'
               : a.fundsUse === 'down'
                 ? 'Down payment budget'
-                : 'Savings for down payment and closing costs',
+                : 'Cash for down payment and closing costs',
             'funds',
           )}
           <label className="tick">
@@ -254,17 +266,16 @@ export function BuyingPlan() {
           </label>
           {!cash && (
             <div className="stepDown">
-              <b>Example down payment</b>
+              <b>Down payment to try</b>
               <DownChoices loan={a.terms} invest={a.kind === kinds[4]} change={(terms) => set({ terms })} />
               <small>
                 {a.fundsUse === 'total'
-                  ? 'We’ll split the total between ' +
-                    +a.terms.percent.toFixed(3) +
-                    '% down and ' +
-                    a.terms.closing +
-                    '% closing costs.'
-                  : 'We’ll budget ' + a.terms.closing + '% closing costs separately.'}{' '}
-                You can adjust both in your plan.
+                  ? 'We’ll check whether your savings cover ' +
+                    down +
+                    ' down and ' +
+                    closing +
+                    ' closing costs.'
+                  : 'We’ll use ' + down + ' down. Set aside another ' + closing + ' for closing costs.'}
               </small>
             </div>
           )}
@@ -323,7 +334,7 @@ export function BuyingPlan() {
           </summary>
           <p>
             {cash && step === 4
-              ? 'Allow for closing costs even if you are paying cash. Ask the closing company for an estimate.'
+              ? 'Even with cash, you’ll pay more than the home price. Ask the closing company for a cost estimate.'
               : extra}
           </p>
         </details>
@@ -357,22 +368,22 @@ function nextSteps(a: Buyer) {
     cash
       ? 'Confirm how much to reserve for closing, moving and repairs.'
       : a.stage === stages[0]
-        ? 'Check the expiration date and conditions on your preapproval.'
+        ? 'Check when your preapproval expires and what it covers.'
         : a.stage === stages[1]
-          ? 'Ask your lender to compare cash at closing and two monthly payments.'
-          : 'Ask a lender what documents you’ll need for a preapproval.',
+          ? 'Ask for two loan options. Compare what you’d pay upfront and each month.'
+          : 'Ask a lender which documents you’ll need for preapproval.',
     a.kind === kinds[3]
       ? 'Check road access, water and septic records for each property.'
       : a.kind === kinds[1]
-        ? 'Ask what the association dues cover and whether assessments are planned.'
+        ? 'Ask what the dues cover and whether the association plans to charge extra for repairs.'
         : a.kind === kinds[4]
-          ? 'Compare rent assumptions with vacancies, insurance and repair costs.'
+          ? 'Compare expected rent with insurance, repair costs and time without a tenant.'
           : a.help && !cash
             ? 'Ask a certified lender about assistance costs and repayment terms.'
             : 'List the three features you want to check on a tour.',
     soon
-      ? 'Confirm your move date with Russ and discuss timing for tours.'
-      : 'Save a few homes and compare your list again before scheduling tours.',
+      ? 'Tell Russ when you’d like to buy and ask when to start touring.'
+      : 'Save a few homes. Compare their costs before booking tours.',
   ]
 }
 function Results() {
@@ -389,7 +400,9 @@ function Results() {
     a.city,
     a.kind,
     a.limit ? money(+a.limit) + (a.mode === 'Monthly payment' ? ' / month' : ' maximum') : a.mode,
-    a.funds ? money(+a.funds) + (a.fundsUse === 'down' ? ' down' : ' total') : 'Unsure',
+    a.funds
+      ? money(+a.funds) + (a.fundsUse === 'down' ? ' for the down payment' : ' for all upfront costs')
+      : 'Not sure yet',
     a.stage,
     a.timing,
     a.wants.join(', '),
@@ -399,7 +412,7 @@ function Results() {
       <div className="eyebrow">My buying plan</div>
       <h1 tabIndex={-1} ref={heading}>
         {a.city === 'Another area' || a.city === 'Still exploring'
-          ? 'Your starting point'
+          ? 'Your buying plan'
           : 'Your plan for ' + a.city}
       </h1>
       <PrintFacts>
@@ -452,7 +465,7 @@ function Results() {
         <h2>{items.length ? 'Homes that fit' : 'No matching sample homes'}</h2>
         {items.length ? (
           <>
-            <p>Sample homes sorted by your priorities. Each uses its own HOA dues.</p>
+            <p>Your priorities set the order. We use each sample home’s own HOA dues.</p>
             <Cards
               items={items}
               explain={(h) => {
@@ -470,9 +483,9 @@ function Results() {
           <>
             <p>
               {a.city === 'Another area'
-                ? 'The sample collection covers only the listed towns.'
-                : 'None of the sample homes meet every selection. Russ can help you check what’s available.'}{' '}
-              Choose which preferences to change, or ask Russ about your search.
+                ? 'We only have sample homes in the towns listed.'
+                : 'Try changing one preference.'}{' '}
+              Russ can also check what’s available beyond these examples.
             </p>
             <div className="actions">
               <button className="lineLink" onClick={() => go(1)}>
@@ -504,7 +517,7 @@ function Results() {
         </div>
         <div className="callout night">
           <h3>Talk through your plan with Russ</h3>
-          <p>Review a draft first. Your financial details stay out unless you add them.</p>
+          <p>You’ll see the message before you send it. You decide whether to include your numbers.</p>
           <Link className="btn gold" to="/contact?topic=Buying&from=plan">
             Ask Russ about my plan
           </Link>
@@ -512,17 +525,19 @@ function Results() {
       </section>
       <div className="planAdvice">
         <h2>
-          {cash ? 'Before you buy with cash' : invest ? 'Financing an investment' : 'Financing to explore'}
+          {cash ? 'Before you buy with cash' : invest ? 'Financing an investment' : 'Which loan could fit?'}
         </h2>
         {cash ? (
           <p>
-            Ask the closing company about fees and how to document funds. Set money aside for an inspection
-            and initial repairs.
+            Ask the closing company about fees and how to show proof of funds. Keep money aside for an
+            inspection and repairs.
           </p>
         ) : invest ? (
           <>
-            <p>Ask a lender how rental income, reserves and property type affect your options.</p>
-            <Link className="lineLink" to="/financing#investment">
+            <p>
+              Ask how much rental income a lender will count and how much cash you’ll need left after closing.
+            </p>
+            <Link className="lineLink" to="/funding?goal=investment">
               Investment financing
             </Link>
           </>
@@ -530,8 +545,8 @@ function Results() {
           <>
             <p>
               {a.help || cap === 0 || t.percent < 10
-                ? 'Ask a certified lender about Missouri’s First Place and Next Step programs. Compare repayment terms and monthly costs before choosing assistance.'
-                : 'Ask for two loan estimates with the same purchase price and term. Compare how much you’ll need now with how much you’ll pay each month.'}
+                ? 'Ask a certified lender about Missouri’s First Place and Next Step programs. Compare monthly payments and ask what you might owe if you sell or refinance.'
+                : 'Ask for two Loan Estimates using the same price and loan length. Compare the cash due at closing and the full monthly cost.'}
             </p>
             <div className="actions">
               <Link className="lineLink" to="/funding?goal=down-payment">
@@ -541,10 +556,10 @@ function Results() {
                 className="lineLink"
                 to={
                   a.kind === kinds[3]
-                    ? '/financing#usda'
+                    ? '/funding#usda'
                     : t.percent < 10
-                      ? '/financing#fha'
-                      : '/financing#conventional'
+                      ? '/funding#fha'
+                      : '/funding#conventional'
                 }
               >
                 {a.kind === kinds[3] ? 'USDA basics' : t.percent < 10 ? 'FHA basics' : 'Conventional loans'}
