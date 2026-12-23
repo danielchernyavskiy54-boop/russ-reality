@@ -27,7 +27,10 @@ FILE = "mls-grid-token.cred"
 FIELDS = frozenset(
     "OriginatingSystemName ListingKey ModificationTimestamp MlgCanView MlgCanUse "
     "StandardStatus InternetEntireListingDisplayYN InternetAddressDisplayYN "
-    "ListPrice ListingId ListOfficeName ListOfficePhone ListOfficeEmail City".split()
+    "ListPrice ListingId ListOfficeName ListOfficePhone ListOfficeEmail City "
+    "UnparsedAddress StateOrProvince PostalCode CountyOrParish PropertyType PropertySubType "
+    "LivingAreaUnits ListAgentFullName BedroomsTotal BathroomsFull BathroomsHalf LivingArea "
+    "LotSizeAcres GarageSpaces YearBuilt NewConstructionYN PhotosCount".split()
 )
 
 

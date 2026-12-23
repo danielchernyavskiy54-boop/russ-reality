@@ -36,9 +36,19 @@ The [importer](server/idx.mjs) and [download client](server/idx-transport.mjs) a
 node --experimental-strip-types --test tests/idx.test.mjs tests/idx-verify.test.mjs tests/office.test.mjs
 ```
 
-The requested first import is **listings only, without photos**. Use [the exact private command](#first-import-without-photos) after the window is confirmed. It requests up to 500 properties per page without `$expand`, rejects expanded continuations and ignores any unsolicited Media fields. Only eligible active listings with explicit IDX, listing and address display permissions and attribution are kept. Private remarks, raw records, coordinates and signed media links stay out of the database.
+The requested first import covers **eligible active SOMO listings and all permitted listing photos**. Wait for written confirmation of the revised scope, timing and limits. The [private import command](#first-import-with-galleries) does not publish anything. Even a successful import leaves both websites and the dashboard unchanged.
 
-Listings, removals and the verified checkpoint commit together after the final page. An interrupted job keeps its photo setting. A retry with a different setting stops before requesting a page. Older unfinished imports are treated as photo-enabled. Keep one importer per subscription so the request and byte counters cover all activity.
+The importer requires explicit IDX, listing and address display permissions, a positive price and attribution. It keeps permitted search facts such as address, ZIP code, property type, beds, full and half baths, living area and its units. Missing values stay missing. Private remarks, owners, raw records, coordinates and signed media links stay out of the database.
+
+| Setting after the operation | Property page | Photo requests |
+| --- | --- | --- |
+| `--all-photos` | 10 rows with Media | All eligible photos, preferred image first and then provider order |
+| No setting | 50 rows with Media | One eligible cover per listing |
+| `--listings-only` | 500 rows, no Media expansion | Zero, even if the provider returns unsolicited media |
+
+The first gallery request selects active records. Incremental requests use the greatest modification timestamp received across all rows, without an active or visibility filter, so withdrawals arrive too. Each page follows the provider's continuation. The importer requests one file at a time using the [original signed link](https://docs.mlsgrid.com/api-documentation/api-version-2.0#media). Only the Property endpoint receives the bearer credential. Photo formats are JPEG, PNG, WebP and GIF. Documents, tours and restricted photos are excluded. A conflicting private permission wins.
+
+SQLite stores each file once by MediaKey. The ordered gallery, listing changes, removals and verified checkpoint commit together on the final page. Cached files can survive an interruption without becoming readable. Resuming uses the saved page and fetches only missing images with fresh links. Changed or removed images are purged at promotion. Keep exactly one importer per subscription so the request and byte counters cover all activity.
 
 ### Stale listings and recovery
 
@@ -51,7 +61,7 @@ Run `IDX_PRIVATE_DIR="$PRIVATE_DIR" node server/idx.mjs --prepare` as the owner 
 If `requiresReseed` is true, recovery is manual.
 
 1. Keep the timer disabled and stop all writers and readers. Keep the old database, its journal or WAL files and any cached material isolated under the applicable retention rules. Never clear the cursor, edit timestamps or try `--initial` or `--rebuild` on that file.
-2. Set aside the entire old private directory. At the configured path, use a new, empty owner-only directory (0700) with no database, sidecars, media or checkpoints copied from the old store. The user launcher uses `$HOME/.local/share/russ-idx-stage/private`. The system unit uses its own `$STATE_DIRECTORY/private`. Use the same service identity and credential scope. Check `--prepare` for zero rows, no last completion, no resumable pages, `readable: false` and `requiresReseed: false`.
+2. Set aside the entire old private directory. At the configured path, use a new, empty owner-only directory (0700) with no database, sidecars, media or checkpoints copied from the old store. Check the [storage setting](#manual-checks-on-this-server) and mount first. The system unit uses its own `$STATE_DIRECTORY/private`. Use the same service identity and credential scope. Run the local `--prepare` command above in the new directory and verify zero rows, no last completion, no pending mode, no resumable pages, `readable: false` and `requiresReseed: false`.
 3. After approval and coordination of the new download window, an authorized operator starts **one** manual import on the new store using the agreed photo setting. Account for any recent subscription usage and photo cooldowns. The importer never starts recovery on its own.
 4. After completion, run one catch-up delta with the same photo setting. Verify integrity, a recent `lastComplete`, zero resumable pages, `requiresReseed: false` and `readable: true`. Test removals and any authorized photos privately before considering a return to service. Keep the old copy out of service.
 
@@ -63,25 +73,34 @@ After a successful schema response, the tool saves a user-scoped encrypted crede
 
 ### Manual checks on this server
 
+The user launcher reads the absolute database directory from `$HOME/.config/russ-idx-stage/storage-dir` (0600) when present. On the HP server this points to the private data disk, outside both site roots. The directory must be owner-only (0700), the database owner-only (0600), with no symlinks. If the configured database is missing the launcher stops. Restore the mount and verify the original file. Do not remove the setting to bypass a missing disk. Without a setting, an unconfigured installation defaults to `$HOME/.local/share/russ-idx-stage/private`.
+
 Use `bash deploy/idx/private-stage.sh --preflight` to verify that the importer can load the existing encrypted credential and open the private database. This runs locally, records no property information and makes no network request. A separate `--verify` check requests the source and IDX permission flags for at most one active SOMO property. It follows no further pages and prints only the outcome. Its result confirms API access only.
+
+### First import with galleries
+
+**These commands access live data.** Confirm SOMO authorization, billing, the full photo scope and the start and end of the window with MLS Grid. Check the approved field names with `python3 -I deploy/idx/connect.py --check` before the first download. Resolve missing mappings and any separate media limits first. Run `--preflight` and check for zero listings and photos, no last completion or pending mode and `requiresReseed: false`. Keep the timer disabled.
+
+Set `SOMO_IDX_WINDOW_START` and `SOMO_IDX_WINDOW_END` in the shell to the **confirmed UTC times** in `YYYY-MM-DDTHH:MM:SSZ` format. Convert the supplied time zone explicitly. Export those values for the command below. Never estimate the window from the time the email was sent.
+
+```sh
+export SOMO_IDX_WINDOW_START SOMO_IDX_WINDOW_END
+SOMO_IDX_APPROVED=yes bash deploy/idx/private-stage.sh --initial --all-photos
+```
+
+The importer requires both times for an initial gallery import or rebuild. It checks the window before each request and reserves the final 31 seconds for the HTTP timeout. It also keeps 5% of the disk free up to 20 GiB. The [hourly byte cap](https://docs.mlsgrid.com/#rate-limits) excludes completed photo downloads. The local counters still count every request, all daily bytes and failed attempts. An approved window does not itself raise these limits. A budget stop, low disk space or HTTP 429 leaves the job pending. Check the cause and available allowance before resuming. Failed photo requests have a one-hour cooldown.
+
+After completion, check `--preflight` for `integrity: 'ok'`, the expected `listings`, `listingsWithPhotos` and `photos`, zero `stagedPhotos`, `pendingMode: null`, zero resumable pages, a new `lastComplete`, `readable: true` and `requiresReseed: false`. The command's `downloaded` counts only new photo requests completed during that run. Review unexpected counts before continuing. Use the same window settings for the authorized catch-up.
+
+```sh
+SOMO_IDX_APPROVED=yes bash deploy/idx/private-stage.sh --delta --all-photos
+```
+
+For a recoverable interruption, repeat the original command and photo setting in the confirmed window. An incomplete first page can have zero resumable pages and a pending mode. Do not clear a cursor or use `--rebuild` to bypass a mode mismatch. If `requiresReseed` is true, follow [stale listing recovery](#stale-listings-and-recovery). Gallery deltas must keep `--all-photos`. A delta cannot populate unchanged homes from an older cover-only or listing-only import.
 
 ### First import without photos
 
-**These are live commands.** Wait for MLS Grid to confirm the start, end and limits of the import window. Check the private store with `--preflight` first. A new store should have zero listings, zero photos, no prior completion, no pending pages and `requiresReseed: false`. Keep the timer disabled. Run this once from the repository during the approved window.
-
-```sh
-SOMO_IDX_APPROVED=yes bash deploy/idx/private-stage.sh --initial --listings-only
-```
-
-Expect `downloaded: 0` because this count tracks photos. Check `--preflight` again for `integrity: 'ok'`, `photos: 0`, `resumablePages: 0`, a new `lastComplete`, `readable: true` and `requiresReseed: false`. After a successful import with a cursor, use the following command for an authorized catch-up.
-
-```sh
-SOMO_IDX_APPROVED=yes bash deploy/idx/private-stage.sh --delta --listings-only
-```
-
-For a recoverable interruption, repeat the same command in the confirmed window. Never clear a cursor or use `--rebuild` to bypass a mode mismatch. If `requiresReseed` is true, follow [stale listing recovery](#stale-listings-and-recovery).
-
-Keep `--listings-only` on every run during this window. Omitting it enables cover downloads. That mode requests one eligible JPEG per listing, reuses downloaded media by key and enforces a one-hour cooldown after failed photo requests. Deltas only process changed listings. Adding photos to unchanged listings needs a separately coordinated plan.
+Only if a separate, approved plan calls for zero photos, use `SOMO_IDX_APPROVED=yes bash deploy/idx/private-stage.sh --initial --listings-only` on the empty store. Keep `--listings-only` for its authorized deltas. Verify `downloaded: 0` and `photos: 0`. This mode rejects expanded continuations. It is never a fallback for a pending gallery job.
 
 The launcher runs a single job with a user-scoped encrypted credential and owner-only SQLite storage. The system unit below has a different credential scope and state directory. Any later switch needs a planned, verified migration of the credential, database, photo cache and checkpoints.
 
@@ -89,7 +108,7 @@ The launcher runs a single job with a user-scoped encrypted credential and owner
 
 After SOMO approval and payment, verify the selected fields and permissions against SOMO metadata and [API v2](https://docs.mlsgrid.com/api-documentation/api-version-2.0). Coordinate the initial import window with support@mlsgrid.com per the [developer guide](https://www.mlsgrid.com/resources). Do not send the token or real listing records to chat, analytics or logs.
 
-The disabled [service](deploy/idx/russ-idx-stage.service) is a **system** unit. Install the two server modules as root-owned files in `/usr/local/lib/russ-idx-stage/` and verify the Node 24 executable path. The service uses a dedicated dynamic identity and its own state directory, separate from the rehearsal file. Use a root-only directory `/etc/russ-idx-stage/` (0700). Write the token with a hidden local prompt to `mls-grid-token` (0600), loaded by systemd as a credential. The adjacent `approved.env` (0600) contains `SOMO_IDX_APPROVED=yes` only after approval. If using this unit instead of the user launcher, use `IDX_IMPORT_ACTION="--initial --listings-only"` for the first import and `IDX_IMPORT_ACTION="--delta --listings-only"` for subsequent listing-only updates. Keep the timer disabled.
+The disabled [service](deploy/idx/russ-idx-stage.service) is a **system** unit. Install the two server modules as root-owned files in `/usr/local/lib/russ-idx-stage/` and verify the Node 24 executable path. The service uses a dedicated dynamic identity and its own state directory, separate from the rehearsal file. Use a root-only directory `/etc/russ-idx-stage/` (0700). Write the token with a hidden local prompt to `mls-grid-token` (0600), loaded by systemd as a credential. The adjacent `approved.env` (0600) contains `SOMO_IDX_APPROVED=yes` only after approval. If using this unit instead of the user launcher, supply the confirmed window variables for the initial import, `IDX_IMPORT_ACTION="--initial --all-photos"` and subsequently `IDX_IMPORT_ACTION="--delta --all-photos"` for ordinary authorized updates. Remove expired window settings after the coordinated import. Keep the timer disabled.
 
 Check attribution, removals, any authorized media and error handling privately and configure failure alerts before any scheduling or display.
 

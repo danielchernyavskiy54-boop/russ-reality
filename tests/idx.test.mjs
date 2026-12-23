@@ -3,19 +3,21 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync, chmodSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { tmpdir } from 'node:os'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
   approvedImport,
   currentCover,
   currentListings,
+  currentPhoto,
   gridStore,
   preflight,
   reserveRequest,
   stageStatus,
   sync,
 } from '../server/idx.mjs'
-import { chooseCover, readCover, readPage } from '../server/idx-transport.mjs'
+import { chooseCover, choosePhotos, readCover, readPage } from '../server/idx-transport.mjs'
 import jpeg from 'jpeg-js'
 
 const image = jpeg.encode({ width: 1, height: 1, data: Buffer.from([0, 0, 0, 255]) }).data
@@ -59,6 +61,18 @@ function temp(t) {
 const hour = 3600000
 const day = 24 * hour
 const withCover = { getCover: async () => image }
+const withGallery = { ...withCover, allPhotos: true }
+const gallery = (db) =>
+  db
+    .prepare('SELECT media_key FROM gallery ORDER BY listing,position')
+    .all()
+    .map((row) => row.media_key)
+const withWindow = (dir, now = Date.now()) => ({
+  SOMO_IDX_APPROVED: 'yes',
+  CREDENTIALS_DIRECTORY: dir,
+  SOMO_IDX_WINDOW_START: new Date(now - hour).toISOString().replace(/\.\d{3}Z$/, 'Z'),
+  SOMO_IDX_WINDOW_END: new Date(now + hour).toISOString().replace(/\.\d{3}Z$/, 'Z'),
+})
 const checkpoint = (db) => db.prepare('SELECT cursor,started,completed FROM replication').get()
 
 test('an eight-day-old backup stays hidden before an empty delta and after restart or cursor reset', async (t) => {
@@ -603,6 +617,25 @@ test('rolling request and byte limits plus one-hour photo cooldown survive resta
   assert.equal(db.prepare('SELECT sum(bytes) n FROM usage').get().n, 1000)
 })
 
+test('only the hourly byte allowance excludes completed photos, while calls and daily bytes remain capped', (t) => {
+  const file = join(temp(t), 'budget.sqlite')
+  const now = Date.now()
+  let db = gridStore(file)
+  for (let n = 0; n < 400; n++) reserveRequest(db, 'photo-' + n, now)(10000000)
+  db.close()
+  db = gridStore(file)
+  t.after(() => db.close())
+  reserveRequest(db, null, now)(1000)
+  assert.equal(db.prepare('SELECT sum(bytes) n FROM usage').get().n, 4000001000)
+  db.exec('UPDATE usage SET requests=7200')
+  assert.throws(() => reserveRequest(db, 'one-more', now), /budget/)
+  db.exec('UPDATE usage SET requests=401')
+  db.prepare('INSERT INTO usage VALUES(?,1,?)').run(Math.floor(now / 60000) - 70, 56e9)
+  assert.throws(() => reserveRequest(db, 'one-more', now), /budget/)
+  reserveRequest(db, null, now + 1441 * 60000)(1500)
+  assert.equal(db.prepare('SELECT count(*) n FROM photo_usage').get().n, 0)
+})
+
 test('the --initial --listings-only CLI runs a Property-only import with a synthetic credential', (t) => {
   const dir = temp(t)
   const data = join(dir, 'private')
@@ -632,6 +665,50 @@ test('the --initial --listings-only CLI runs a Property-only import with a synth
   assert.match(result.stdout, /downloaded: 0/)
   assert.equal(stageStatus(data).listings, 1)
   assert.equal(stageStatus(data).photos, 0)
+})
+
+test('the --initial --all-photos CLI requests every permitted photo, with credentials only on Property', (t) => {
+  const dir = temp(t)
+  const data = join(dir, 'private')
+  const mock = join(dir, 'gallery.mjs')
+  const record = { ...home, Media: [media('a'), media('b'), { ...media('hidden'), Permission: 'Private' }] }
+  writeFileSync(join(dir, 'mls-grid-token'), 'fixture-only', { mode: 0o600 })
+  writeFileSync(
+    mock,
+    `
+    const record = ${JSON.stringify(record)}
+    let calls = 0
+    globalThis.fetch = async (url, opts) => {
+      if (++calls === 1) {
+        if (url.hostname !== 'api.mlsgrid.com' || url.searchParams.get('$expand') !== 'Media' ||
+            opts.headers.Authorization !== 'Bearer fixture-only') throw Error('Unexpected API request')
+        return Response.json({ value: [record] })
+      }
+      if (calls > 3 || opts.headers.Authorization || url !== record.Media[calls - 2].MediaURL)
+        throw Error('Unexpected image request')
+      return new Response(Buffer.from('${image.toString('base64')}', 'base64'), { headers: { 'content-type': 'image/jpeg' } })
+    }
+    process.on('exit', () => { if (calls !== 3) process.exitCode = 1 })
+  `,
+  )
+  const cli = fileURLToPath(new URL('../server/idx.mjs', import.meta.url))
+  const result = spawnSync(
+    process.execPath,
+    ['--import', pathToFileURL(mock).href, cli, '--initial', '--all-photos'],
+    {
+      env: { ...withWindow(dir), IDX_PRIVATE_DIR: data },
+      encoding: 'utf8',
+      timeout: 15000,
+    },
+  )
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /downloaded: 2/)
+  assert.doesNotMatch(result.stdout + result.stderr, /fixture-only|media\.mlsgrid\.com|Fictional test firm/)
+  assert.equal(stageStatus(data).photos, 2)
+  const db = gridStore(join(data, 'idx.sqlite'))
+  t.after(() => db.close())
+  assert.deepEqual(gallery(db), ['a', 'b'])
+  assert.equal(db.prepare('SELECT sum(requests) n FROM usage').get().n, 3)
 })
 
 test('listings-only import, delta and removal ignore even eligible photos and only charge Property calls', async (t) => {
@@ -803,4 +880,345 @@ test('staging credential stays on the API side through a complete simulated impo
   assert.equal(status.photos, 0)
   const raw = readFileSync(join(data, 'idx.sqlite'))
   assert.ok(!raw.includes('fictional-secret') && !raw.includes('media.mlsgrid.com'))
+})
+
+test('full galleries keep one ordered copy of each eligible photo and no private media or signed links', async (t) => {
+  const dir = temp(t)
+  stageStatus(dir)
+  const file = join(dir, 'idx.sqlite')
+  const db = gridStore(file)
+  t.after(() => db.close())
+  const source = [
+    { ...media('last'), Order: 3 },
+    { ...media('primary'), PreferredPhotoYN: true, Order: 4 },
+    media('first'),
+    media('first'),
+    media('conflict'),
+    { ...media('conflict'), Permission: 'Private' },
+    { ...media('private'), MlgCanView: false },
+    { ...media('for-vow'), MlgCanUse: ['VOW'] },
+    { ...media('document'), MediaCategory: 'Document' },
+    { ...media('tour'), MediaType: 'video/mp4' },
+    { ...media('unsafe'), MediaURL: 'https://example.invalid/private' },
+  ]
+  const calls = []
+  const opts = {
+    allPhotos: true,
+    getCover: async (url, key) => {
+      assert.equal(url, media(key).MediaURL)
+      calls.push(key)
+      return image
+    },
+  }
+  const result = await sync(
+    db,
+    async (url) => {
+      assert.equal(url.searchParams.get('$expand'), 'Media')
+      assert.equal(url.searchParams.get('$top'), '10')
+      return {
+        value: [
+          { ...home, Media: source },
+          { ...home, ListingKey: 'no-photo', Media: [] },
+          { ...home, ListingKey: 'hidden', InternetEntireListingDisplayYN: false, Media: [media('hidden')] },
+        ],
+      }
+    },
+    opts,
+  )
+  assert.equal(result.downloaded, 3)
+  assert.deepEqual(calls, ['primary', 'first', 'last'])
+  assert.deepEqual(gallery(db), calls)
+  assert.deepEqual(currentCover(db, home.ListingKey), image)
+  assert.deepEqual(currentPhoto(db, home.ListingKey, 2), { bytes: image, contentType: 'image/jpeg' })
+  assert.equal(currentPhoto(db, home.ListingKey, 3), null)
+  assert.equal(currentPhoto(db, home.ListingKey, 1, checkpoint(db).completed + 12 * hour), null)
+  const status = stageStatus(dir)
+  assert.equal(status.photos, 3)
+  assert.equal(status.listings, 2)
+  assert.equal(status.listingsWithPhotos, 1)
+  assert.equal(status.stagedPhotos, 0)
+  assert.equal(status.pendingMode, null)
+  const raw = readFileSync(file)
+  for (const secret of [
+    'media.mlsgrid.com',
+    'token=fictional',
+    'example.invalid/private',
+    home.PrivateRemarks,
+  ])
+    assert.equal(raw.includes(secret), false)
+})
+
+test('gallery deltas reuse and reorder existing files, purge lost permissions and withdraw whole listings', async (t) => {
+  const db = gridStore(':memory:')
+  t.after(() => db.close())
+  const listing = { ...home, Media: [media('a'), media('b'), media('c')] }
+  await sync(db, page(listing), withGallery)
+  for (const mode of [withCover, { listingsOnly: true }])
+    await assert.rejects(sync(db, shouldNotCall, mode), /different photo setting/)
+  const calls = []
+  const opts = {
+    allPhotos: true,
+    getCover: async (_, key) => {
+      calls.push(key)
+      return image
+    },
+  }
+  await sync(
+    db,
+    async (url) => {
+      assert.match(url.searchParams.get('$filter'), /ModificationTimestamp gt/)
+      assert.doesNotMatch(url.searchParams.get('$filter'), /MlgCanView|StandardStatus/)
+      return {
+        value: [
+          {
+            ...listing,
+            ModificationTimestamp: later,
+            Media: [
+              { ...media('c'), MediaURL: media('new-signature').MediaURL },
+              { ...media('b'), Permission: 'Private' },
+              media('d'),
+              media('a'),
+            ],
+          },
+        ],
+      }
+    },
+    opts,
+  )
+  assert.deepEqual(calls, ['d'])
+  assert.deepEqual(gallery(db), ['c', 'd', 'a'])
+  assert.equal(db.prepare("SELECT 1 FROM downloads WHERE media_key='b'").get(), undefined)
+  await sync(db, page({ ...listing, MlgCanView: false }), { allPhotos: true, getCover: shouldNotCall })
+  assert.deepEqual(gallery(db), [])
+  assert.deepEqual(currentListings(db), [])
+  assert.equal(db.prepare('SELECT count(*) n FROM downloads').get().n, 0)
+})
+
+test('a partial gallery survives restart, refuses mode changes and only requests unfinished images', async (t) => {
+  const dir = temp(t)
+  stageStatus(dir)
+  const file = join(dir, 'idx.sqlite')
+  let db = gridStore(file)
+  const listing = { ...home, Media: [media('a'), media('b'), media('c')] }
+  const prior = checkpoint(db)
+  const calls = []
+  const opts = {
+    allPhotos: true,
+    getCover: async (_, key) => {
+      calls.push(key)
+      if (calls.length === 2) throw Error('connection interrupted')
+      return image
+    },
+  }
+  await assert.rejects(sync(db, page(listing), opts), /interrupted/)
+  db.close()
+  assert.equal(stageStatus(dir).pendingMode, 'all-photos')
+  assert.equal(stageStatus(dir).stagedPhotos, 1)
+  db = gridStore(file)
+  t.after(() => db.close())
+  assert.deepEqual(checkpoint(db), prior)
+  assert.deepEqual(currentListings(db), [])
+  assert.equal(currentPhoto(db, home.ListingKey, 0), null)
+  for (const mode of [withCover, { listingsOnly: true }, { ...withCover, rebuild: true }])
+    await assert.rejects(sync(db, shouldNotCall, mode), /different photo setting/)
+  assert.equal((await sync(db, page(listing), opts)).downloaded, 2)
+  assert.deepEqual(calls, ['a', 'b', 'b', 'c'])
+  assert.deepEqual(gallery(db), ['a', 'b', 'c'])
+  db.prepare('UPDATE replication SET started=started-?,completed=completed-?').run(8 * day, 8 * day)
+  await assert.rejects(sync(db, shouldNotCall, opts), /removal history/)
+  assert.equal(currentPhoto(db, home.ListingKey, 1), null)
+  assert.equal(stageStatus(dir).requiresReseed, true)
+})
+
+test('a failed final page leaves the last verified gallery intact and hidden until resume', async (t) => {
+  const db = gridStore(':memory:')
+  t.after(() => db.close())
+  await sync(db, page({ ...home, Media: [media('a'), media('b')] }), withGallery)
+  const previous = checkpoint(db)
+  const changed = { ...home, ModificationTimestamp: later, Media: [media('c'), media('a')] }
+  await assert.rejects(
+    sync(
+      db,
+      async (url) => {
+        if (url.searchParams.has('$skip')) throw Error('page unavailable')
+        return { value: [changed], '@odata.nextLink': url.href + '&$skip=10' }
+      },
+      withGallery,
+    ),
+    /page unavailable/,
+  )
+  assert.deepEqual(checkpoint(db), previous)
+  assert.deepEqual(gallery(db), ['a', 'b'])
+  assert.equal(currentPhoto(db, home.ListingKey, 1), null)
+  await sync(db, page(), { allPhotos: true, getCover: shouldNotCall })
+  assert.deepEqual(gallery(db), ['c', 'a'])
+  assert.equal(checkpoint(db).cursor, later)
+  assert.equal(db.prepare('SELECT count(*) n FROM downloads').get().n, 2)
+})
+
+test('legacy covers and a staged replacement migrate without fetching either image again', async (t) => {
+  const file = join(temp(t), 'old.sqlite')
+  const old = new DatabaseSync(file)
+  old.exec(`CREATE TABLE covers(listing TEXT PRIMARY KEY,media_key TEXT UNIQUE NOT NULL,jpeg BLOB NOT NULL) STRICT;
+    CREATE TABLE downloads(media_key TEXT PRIMARY KEY,listing TEXT NOT NULL,jpeg BLOB NOT NULL) STRICT;
+    CREATE TABLE incoming(key TEXT PRIMARY KEY,data TEXT NOT NULL,media_key TEXT) STRICT;
+    CREATE TABLE listings(key TEXT PRIMARY KEY,data TEXT NOT NULL) STRICT;
+    CREATE TABLE replication(id INTEGER PRIMARY KEY,cursor TEXT,completed INTEGER,started INTEGER,state TEXT) STRICT;
+    CREATE TABLE transfer(id INTEGER PRIMARY KEY, started INTEGER,full INTEGER,high TEXT,next TEXT,pages INTEGER,media INTEGER) STRICT;`)
+  const now = Date.now()
+  old.prepare("INSERT INTO replication VALUES(1,?,?,?,'syncing')").run(home.ModificationTimestamp, now, now)
+  old.prepare('INSERT INTO transfer VALUES(1,?,0,?,?,1,1)').run(now, later, secondPage)
+  old.prepare("INSERT INTO listings VALUES(?, '{}')").run(home.ListingKey)
+  old.prepare("INSERT INTO incoming VALUES(?, '{}', 'new')").run(home.ListingKey)
+  old.prepare("INSERT INTO covers VALUES(?, 'old', ?)").run(home.ListingKey, image)
+  old.prepare("INSERT INTO downloads VALUES('new', ?, ?)").run(home.ListingKey, image)
+  old.close()
+  const db = gridStore(file)
+  t.after(() => db.close())
+  assert.deepEqual(gallery(db), ['old'])
+  assert.equal(currentCover(db, home.ListingKey), null)
+  await sync(db, page(), { getCover: shouldNotCall })
+  assert.deepEqual(gallery(db), ['new'])
+  assert.deepEqual(currentCover(db, home.ListingKey), image)
+  assert.equal(db.prepare('SELECT count(*) n FROM downloads').get().n, 1)
+})
+
+test('gallery requests require a confirmed window and stop before requesting a photo outside it', async (t) => {
+  const dir = temp(t)
+  const data = join(dir, 'private')
+  const env = withWindow(dir)
+  const opts = { initial: true, allPhotos: true }
+  writeFileSync(join(dir, 'mls-grid-token'), 'fixture-only', { mode: 0o600 })
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  const fetch = t.mock.method(globalThis, 'fetch', async (url, opts) => {
+    assert.equal(url.hostname, 'api.mlsgrid.com')
+    assert.equal(opts.headers.Authorization, 'Bearer fixture-only')
+    now = Date.parse(env.SOMO_IDX_WINDOW_END) - 20000
+    return Response.json({ value: [home] })
+  })
+  for (const override of [
+    { SOMO_IDX_WINDOW_START: undefined, SOMO_IDX_WINDOW_END: undefined },
+    { SOMO_IDX_WINDOW_START: env.SOMO_IDX_WINDOW_END },
+    { SOMO_IDX_WINDOW_END: env.SOMO_IDX_WINDOW_START },
+    { SOMO_IDX_WINDOW_END: 'not a date' },
+  ])
+    await assert.rejects(approvedImport(data, { ...env, ...override }, opts), /confirmed MLS Grid window/)
+  assert.equal(fetch.mock.callCount(), 0)
+  await assert.rejects(approvedImport(data, env, opts), /confirmed MLS Grid window/)
+  assert.equal(fetch.mock.callCount(), 1)
+  assert.equal(stageStatus(data).readable, false)
+  assert.equal(stageStatus(data).photos, 0)
+})
+
+test('photo content must match a supported image format', async () => {
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    'base64',
+  )
+  const webp = Buffer.from('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA', 'base64')
+  for (const [type, bytes] of [
+    ['image/gif', Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==', 'base64')],
+    ['image/png', png],
+    ['image/webp', webp],
+    ['image/jpeg', image],
+  ]) {
+    const [item] = choosePhotos([{ ...media('key'), MediaType: type }])
+    const respond = (body) => async () => new Response(body, { headers: { 'Content-Type': type } })
+    assert.deepEqual(await readCover(item.MediaURL, respond(bytes)), bytes)
+    await assert.rejects(readCover(item.MediaURL, respond(type === 'image/jpeg' ? png : image)), /photo/)
+  }
+})
+
+test('explicit IDX and public media permissions work as labels or lists, restrictions always win', () => {
+  for (const Permission of ['Public', 'IDX', ['IDX'], ['IDX', 'VOW'], ['Public', 'IDX']])
+    assert.equal(choosePhotos([{ ...media('test'), Permission, MediaType: 'jpeg' }]).length, 1)
+  for (const Permission of [
+    [],
+    null,
+    'Private',
+    'VOW',
+    ['VOW'],
+    ['Public', 'Private'],
+    ['IDX', 'Office Only'],
+  ])
+    assert.equal(choosePhotos([{ ...media('test'), Permission }]).length, 0)
+  assert.equal(choosePhotos([{ ...media('test'), MediaStatus: 'Deleted' }]).length, 0)
+})
+
+test('a missing or partial media expansion cannot silently replace a complete gallery', async (t) => {
+  const db = gridStore(':memory:')
+  t.after(() => db.close())
+  await sync(db, page(home), withGallery)
+  const last = checkpoint(db)
+  for (const incomplete of [
+    { Media: undefined, PhotosCount: 3 },
+    { Media: [], PhotosCount: 2 },
+    { Media: {} },
+    { 'Media@odata.nextLink': 'https://example.invalid' },
+  ]) {
+    await assert.rejects(
+      sync(db, page({ ...home, ...incomplete }), { allPhotos: true, getCover: shouldNotCall }),
+      /expansion/,
+    )
+    assert.deepEqual(checkpoint(db), last)
+    assert.deepEqual(gallery(db), ['first'])
+    assert.equal(currentCover(db, home.ListingKey), null)
+  }
+  await sync(db, page({ ...home, PhotosCount: 0, Media: [] }), withGallery)
+  assert.deepEqual(gallery(db), [])
+})
+
+test('only explicit listing facts and permitted addresses are retained for home search', async (t) => {
+  const db = gridStore(':memory:')
+  t.after(() => db.close())
+  const item = {
+    ...home,
+    UnparsedAddress: '123 Fictional Test St',
+    PostalCode: '00001',
+    BedroomsTotal: 3,
+    BathroomsFull: 2,
+    BathroomsHalf: 1,
+    LivingArea: 1200,
+    LivingAreaUnits: 'Square Feet',
+    GarageSpaces: 0,
+    LotSizeAcres: -1,
+    YearBuilt: null,
+    NewConstructionYN: false,
+    OwnerName: 'do-not-store',
+    Latitude: 1,
+  }
+  await sync(
+    db,
+    async (url) => {
+      assert.match(url.searchParams.get('$filter'), /StandardStatus eq 'Active'/)
+      const selected = url.searchParams.get('$select')
+      assert.match(selected, /UnparsedAddress/)
+      assert.match(selected, /BedroomsTotal/)
+      assert.match(selected, /PhotosCount/)
+      assert.doesNotMatch(selected, /OwnerName|PrivateRemarks|Latitude/)
+      return { value: [item, { ...item, ListingKey: 'hidden', InternetAddressDisplayYN: false }] }
+    },
+    withGallery,
+  )
+  const results = currentListings(db)
+  assert.equal(results.length, 1)
+  assert.deepEqual(results[0], {
+    number: '12345',
+    firm: home.ListOfficeName,
+    city: home.City,
+    contact: home.ListOfficeEmail,
+    address: item.UnparsedAddress,
+    zip: '00001',
+    beds: 3,
+    fullBaths: 2,
+    halfBaths: 1,
+    livingArea: 1200,
+    areaUnits: 'Square Feet',
+    garageSpaces: 0,
+    newConstruction: false,
+    status: 'Active',
+    price: home.ListPrice,
+    timestamp: home.ModificationTimestamp,
+  })
 })

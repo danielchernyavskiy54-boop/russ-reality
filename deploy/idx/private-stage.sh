@@ -6,13 +6,26 @@ umask 077
 dir="$(cd -- "$(dirname -- "$0")" && pwd -P)"
 credential="$HOME/.config/russ-idx-stage/mls-grid-token.cred"
 data="$HOME/.local/share/russ-idx-stage/private"
+location="$HOME/.config/russ-idx-stage/storage-dir"
+if [[ -e "$location" || -L "$location" ]]; then
+    if [[ ! -f "$location" || -L "$location" || ! -O "$location" || "$(stat -c %a -- "$location")" != 600 ]]; then
+        echo 'Expected an owner-only storage setting.' >&2
+        exit 1
+    fi
+    data="$(<"$location")"
+    # A missing data disk must never create a fresh store on the boot disk.
+    if [[ "$data" != /* || "$data" == *$'\n'* || ! -s "$data/idx.sqlite" ]]; then
+        echo 'Configured staging database unavailable.' >&2
+        exit 1
+    fi
+fi
 if [[ ! -f "$credential" || -L "$credential" ]]; then
     echo 'Expected a saved staging credential.' >&2
     exit 1
 fi
 operation="${1:---preflight}"
-if (( $# > 1 )) && [[ $# != 2 || "$2" != --listings-only || ! "$operation" =~ ^--(initial|delta|rebuild)$ ]]; then
-    echo 'Use --listings-only only after --initial, --delta or --rebuild.' >&2
+if (( $# > 1 )) && [[ $# != 2 || ! "$2" =~ ^--(listings-only|all-photos)$ || ! "$operation" =~ ^--(initial|delta|rebuild)$ ]]; then
+    echo 'Use one photo setting after --initial, --delta or --rebuild.' >&2
     exit 1
 fi
 args=("$dir/../../server/idx.mjs")
@@ -26,6 +39,10 @@ case "$operation" in
             exit 1
         fi
         options+=(--setenv=SOMO_IDX_APPROVED=yes)
+        if [[ -n "${SOMO_IDX_WINDOW_START:-}" || -n "${SOMO_IDX_WINDOW_END:-}" ]]; then
+            options+=("--setenv=SOMO_IDX_WINDOW_START=${SOMO_IDX_WINDOW_START:-}"
+                      "--setenv=SOMO_IDX_WINDOW_END=${SOMO_IDX_WINDOW_END:-}")
+        fi
         args+=("$@") ;;
     *) echo 'Unknown staging operation.' >&2; exit 1 ;;
 esac
