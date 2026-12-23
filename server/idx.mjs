@@ -16,6 +16,11 @@ class ReseedRequired extends Error {
     super('MLS removal history is incomplete. A clean reseed into a new, empty private database is required.')
   }
 }
+class ImportModeMismatch extends Error {
+  constructor() {
+    super('Interrupted import uses a different photo setting. Resume with the original options.')
+  }
+}
 const selectedFields = [
   'OriginatingSystemName',
   'ListingKey',
@@ -85,7 +90,7 @@ export function gridStore(path) {
  CREATE TABLE IF NOT EXISTS usage(minute INTEGER PRIMARY KEY,requests INTEGER NOT NULL,bytes INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS attempts(digest TEXT PRIMARY KEY,started INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS transfer(id INTEGER PRIMARY KEY CHECK(id=1),started INTEGER NOT NULL,
-   full INTEGER NOT NULL,high TEXT,next TEXT NOT NULL,pages INTEGER NOT NULL) STRICT;
+   full INTEGER NOT NULL,high TEXT,next TEXT NOT NULL,pages INTEGER NOT NULL,media INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS listings(key TEXT PRIMARY KEY,data TEXT NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS replication(id INTEGER PRIMARY KEY CHECK(id=1),cursor TEXT,completed INTEGER,
    started INTEGER,state TEXT NOT NULL DEFAULT 'new') STRICT;
@@ -113,6 +118,10 @@ export function gridStore(path) {
         .some((col) => col.name === 'media_key')
     )
       db.exec('ALTER TABLE incoming ADD COLUMN media_key TEXT')
+    // Every pre-upgrade staging job requested covers. A continuation can
+    // contain only an opaque skip token, so the URL alone cannot prove mode.
+    if (!db.prepare("SELECT 1 FROM pragma_table_info('transfer') WHERE name='media'").get())
+      db.exec('ALTER TABLE transfer ADD COLUMN media INTEGER NOT NULL DEFAULT 1')
     if (!safeCheckpoint(db, Date.now())) markReseedRequired(db)
     db.exec('COMMIT')
     return db
@@ -198,7 +207,8 @@ function firstPage(cursor, media) {
   return start.href
 }
 
-export async function sync(db, getPage, { rebuild = false, getCover } = {}) {
+export async function sync(db, getPage, { rebuild = false, listingsOnly = false, getCover } = {}) {
+  const withMedia = !listingsOnly && !!getCover
   // Mark unavailable before the first network request. Even a process kill must
   // leave partial work hidden. Save the provider's continuation with each page.
   db.exec('BEGIN IMMEDIATE')
@@ -208,17 +218,20 @@ export async function sync(db, getPage, { rebuild = false, getCover } = {}) {
     if (!history) throw new ReseedRequired()
     const previous = history.last
     const partial = !rebuild && history.transfer
+    if (partial && partial.media !== +withMedia) throw new ImportModeMismatch()
     const started = partial?.started ?? now
     const cursor = rebuild ? null : previous.cursor
     const full = partial ? !!partial.full : !cursor
     const since = previous.started ?? started
     let high = partial?.high ?? (full ? null : cursor)
-    let next = partial?.next ?? firstPage(high, !!getCover)
+    let next = partial?.next ?? firstPage(high, withMedia)
     let pages = partial?.pages ?? 0
-    const checkpoint = db.prepare('INSERT OR REPLACE INTO transfer VALUES(1,?,?,?,?,?)')
+    const checkpoint = db.prepare(
+      'INSERT OR REPLACE INTO transfer(id,started,full,high,next,pages,media) VALUES(1,?,?,?,?,?,?)',
+    )
     if (!partial) {
       db.exec('DELETE FROM incoming')
-      checkpoint.run(started, +full, high, next, pages)
+      checkpoint.run(started, +full, high, next, pages, +withMedia)
     }
     // started/completed always describe the last verified sync. Only state
     // changes on a failed attempt, independently of resumable page progress.
@@ -233,14 +246,14 @@ export async function sync(db, getPage, { rebuild = false, getCover } = {}) {
     let downloaded = 0
     while (next) {
       if (!withinWindow(since, Date.now())) throw new ReseedRequired()
-      const url = propertyPage(next)
+      const url = propertyPage(next, withMedia)
       if (visited.has(url.href) || pages >= 40000) throw Error('Unexpected MLS pagination')
       visited.add(url.href)
       const page = await getPage(url)
       if (!Array.isArray(page?.value)) throw Error('Missing listing rows')
       next = page['@odata.nextLink'] ?? null
       if (next !== null) {
-        if (typeof next !== 'string' || visited.has(propertyPage(next).href))
+        if (typeof next !== 'string' || visited.has(propertyPage(next, withMedia).href))
           throw Error('Unexpected MLS pagination')
       }
       // Network budget and photo writes can commit mid-page. Buffer the
@@ -253,7 +266,7 @@ export async function sync(db, getPage, { rebuild = false, getCover } = {}) {
         if (!high || timestamp(high) < stamp) high = row.ModificationTimestamp
         count++
         const entry = candidate(row)
-        const photo = entry && getCover && chooseCover(row.Media)
+        const photo = entry && withMedia && chooseCover(row.Media)
         changes.push([key, JSON.stringify(entry), photo?.MediaKey ?? null])
         if (!photo) continue
         const saved = savedCover.get(photo.MediaKey, photo.MediaKey)
@@ -271,7 +284,7 @@ export async function sync(db, getPage, { rebuild = false, getCover } = {}) {
       for (const change of changes) stage.run(...change)
       pages++
       if (next) {
-        checkpoint.run(started, +full, high, next, pages)
+        checkpoint.run(started, +full, high, next, pages, +withMedia)
         db.exec('COMMIT; BEGIN IMMEDIATE')
       }
     }
@@ -421,6 +434,7 @@ export async function approvedImport(dir, env, options = {}) {
     }
     return await sync(db, limited, {
       rebuild: options.rebuild,
+      listingsOnly: options.listingsOnly,
       getCover: limited,
     })
   } finally {
@@ -435,9 +449,12 @@ if (import.meta.main) {
     : process.env.IDX_PRIVATE_DIR
   const args = process.argv.slice(2)
   try {
+    const listingsOnly = args.at(-1) === '--listings-only'
+    if (listingsOnly) args.pop()
     if (
       args.length > 1 ||
-      (args.length && !['--prepare', '--preflight', '--initial', '--rebuild'].includes(args[0]))
+      (args.length && !['--prepare', '--preflight', '--initial', '--delta', '--rebuild'].includes(args[0])) ||
+      (listingsOnly && ['--prepare', '--preflight'].includes(args[0]))
     )
       throw Error('Unrecognized staging operation.')
     if (args[0] === '--prepare') console.log(stageStatus(dir))
@@ -447,12 +464,15 @@ if (import.meta.main) {
         await approvedImport(dir, process.env, {
           initial: args[0] === '--initial',
           rebuild: args[0] === '--rebuild',
+          listingsOnly,
         }),
       )
   } catch (error) {
     // Fetch errors may include a capability URL. Only log controlled status codes.
     console.error(
-      error instanceof ReseedRequired || /^MLS Grid returned status \d{3}$/.test(error.message)
+      error instanceof ReseedRequired ||
+        error instanceof ImportModeMismatch ||
+        /^MLS Grid returned status \d{3}$/.test(error.message)
         ? error.message
         : 'Staging operation stopped. Check approval, storage, credential and import state.',
     )

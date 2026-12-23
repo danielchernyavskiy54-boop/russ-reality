@@ -1,8 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync, chmodSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
   approvedImport,
   currentCover,
@@ -94,7 +96,7 @@ test('an eight-day-old backup stays hidden before an empty delta and after resta
   assert.equal(currentCover(db, home.ListingKey), null)
   // Even an approved operator should be stopped before credential access.
   const env = { SOMO_IDX_APPROVED: 'yes', CREDENTIALS_DIRECTORY: join(dir, 'does-not-exist') }
-  for (const options of [{}, { initial: true }, { rebuild: true }])
+  for (const options of [{}, { initial: true }, { rebuild: true }, { initial: true, listingsOnly: true }])
     await assert.rejects(approvedImport(dir, env, options), /removal history/)
 })
 
@@ -172,7 +174,10 @@ test('a recent failed delta cannot extend the removal window, even with a saved 
   await assert.rejects(
     sync(db, async (url) => {
       if (url.searchParams.has('$skip')) throw Error('interrupted')
-      return { value: [{ ...home, ModificationTimestamp: later }], '@odata.nextLink': secondPage }
+      return {
+        value: [{ ...home, ModificationTimestamp: later }],
+        '@odata.nextLink': url.href + '&$skip=500',
+      }
     }),
     /interrupted/,
   )
@@ -596,6 +601,176 @@ test('rolling request and byte limits plus one-hour photo cooldown survive resta
   }
   reserveRequest(db, null, now + 1441 * 60000)(1000)
   assert.equal(db.prepare('SELECT sum(bytes) n FROM usage').get().n, 1000)
+})
+
+test('the --initial --listings-only CLI runs a Property-only import with a synthetic credential', (t) => {
+  const dir = temp(t)
+  const data = join(dir, 'private')
+  const mock = join(dir, 'offline.mjs')
+  writeFileSync(join(dir, 'mls-grid-token'), 'fixture-only', { mode: 0o600 })
+  writeFileSync(
+    mock,
+    `let calls = 0
+    globalThis.fetch = async (url) => {
+      if (++calls > 1 || url.origin + url.pathname !== 'https://api.mlsgrid.com/v2/Property' ||
+          url.searchParams.has('$expand')) throw Error('Unexpected request')
+      return Response.json({ value: [${JSON.stringify(home)}] })
+    }
+    process.on('exit', () => { if (calls !== 1) process.exitCode = 1 })`,
+  )
+  const cli = fileURLToPath(new URL('../server/idx.mjs', import.meta.url))
+  const result = spawnSync(
+    process.execPath,
+    ['--import', pathToFileURL(mock).href, cli, '--initial', '--listings-only'],
+    {
+      env: { CREDENTIALS_DIRECTORY: dir, SOMO_IDX_APPROVED: 'yes', IDX_PRIVATE_DIR: data },
+      encoding: 'utf8',
+      timeout: 15000,
+    },
+  )
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /downloaded: 0/)
+  assert.equal(stageStatus(data).listings, 1)
+  assert.equal(stageStatus(data).photos, 0)
+})
+
+test('listings-only import, delta and removal ignore even eligible photos and only charge Property calls', async (t) => {
+  const dir = temp(t)
+  const data = join(dir, 'data')
+  const env = { SOMO_IDX_APPROVED: 'yes', CREDENTIALS_DIRECTORY: dir }
+  writeFileSync(join(dir, 'mls-grid-token'), 'fixture-only', { mode: 0o600 })
+  const calls = []
+  const other = { ...home, ListingKey: 'SOM2', ListingId: 'SOM2', ModificationTimestamp: later }
+  let continuation
+  t.mock.method(globalThis, 'fetch', async (url, opts) => {
+    calls.push(new URL(url).pathname)
+    assert.equal(url.origin + url.pathname, 'https://api.mlsgrid.com/v2/Property')
+    assert.equal(opts.headers.Authorization, 'Bearer fixture-only')
+    assert.equal(url.searchParams.has('$expand'), false)
+    assert.doesNotMatch(url.searchParams.get('$select'), /Media/i)
+    assert.equal(url.searchParams.get('$top'), '500')
+    if (calls.length === 1) {
+      assert.match(url.searchParams.get('$filter'), /MlgCanView eq true/)
+      continuation = url.href + '&$skiptoken=opaque%2Bvalue'
+      return Response.json({ value: [home], '@odata.nextLink': continuation })
+    }
+    if (calls.length === 2) {
+      assert.equal(url.href, continuation)
+      return Response.json({ value: [other] })
+    }
+    assert.equal(
+      url.searchParams.get('$filter'),
+      "OriginatingSystemName eq 'somo' and ModificationTimestamp gt " + later,
+    )
+    return Response.json({
+      value: [{ ...home, MlgCanView: false, ModificationTimestamp: '2026-01-02T00:00:00Z' }],
+    })
+  })
+  const mode = { listingsOnly: true }
+  await assert.rejects(approvedImport(data, {}, { ...mode, initial: true }), /Approved/)
+  await assert.rejects(approvedImport(data, env, mode), /initial import/)
+  assert.deepEqual(await approvedImport(data, env, { ...mode, initial: true }), {
+    processed: 2,
+    pages: 2,
+    downloaded: 0,
+  })
+  assert.equal(stageStatus(data).listings, 2)
+  assert.equal(stageStatus(data).photos, 0)
+  assert.deepEqual(await approvedImport(data, env, mode), { processed: 1, pages: 1, downloaded: 0 })
+  assert.deepEqual(calls, Array(3).fill('/v2/Property'))
+  const file = join(data, 'idx.sqlite')
+  const db = gridStore(file)
+  t.after(() => db.close())
+  assert.deepEqual(
+    currentListings(db).map((row) => row.number),
+    ['2'],
+  )
+  assert.equal(db.prepare('SELECT sum(requests) n FROM usage').get().n, 3)
+  for (const table of ['covers', 'downloads', 'attempts', 'transfer', 'incoming'])
+    assert.equal(db.prepare('SELECT count(*) n FROM ' + table).get().n, 0)
+  const raw = readFileSync(file)
+  for (const secret of ['fixture-only', 'media.mlsgrid.com', 'token=fictional', home.PrivateRemarks])
+    assert.equal(raw.includes(secret), false)
+})
+
+test('a listings-only retry cannot switch modes or follow an expanded continuation after restart', async (t) => {
+  const file = join(temp(t), 'idx.sqlite')
+  const mode = { listingsOnly: true, getCover: shouldNotCall }
+  let db = gridStore(file)
+  const next = secondPage.replace('&$expand=Media&$skip=50', '&$skiptoken=opaque')
+  await assert.rejects(
+    sync(
+      db,
+      async (url) => {
+        assert.equal(url.searchParams.has('$expand'), false)
+        if (url.searchParams.has('$skiptoken')) throw Error('interrupted')
+        return { value: [home], '@odata.nextLink': next }
+      },
+      mode,
+    ),
+    /interrupted/,
+  )
+  db.close()
+  db = gridStore(file)
+  t.after(() => db.close())
+  await assert.rejects(sync(db, shouldNotCall, withCover), /different photo setting/)
+  db.prepare('UPDATE transfer SET next=?').run(secondPage)
+  await assert.rejects(sync(db, shouldNotCall, mode), /pagination/)
+  assert.equal(checkpoint(db).completed, null)
+  assert.deepEqual(currentListings(db), [])
+  db.prepare('UPDATE transfer SET next=?').run(next)
+  const result = await sync(
+    db,
+    async (url) => {
+      assert.equal(url.href, new URL(next).href)
+      return { value: [] }
+    },
+    mode,
+  )
+  assert.deepEqual(result, { processed: 0, pages: 1, downloaded: 0 })
+  assert.equal(currentListings(db).length, 1)
+  assert.equal(currentCover(db, home.ListingKey), null)
+})
+
+test('listings-only rejects a provider expansion before saving the page or requesting another one', async (t) => {
+  const db = gridStore(':memory:')
+  t.after(() => db.close())
+  await sync(db, page(home))
+  const last = checkpoint(db)
+  const getPage = t.mock.fn(async () => ({
+    value: [{ ...home, ModificationTimestamp: later }],
+    '@odata.nextLink': secondPage.replace('$expand', '%24expand'),
+  }))
+  await assert.rejects(sync(db, getPage, { listingsOnly: true, getCover: shouldNotCall }), /pagination/)
+  assert.equal(getPage.mock.callCount(), 1)
+  assert.equal(db.prepare('SELECT count(*) n FROM incoming').get().n, 0)
+  assert.deepEqual(checkpoint(db), last)
+  assert.deepEqual(currentListings(db), [])
+})
+
+test('an older interrupted photo import cannot be resumed as listings-only even with an opaque link', async (t) => {
+  const file = join(temp(t), 'idx.sqlite')
+  let db = gridStore(file)
+  await assert.rejects(
+    sync(
+      db,
+      async () => {
+        throw Error('interrupted')
+      },
+      withCover,
+    ),
+    /interrupted/,
+  )
+  db.exec('ALTER TABLE transfer DROP COLUMN media')
+  db.prepare('UPDATE transfer SET next=?').run(
+    secondPage.replace('&$expand=Media&$skip=50', '&$skiptoken=opaque'),
+  )
+  db.close()
+  db = gridStore(file)
+  t.after(() => db.close())
+  await assert.rejects(sync(db, shouldNotCall, { listingsOnly: true }), /different photo setting/)
+  assert.equal(checkpoint(db).completed, null)
+  assert.equal((await sync(db, page(home), withCover)).downloaded, 1)
 })
 
 test('staging credential stays on the API side through a complete simulated import and deletion', async (t) => {

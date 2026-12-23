@@ -6,11 +6,15 @@ umask 077
 dir="$(cd -- "$(dirname -- "$0")" && pwd -P)"
 credential="$HOME/.config/russ-idx-stage/mls-grid-token.cred"
 data="$HOME/.local/share/russ-idx-stage/private"
-if [[ $# -gt 1 || ! -f "$credential" || -L "$credential" ]]; then
-    echo 'Expected a saved staging credential and at most one operation.' >&2
+if [[ ! -f "$credential" || -L "$credential" ]]; then
+    echo 'Expected a saved staging credential.' >&2
     exit 1
 fi
 operation="${1:---preflight}"
+if (( $# > 1 )) && [[ $# != 2 || "$2" != --listings-only || ! "$operation" =~ ^--(initial|delta|rebuild)$ ]]; then
+    echo 'Use --listings-only only after --initial, --delta or --rebuild.' >&2
+    exit 1
+fi
 args=("$dir/../../server/idx.mjs")
 options=()
 case "$operation" in
@@ -22,7 +26,7 @@ case "$operation" in
             exit 1
         fi
         options+=(--setenv=SOMO_IDX_APPROVED=yes)
-        if [[ "$operation" != --delta ]]; then args+=("$operation"); fi ;;
+        args+=("$@") ;;
     *) echo 'Unknown staging operation.' >&2; exit 1 ;;
 esac
 

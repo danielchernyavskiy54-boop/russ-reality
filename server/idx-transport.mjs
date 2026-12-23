@@ -3,7 +3,7 @@
 export const pageLimit = 32 * 1024 * 1024
 export const imageLimit = 12 * 1024 * 1024
 
-export function propertyPage(link) {
+export function propertyPage(link, allowMedia = true) {
   let url
   try {
     url = new URL(link)
@@ -17,6 +17,7 @@ export function propertyPage(link) {
     url.password ||
     url.hash ||
     url.href.length > 8192 ||
+    (!allowMedia && url.searchParams.has('$expand')) ||
     url.searchParams.getAll('$filter').length > 1 ||
     (url.searchParams.has('$filter') &&
       !url.searchParams.get('$filter').startsWith("OriginatingSystemName eq 'somo' and ")) ||
@@ -46,7 +47,7 @@ function signedImage(link) {
 
 export function chooseCover(media) {
   if (!Array.isArray(media)) return null
-  // For the first staging pass, keep one photo. Do not download documents,
+  // For photo-enabled runs, keep one photo. Do not download documents,
   // tours, private media or unsupported formats as a fallback.
   const photos = media.filter(
     (item) =>
