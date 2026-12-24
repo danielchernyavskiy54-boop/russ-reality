@@ -13,8 +13,8 @@ import {
   type CameraView,
 } from './desk/mapMotion'
 import { useMapDrag } from './desk/useMapDrag'
-import { packPins, missouriBounds, type Box, type Pin } from './idxSearch'
-import { area, pinHint, pinLabel, pricePointer, zoomBox, type MapProps } from './SearchMap'
+import { packPrices, mapHomes, missouriBounds, type Box } from './idxSearch'
+import { area, pinHint, pinLabel, type MapProps } from './SearchMap'
 const layers = { addresses: false, parcels: false, noOutline: false, buildings: false }
 function fit([w, s, e, n]: Box, width: number, height: number, pad = 68): CameraView {
   const [a, b] = projectPoint([w, s]),
@@ -39,11 +39,13 @@ export default function StreetCanvas({
   pins,
   onSelect,
   onBounds,
-  onStack,
+  hover,
+  emphasis,
+  dark,
   onList,
   wide,
   toggle,
-}: MapProps & { wide: boolean; toggle: () => void }) {
+}: MapProps & { dark: boolean; wide: boolean; toggle: () => void }) {
   const el = useRef<HTMLDivElement>(null),
     pick = useRef<HitTest | null>(null),
     fitted = useRef('')
@@ -78,7 +80,7 @@ export default function StreetCanvas({
     const key = viewport?.map((n) => n.toFixed(6)).join(',') || 'all/' + (bounds || area).join(',')
     if (key === fitted.current) return
     fitted.current = key
-    const next = fit(viewport || bounds || area, w, h, viewport ? 0 : 68)
+    const next = fit(viewport || bounds || area, w, h, viewport ? 0 : 50)
     draw(next)
     settle(next)
   }, [viewport, bounds, w, h])
@@ -92,16 +94,8 @@ export default function StreetCanvas({
     node.addEventListener('wheel', wheel, { passive: false })
     return () => node.removeEventListener('wheel', wheel)
   })
-  const select = (pin: Pin) => {
-    if (pin.id) {
-      onSelect(pin.id)
-      return
-    }
-    if (!pin.box) return
-    const target = fit(pin.box, w, h)
-    if (view.zoom > 16.6 || target.zoom <= view.zoom) onStack(zoomBox(pin.box))
-    else commit(target)
-  }
+  const renderHomes = mapHomes(pins)
+
   const [cx, cy] = projectPoint(view.center),
     scale = worldSize(view.zoom)
   const [sx, sy] = projectPoint(still.center)
@@ -120,6 +114,7 @@ export default function StreetCanvas({
       >
         <RegionCanvas
           publicStreets
+          daylight={!dark}
           visible
           streets
           view={view}
@@ -131,29 +126,32 @@ export default function StreetCanvas({
           pins={[]}
           warn={warn}
         />
-        {packPins(
-          pins,
+        {packPrices(
+          renderHomes,
           (point) => {
             const [x, y] = projectPoint(point)
             return [w / 2 + (x - sx) * settledScale, h / 2 + (y - sy) * settledScale]
           },
           [w, h],
-        ).map((pin, i) => {
-          const [x, y] = projectPoint(pin.point)
+          emphasis,
+        ).map((p) => {
+          const [x, y] = projectPoint(p.point)
           return (
             <button
+              key={p.id}
+              type="button"
+              aria-label={pinHint(p)}
+              className={'idxPin ' + (p.tag ? 'idxAmount' : 'idxDot') + (p.id === emphasis ? ' idxHot' : '')}
               data-map-marker=""
-              className={'idxPin ' + (pin.id ? 'idxAmount' : 'idxGroup')}
-              key={i}
-              aria-label={pinHint(pin)}
-              onClick={() => select(pin)}
+              onMouseEnter={() => hover(p.id)}
+              onMouseLeave={() => hover('')}
+              onClick={() => onSelect(p.id)}
               style={{
-                left: w / 2 + (x - cx) * scale + pin.offset[0],
-                top: h / 2 + (y - cy) * scale + pin.offset[1],
-                ...(pin.id ? pricePointer(pin.offset) : {}),
+                left: w / 2 + (x - cx) * scale + p.offset[0],
+                top: h / 2 + (y - cy) * scale + p.offset[1],
               }}
             >
-              {pinLabel(pin)}
+              {p.tag ? pinLabel(p) : null}
             </button>
           )
         })}

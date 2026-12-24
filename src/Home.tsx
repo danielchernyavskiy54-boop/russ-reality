@@ -126,7 +126,7 @@ function SearchShortcuts() {
     <section className="wrap idxShortcuts">
       <div className="row">
         <h2>Explore the map</h2>
-        <Link to="/buy" className="lineLink">
+        <Link to="/buy?fit=all" className="lineLink">
           See all properties
         </Link>
       </div>

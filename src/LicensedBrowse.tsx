@@ -29,6 +29,8 @@ import {
   publicId,
   sorts,
   parseBox,
+  openingArea,
+  mapHomes,
   saveLimit,
   type Listing,
   type Results,
@@ -128,12 +130,31 @@ let lastPosition: { key: string; top: number; list: number } | undefined
 function rememberPosition(key: string) {
   lastPosition = { key, top: window.scrollY, list: document.querySelector('.idxResults')?.scrollTop ?? 0 }
 }
-function Card({ item, icon, eager = false }: { item: Listing; icon: string; eager?: boolean }) {
+function Card({
+  item,
+  icon,
+  eager = false,
+  lit = false,
+  hover,
+}: {
+  item: Listing
+  icon: string
+  eager?: boolean
+  lit?: boolean
+  hover?: (id: string) => void
+}) {
   const loc = useLocation()
   const name = displayAddress(item)
   const rows = facts(item)
   return (
-    <article className="idxCard" id={'card-' + item.id}>
+    <article
+      className={'idxCard' + (lit ? ' idxCardLit' : '')}
+      id={'card-' + item.id}
+      onMouseEnter={() => hover?.(item.id)}
+      onMouseLeave={() => hover?.('')}
+      onFocus={() => hover?.(item.id)}
+      onBlur={() => hover?.('')}
+    >
       <Link
         className="idxOpen"
         to={detailLink(item.id)}
@@ -537,7 +558,28 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
   const container = useRef<HTMLDivElement>(null)
   const view = parseBox(params.get('box'))
   const [picked, select] = useState('')
+  const [pointed, point] = useState('')
+  const [card, hoverCard] = useState('')
+  const slot = useRef<HTMLDivElement>(null)
+  const [initialBox, setInitialBox] = useState<Box | null>(null)
   const plan = active && params.get('plan') === '1' ? active : null
+  const showAll = params.get('fit') === 'all'
+  const local = map && !plan && !invest && !params.get('q') && !view && !showAll
+  useEffect(() => {
+    if (!local || !slot.current) return
+    const observer = new ResizeObserver(
+      ([
+        {
+          contentRect: { width, height },
+        },
+      ]) => {
+        if (width && height) setInitialBox(openingArea(width, height))
+      },
+    )
+    observer.observe(slot.current)
+    return () => observer.disconnect()
+  }, [local])
+  const viewport = view || (local ? initialBox : null)
   const effective = useMemo(() => {
     const p = plan ? planSearch(plan) : new URLSearchParams()
     if (invest && !plan && !params.has('type') && !params.has('all') && !params.has('homeOnly'))
@@ -546,16 +588,31 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
     else
       for (const key of ['q', 'sort', 'box', 'homeOnly', 'fit', ...fields])
         if (params.get(key)) p.set(key, params.get(key)!)
+    if (local && initialBox) p.set('box', initialBox.join(','))
     if (params.get('page')) p.set('page', params.get('page')!)
     if (small) p.set('compact', '1')
     return p
-  }, [params, plan, invest, saved, ids, small])
-  const path = 'search?' + effective.toString()
+  }, [params, plan, invest, saved, ids, small, local, initialBox])
+  const path = local && !initialBox ? '' : 'search?' + effective.toString()
   const { data, error, retry } = useIdx<Results>(path)
   const matches = data?.items || []
   const geoKey = [params.get('q'), params.get('plan'), invest, saved].join('|')
   const { data: preview, error: previewError } = useIdx<ListingResult>(picked ? 'listing/' + picked : '')
   const chosen = preview?.item
+  const colocated = useMemo(() => {
+    if (!picked || !data) return
+    const homes = mapHomes(data.pins)
+    const selected = homes.find((h) => h.id === picked)
+    if (!selected) return
+    const [x, y] = selected.point
+    if (
+      !homes.some(
+        (h) => h.id !== picked && Math.abs(h.point[0] - x) < 0.000002 && Math.abs(h.point[1] - y) < 0.000002,
+      )
+    )
+      return
+    return [x - 0.000002, y - 0.000002, x + 0.000002, y + 0.000002].map((n) => n.toFixed(7)).join(',')
+  }, [picked, data])
   const scroll = useRef(false)
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 820px)')
@@ -581,6 +638,8 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
   }, [picked])
   const go = (next: URLSearchParams, replace = true) => {
     select('')
+    point('')
+    hoverCard('')
     if (invest && !next.has('type')) next.set('all', '1')
     update(next, { replace })
   }
@@ -588,6 +647,7 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
     const next = new URLSearchParams(params)
     if (key !== 'page') next.delete('page')
     if (reset || key === 'box') next.delete('fit')
+    if (key === 'view' && value === 'list' && local && initialBox) next.set('box', initialBox.join(','))
     if (reset) {
       next.delete('box')
       next.delete('plan')
@@ -604,6 +664,13 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
     const v = box.map((n) => n.toFixed(6)).join(',')
     if (v !== params.get('box')) set('box', v)
   }
+  const allAreas = () => {
+    const next = new URLSearchParams(params)
+    next.delete('box')
+    next.delete('page')
+    next.set('fit', 'all')
+    go(next)
+  }
   const showMap = map && !error
   const total = data?.count ?? 0
   const pages = Math.ceil((data?.available || 0) / perPage)
@@ -615,9 +682,8 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
     </button>
   )
   const heading = data
-    ? number(total) + ' ' + (total === 1 ? 'property' : 'properties') + (view ? ' in view' : '')
+    ? number(total) + ' ' + (total === 1 ? 'property' : 'properties') + (viewport && !map ? ' in view' : '')
     : 'Searching…'
-  const showAll = effective.get('fit') === 'all'
   const onMap = data ? data.withLocation - (showAll ? 0 : data.distant || 0) : 0
   const missingSaved = saved && data && ids.length !== total
   const hasPlanLimits = plan && Number.isFinite(budget(plan).cap)
@@ -676,7 +742,7 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
             <a href="tel:+14175072877">417-507-2877</a>
           </div>
         </div>
-        {(plan || filterCount > 0 || view || (active && !saved)) && (
+        {(plan || filterCount > 0 || (view && (!map || params.get('q'))) || (active && !saved)) && (
           <div className="idxChips">
             {active && !saved && (
               <button
@@ -711,7 +777,7 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
                   </button>
                 ),
             )}
-            {view && (
+            {view && (!map || params.get('q') || plan) && (
               <button onClick={() => set('box', '')}>
                 Reset map <X size={13} />
               </button>
@@ -740,6 +806,7 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
               if (next.get('city')) next.set('q', next.get('city')!)
               next.delete('city')
               next.delete('compact')
+              if (local) next.delete('box')
               if (!map) next.set('view', 'list')
               open(false)
               go(next)
@@ -748,27 +815,26 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
         )}
         <div className="idxWorkspace">
           {showMap && (
-            <div className="idxMapSlot" aria-busy={!data}>
+            <div className="idxMapSlot" ref={slot} aria-busy={!data}>
               <Suspense fallback={<div className="idxMapWait">Opening map…</div>}>
                 <SearchMap
                   key={geoKey}
-                  viewport={view}
+                  viewport={viewport}
+                  emphasis={picked || card}
+                  hover={point}
                   bounds={data?.box}
                   pins={data?.pins ?? []}
                   onSelect={select}
                   onBounds={setView}
-                  onStack={(box) => {
-                    const next = new URLSearchParams(params)
-                    next.set('view', 'list')
-                    next.set('box', box.join(','))
-                    next.delete('page')
-                    go(next)
-                  }}
                   onList={() => set('view', 'list')}
                 />
               </Suspense>
               <div className="idxMapCount" role="status">
-                {data && onMap !== total ? number(onMap) + ' on map' : heading}
+                {data ? number(onMap) + (viewport ? ' in view' : ' on map') : 'Searching…'}
+                {!plan && !params.get('q') && viewport && <button onClick={allAreas}>All areas</button>}
+                {showAll && !plan && !params.get('q') && !invest && (
+                  <button onClick={() => set('fit', '')}>Springfield area</button>
+                )}
                 {data && data.distant > 0 && (
                   <button
                     onClick={() => set('fit', showAll ? '' : 'all')}
@@ -799,6 +865,7 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
                       <Cover item={chosen} />
                       <span>
                         <b>{money(chosen.price)}</b>
+                        {facts(chosen).length > 0 && <span>{facts(chosen).slice(0, 2).join(' · ')}</span>}
                         <span>{displayedLocation(chosen)}</span>
                         <u>View property</u>
                       </span>
@@ -806,9 +873,27 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
                   ) : (
                     <span>{previewError ? 'Property unavailable' : 'Opening property…'}</span>
                   )}
-                  <button aria-label="Close property preview" onClick={() => select('')}>
-                    <X size={18} />
-                  </button>
+                  <div className="idxPreviewActions">
+                    <button aria-label="Close property preview" onClick={() => select('')}>
+                      <X size={18} />
+                    </button>
+                    {chosen && <Save h={{ id: chosen.id, name: displayAddress(chosen) }} />}
+                  </div>
+                  {colocated && chosen && (
+                    <button
+                      className="idxMoreHere"
+                      onClick={() => {
+                        const next = new URLSearchParams(params)
+                        next.set('view', 'list')
+                        next.set('box', colocated)
+                        next.delete('fit')
+                        next.delete('page')
+                        go(next)
+                      }}
+                    >
+                      More properties at this spot <ArrowRight size={15} />
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -877,7 +962,14 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
                   ) : (
                     <div className="idxCards">
                       {matches.map((item, i) => (
-                        <Card key={item.id} item={item} eager={i < 2} icon={data.config.officialIcon} />
+                        <Card
+                          key={item.id}
+                          item={item}
+                          eager={i < 2}
+                          icon={data.config.officialIcon}
+                          lit={pointed === item.id || picked === item.id}
+                          hover={showMap ? hoverCard : undefined}
+                        />
                       ))}
                     </div>
                   )

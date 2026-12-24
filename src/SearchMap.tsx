@@ -1,26 +1,28 @@
-import { useEffect, useState, useRef, lazy, Suspense, type CSSProperties } from 'react'
-import {
-  Map as LibreMap,
-  Marker,
-  setWorkerUrl,
-  setWorkerCount,
-  ScaleControl,
-  type StyleSpecification,
-} from 'maplibre-gl'
+import { useEffect, useState, useRef, lazy, Suspense } from 'react'
+import { Map as LibreMap, Marker, setWorkerUrl, setWorkerCount, ScaleControl } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { Minus, Plus, Maximize2, Minimize2 } from 'lucide-react'
-import { streetStyle } from './desk/mapStyle'
-import { packPins, missouriBounds, type Box, type Pin } from './idxSearch'
+import { Minus, Plus, Maximize2, Minimize2, Moon, Sun } from 'lucide-react'
+import { buyerMapStyle } from './buyerMapStyle'
+import {
+  mapHomes,
+  packPrices,
+  missouriBounds,
+  type Box,
+  type Pin,
+  type LabelBox,
+  type Located,
+} from './idxSearch'
 import { money } from './data'
 
 export type MapProps = {
   viewport: Box | null
   bounds: Box | null | undefined
   pins: Pin[]
+  emphasis: string
+  hover: (id: string) => void
   onSelect: (id: string) => void
   onBounds: (box: Box) => void
-  onStack: (box: Box) => void
   onList: () => void
 }
 const Lite = lazy(() => import('./StreetCanvas'))
@@ -30,48 +32,16 @@ const label = new Intl.NumberFormat('en-US', {
   notation: 'compact',
   maximumFractionDigits: 1,
 })
-export const pinLabel = (p: Pin) => (p.count > 1 ? String(p.count) : label.format(p.price!))
-export const pinHint = (p: Pin) =>
-  p.count > 1 ? 'Zoom to ' + p.count + ' properties' : money(p.price!) + ', preview property'
-// An offset price tag points back to the listing's location.
-export function pricePointer([dx, dy]: [number, number]): CSSProperties {
-  const distance = Math.hypot(dx, dy)
-  if (distance <= 16) return {}
-  return {
-    '--pin-angle': Math.atan2(-dy, -dx) + 'rad',
-    '--pin-length': distance + 'px',
-  } as CSSProperties
-}
-export const zoomBox = (b: Box): Box =>
-  [b[0] - 0.000003, b[1] - 0.000003, b[2] + 0.000003, b[3] + 0.000003].map((n) => +n.toFixed(6)) as Box
-function publicStyle(): StyleSpecification {
-  const s = streetStyle()
-  const base = s.sources.base
-  if (base.type !== 'vector') throw Error('Unsupported street map')
-  const root = window.location.origin + '/api/idx/'
-  // Only the base cartography, including its roads and labels. No office tile
-  // source, trace layer, aerial, address or parcel route belongs on this map.
-  return {
-    version: 8,
-    glyphs: root + 'font/{fontstack}/{range}',
-    sources: {
-      base: {
-        type: 'vector',
-        tiles: [root + 'streets/{z}/{x}/{y}'],
-        minzoom: 5,
-        maxzoom: 15,
-        bounds: missouriBounds,
-      },
-    },
-    layers: s.layers.filter((l) => l.type === 'background' || ('source' in l && l.source === 'base')),
-  }
-}
-export const area: Box = [-94.65, 36.48, -91.5, 38.5]
+export const pinLabel = (p: Located) => label.format(p.price)
+export const pinHint = (p: Located) => money(p.price) + ', preview property'
+export const area: Box = [-93.487, 36.992, -93.119, 37.302]
+let lastDark = false
 export default function SearchMap(props: MapProps) {
   const el = useRef<HTMLDivElement>(null)
   const [ready, set] = useState<LibreMap | null>(null)
   const [lite, fallback] = useState(false)
   const [wide, full] = useState(false)
+  const [dark, shade] = useState(lastDark)
   const [failed, warn] = useState(false)
   const live = useRef(props)
   live.current = props
@@ -80,16 +50,17 @@ export default function SearchMap(props: MapProps) {
   const byUser = useRef(false)
   const sent = useRef('')
   const [layout, reflow] = useState(0)
-  const fit = (map: LibreMap, box: Box, margin = 68, ms = 0) => {
+  const [names, protect] = useState<LabelBox[]>([])
+  const fit = (map: LibreMap, box: Box, margin = 50) => {
     const [w, s, e, n] = box
-    if (e === w && s === n) map.easeTo({ center: [w, s], zoom: 15, duration: ms })
+    if (e === w && s === n) map.jumpTo({ center: [w, s], zoom: 15 })
     else
       map.fitBounds(
         [
           [w, s],
           [e, n],
         ],
-        { padding: margin, maxZoom: 17, duration: ms, linear: true },
+        { padding: margin, maxZoom: 17, duration: 0, linear: true },
       )
   }
   useEffect(() => {
@@ -100,9 +71,9 @@ export default function SearchMap(props: MapProps) {
       setWorkerCount(2)
       map = new LibreMap({
         container: el.current,
-        style: publicStyle(),
-        center: [-93.28, 37.05],
-        zoom: 8,
+        style: buyerMapStyle(lastDark),
+        center: [-93.296, 37.17],
+        zoom: 10,
         minZoom: 5,
         maxZoom: 18,
         maxPitch: 0,
@@ -124,12 +95,12 @@ export default function SearchMap(props: MapProps) {
       return
     }
     map.touchZoomRotate.disableRotation()
-    map.addControl(new ScaleControl({ unit: 'imperial', maxWidth: 75 }), 'bottom-left')
+    map.addControl(new ScaleControl({ unit: 'imperial', maxWidth: 70 }), 'bottom-left')
     map.on('error', () => warn(true))
     map.on('webglcontextlost', () => fallback(true))
     map.on('click', () => live.current.onSelect(''))
-    map.on('movestart', (event) => {
-      if (event.originalEvent) byUser.current = true
+    map.on('movestart', (e) => {
+      if (e.originalEvent) byUser.current = true
       if (byUser.current) live.current.onSelect('')
     })
     map.on('moveend', () => {
@@ -139,6 +110,29 @@ export default function SearchMap(props: MapProps) {
       const box: Box = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]
       sent.current = box.map((n) => n.toFixed(6)).join(',')
       live.current.onBounds(box)
+    })
+    // The road source supplies these town labels. Reserve their screen space
+    // before placing price tags so a buyer can tell where they are.
+    let lastNames = ''
+    map.on('idle', () => {
+      if (!map.getLayer('towns')) return
+      const boxes: LabelBox[] = []
+      for (const f of map.queryRenderedFeatures({ layers: ['towns'] })) {
+        if (f.geometry.type !== 'Point') continue
+        const [lon, lat] = f.geometry.coordinates
+        const { x, y } = map.project([lon, lat])
+        boxes.push({
+          x: Math.round(x),
+          y: Math.round(y + (map.getZoom() < 9 ? 26 : 0)),
+          w: Math.min(140, 8 * String(f.properties.name).length + 10),
+          h: 21,
+        })
+      }
+      const key = JSON.stringify(boxes)
+      if (key !== lastNames) {
+        lastNames = key
+        protect(boxes)
+      }
     })
     const observer = new ResizeObserver(() => {
       map.resize()
@@ -171,49 +165,39 @@ export default function SearchMap(props: MapProps) {
     if (!ready || lite) return
     const markers: Marker[] = []
     const node = ready.getContainer()
-    const visible = packPins(
-      props.pins,
+    const shown = packPrices(
+      mapHomes(props.pins),
       (point) => {
-        const pixel = ready.project(point)
-        return [pixel.x, pixel.y]
+        const { x, y } = ready.project(point)
+        return [x, y]
       },
       [node.clientWidth, node.clientHeight],
+      props.emphasis,
+      names,
     )
-    for (const pin of visible) {
+    for (const p of shown) {
       const btn = document.createElement('button')
       btn.type = 'button'
-      btn.className = 'idxPin ' + (pin.count === 1 ? 'idxAmount' : 'idxGroup')
-      btn.setAttribute('aria-label', pinHint(pin))
-      btn.textContent = pinLabel(pin)
-      if (pin.id) {
-        for (const [name, value] of Object.entries(pricePointer(pin.offset)))
-          btn.style.setProperty(name, value)
-      }
+      btn.className = 'idxPin ' + (p.tag ? 'idxAmount' : 'idxDot')
+      btn.setAttribute('aria-label', pinHint(p))
+      if (p.id === props.emphasis) btn.classList.add('idxHot')
+      if (p.tag) btn.textContent = pinLabel(p)
+      btn.onmouseenter = () => live.current.hover(p.id)
+      btn.onmouseleave = () => live.current.hover('')
       btn.onclick = (e) => {
         e.stopPropagation()
-        if (pin.id) {
-          live.current.onSelect(pin.id)
-          return
-        }
-        if (!pin.box) return
-        const [w, s, east, n] = pin.box
-        if (ready.getZoom() > 16.8 || (east - w < 0.00002 && n - s < 0.00002)) {
-          live.current.onStack(zoomBox(pin.box))
-          return
-        }
-        byUser.current = true
-        fit(ready, pin.box, 68, 260)
+        live.current.onSelect(p.id)
       }
       markers.push(
-        new Marker({ element: btn, anchor: 'center', offset: pin.offset, subpixelPositioning: true })
-          .setLngLat(pin.point)
+        new Marker({ element: btn, anchor: 'center', offset: p.offset, subpixelPositioning: true })
+          .setLngLat(p.point)
           .addTo(ready),
       )
     }
     return () => {
-      for (const m of markers) m.remove()
+      for (const marker of markers) marker.remove()
     }
-  }, [ready, props.pins, lite, layout])
+  }, [ready, props.pins, lite, layout, props.emphasis, names])
   useEffect(() => {
     if (!wide) return
     const stop = (e: KeyboardEvent) => {
@@ -231,7 +215,7 @@ export default function SearchMap(props: MapProps) {
     <>
       {lite ? (
         <Suspense fallback={<div className="idxMapWait">Opening streets…</div>}>
-          <Lite {...props} wide={wide} toggle={() => full(!wide)} />
+          <Lite {...props} dark={dark} wide={wide} toggle={() => full(!wide)} />
         </Suspense>
       ) : (
         <>
@@ -259,6 +243,20 @@ export default function SearchMap(props: MapProps) {
           )}
         </>
       )}
+      <div className="idxViewTools">
+        <button
+          aria-label="Dark map"
+          aria-pressed={dark}
+          title={dark ? 'Light map' : 'Dark map'}
+          onClick={() => {
+            lastDark = !dark
+            shade(lastDark)
+            if (ready && !lite) ready.setStyle(buyerMapStyle(lastDark))
+          }}
+        >
+          {dark ? <Sun size={18} /> : <Moon size={18} />}
+        </button>
+      </div>
       <div className="idxMapCredits">
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
           © OpenStreetMap

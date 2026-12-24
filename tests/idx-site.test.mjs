@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { unlinkSync, writeFileSync } from 'node:fs'
 import { sample, fixture } from './fixtures/idx-site.mjs'
 import { sync } from '../server/idx.mjs'
+import { mapHomes } from '../src/idxSearch.ts'
 
 test('local suggestions include only public sale towns and ZIPs and respect withdrawal and shutdown', async (t) => {
   const rows = [
@@ -161,6 +162,11 @@ test('per-search cap, stable pages and bounded map summaries on large inventorie
     558,
   )
   assert.ok(data.pins.some((pin) => pin.count > 1 && !pin.id && !pin.price))
+  const homes = mapHomes(data.pins)
+  assert.ok(homes.length <= 81)
+  for (const pin of data.pins)
+    for (const h of pin.homes ?? []) assert.deepEqual(Object.keys(h).sort(), ['id', 'point', 'price'])
+  for (const card of data.items) assert.equal(homes.find((h) => h.id === card.id)?.price, card.price)
   const next = await (await f.get('search?page=2')).json()
   assert.ok(!data.items.some((a) => next.items.find((b) => a.id === b.id)))
   assert.equal((await (await f.get('search?page=42')).json()).items.length, 8)

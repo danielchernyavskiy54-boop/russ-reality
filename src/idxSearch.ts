@@ -1,6 +1,19 @@
 import type { GridDisplay, VerifiedRefresh } from './idxDisclosure.ts'
 
 export const missouriBounds: Box = [-96, 35.9, -89, 40.8]
+// Use the actual screen ratio in Web Mercator. The first result list must
+// include the same rectangle of Springfield and nearby towns as the map.
+export function openingArea(width: number, height: number): Box {
+  const rad = Math.PI / 180
+  const lat = (y: number) => Math.atan(Math.sinh(y * rad)) / rad
+  const center = Math.asinh(Math.tan(37.147 * rad)) / rad
+  const aspect = Math.min(3, Math.max(0.4, width / height || 1))
+  const w = Math.max(0.399, 0.383 * aspect)
+  const h = w / aspect
+  return [-93.33 - w / 2, lat(center - h / 2), -93.33 + w / 2, lat(center + h / 2)].map((n) =>
+    Number(n.toFixed(6)),
+  ) as Box
+}
 export const perPage = 12
 export const resultLimit = 500
 export const saveLimit = 40
@@ -26,7 +39,7 @@ export const sorts = [
 export type AreaType = (typeof propertyTypes)[number]
 export type Point = [number, number]
 export type Box = [number, number, number, number]
-export type Pin = { point: Point; count: number; id?: string; price?: number; box?: Box }
+export type Pin = { point: Point; count: number; id?: string; price?: number; box?: Box; homes?: Located[] }
 export type Listing = {
   id: string
   number: string
@@ -118,86 +131,183 @@ export function extent(rows: Located[]): Box | null {
   }
   return b
 }
-// Aggregate on the server. Broad searches expose no directory of addresses,
-// prices or raw coordinates. At street scale a price opens its own detail.
-export function cluster(rows: Located[], box: Box, compact: boolean): Pin[] {
+// Build groups by physical proximity, independent of the map origin and
+// the order of the results. No rectangular cells or snapped locations.
+// Only the homes already shown on this page can be cross-highlighted.
+export function cluster(rows: Located[], box: Box, compact: boolean, page: string[] = []): Pin[] {
+  if (!rows.length) return []
   const [w, s, e, n] = box
-  const buckets = new Map<string, Located[]>()
-  // At most 81 map markers plus 12 result cards in one response.
-  const cols = compact ? 5 : 9,
-    lines = 9
-  for (const row of rows) {
-    const [x, y] = row.point
-    const col = Math.min(cols - 1, Math.floor(((x - w) / Math.max(e - w, 0.000001)) * cols))
-    const line = Math.min(lines - 1, Math.floor(((y - s) / Math.max(n - s, 0.000001)) * lines))
-    const key = col + ' ' + line
-    const group = buckets.get(key)
-    if (group) group.push(row)
-    else buckets.set(key, [row])
-  }
-  return [...buckets.values()].map((group) => {
-    const count = group.length
-    if (count === 1) {
-      const { point, id, price } = group[0]
-      return { count, point, id, price }
+  const aspect = Math.cos(((n + s) * Math.PI) / 360)
+  const limit = compact ? 45 : 60
+  const sorted = rows.slice().sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  const onPage = new Set(page.slice(0, perPage))
+  const distance = (a: Point, b: Point) => ((a[0] - b[0]) * aspect) ** 2 + (a[1] - b[1]) ** 2
+  type Group = { point: Point; homes: Located[] }
+  let groups: Group[] = []
+  // Scale the neighborhood with the view. If packing would exceed the
+  // response limit, widen the radius and regroup without dropping a home.
+  let radius = Math.max(1e-7, ((e - w) * aspect) / (compact ? 5.1 : 8.1), (n - s) / (compact ? 7 : 7.5))
+  for (;;) {
+    groups = []
+    for (const home of sorted) {
+      let nearest: Group | undefined,
+        best = radius * radius
+      for (const group of groups) {
+        const d = distance(home.point, group.point)
+        if (d <= best) {
+          nearest = group
+          best = d
+        }
+      }
+      if (!nearest) {
+        groups.push({ point: [...home.point], homes: [home] })
+        if (groups.length > limit) break
+      } else {
+        nearest.homes.push(home)
+        const center = nearest.point
+        center[0] += (home.point[0] - center[0]) / nearest.homes.length
+        center[1] += (home.point[1] - center[1]) / nearest.homes.length
+      }
     }
-    const b = extent(group)!
-    const point: Point = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]
-    return { count, point, box: b }
+    if (groups.length <= limit) break
+    radius *= 1.18
+  }
+  // The last points visited can start a new neighborhood. Reassign once
+  // to the final centers so a late point does not become an isolated price
+  // in the middle of a dense street.
+  for (const g of groups) g.homes = []
+  for (const home of sorted) {
+    let closest = groups[0],
+      best = Infinity
+    for (const g of groups) {
+      const d = distance(home.point, g.point)
+      if (d < best) {
+        best = d
+        closest = g
+      }
+    }
+    closest.homes.push(home)
+  }
+  // One real home from each populated area, then page matches and a
+  // stable sample of the rest. At most 81 actual map records are returned.
+  // Zooming or moving the map reruns selection against all matches in view.
+  const selected = new Set<string>()
+  const batches = groups.filter((g) => g.homes.length > 0)
+  for (const { point, homes } of batches) {
+    let primary = homes[0]
+    for (const h of homes) {
+      if (distance(h.point, point) < distance(primary.point, point)) primary = h
+      if (onPage.has(h.id)) selected.add(h.id)
+    }
+    selected.add(primary.id)
+  }
+  for (const h of sorted) {
+    if (selected.size >= 81) break
+    selected.add(h.id)
+  }
+  return batches.map(({ homes }) => {
+    const count = homes.length
+    if (count === 1) {
+      const { point, id, price } = homes[0]
+      return { point, id, price, count }
+    }
+    // Never serialize the private catalog row.
+    const shown = homes
+      .filter((h) => selected.has(h.id))
+      .map(({ point, id, price }) => ({ point, id, price }))
+    return { count, point: shown[0].point, box: extent(homes)!, homes: shown }
   })
 }
 
-type DisplayPin = Pin & { offset: Point }
-const half = (p: Pin) => (p.id ? 39 : p.count > 999 ? 31 : 25)
-
-// Move only the label. The underlying coordinate, cluster bounds and listing
-// stay unchanged. Leave room for the count, zoom buttons, scale and credits.
-function labelOffset(pin: Pin, [x, y]: Point, size?: Point): Point {
-  if (!size || !size[0] || !size[1]) return [0, 0]
-  const [w, h] = size
-  const gap = half(pin) + 3
-  let left = Math.max(gap, Math.min(w - gap, x))
-  let top = Math.max(26, Math.min(h - 55, y))
-  const right = w - 62 - gap
-  if (left > right && top < 173) {
-    if (left - right < 173 - top) left = right
-    else top = 173
+export function mapHomes(pins: Pin[]): Located[] {
+  const result: Located[] = []
+  for (const pin of pins) {
+    if (pin.id && pin.price) result.push({ id: pin.id, price: pin.price, point: pin.point })
+    else if (pin.homes) result.push(...pin.homes)
   }
-  if (left < 222 + gap) top = Math.max(80, top)
-  return [left - x, top - y]
+  return result
 }
 
-// Combine adjacent cells at the actual camera scale after allowing for
-// controls. Every property remains reachable even on a narrow screen.
-export function packPins(pins: Pin[], project: (point: Point) => Point, size?: Point) {
+export type LabelBox = { x: number; y: number; w: number; h: number }
+export type DisplayPin = Located & { tag: boolean; stack: number; offset: Point }
+const intersects = (a: LabelBox, b: LabelBox) =>
+  Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2
+
+// Give every price and dot a specific, selectable listing. When the screen
+// gets crowded, the street stays visible and nearby homes emerge on zoom.
+export function packPrices(
+  homes: Located[],
+  project: (point: Point) => Point,
+  [w, h]: Point,
+  emphasis = '',
+  reserved: LabelBox[] = [],
+): DisplayPin[] {
+  if (!w || !h) return []
+  const controls: LabelBox[] = [
+    { x: w - 33, y: 81, w: 60, h: 162 },
+    { x: 126, y: 31, w: 252, h: 62 },
+    { x: 80, y: h - 50, w: 160, h: 100 },
+    { x: w / 2, y: h - 12, w, h: 24 },
+  ]
+  const available = homes.map((home) => ({ home, xy: project(home.point) }))
+  const chosen = available.filter((p) => p.home.id === emphasis)
+  const ordered = chosen.concat(available.filter((p) => p.home.id !== emphasis))
+  const occupied: LabelBox[] = []
   const result: DisplayPin[] = []
-  const boxOf = ({ box, point: [x, y] }: Pin): Box => box ?? [x, y, x, y]
-  for (const original of pins) {
-    let p = original
-    for (;;) {
-      const point = project(p.point)
-      const offset = labelOffset(p, point, size)
-      const x = point[0] + offset[0],
-        y = point[1] + offset[1]
-      const match = result.findIndex((q) => {
-        const [u, v] = project(q.point)
-        return Math.abs(x - u - q.offset[0]) < half(p) + half(q) && Math.abs(y - v - q.offset[1]) < 46
-      })
-      if (match < 0) {
-        result.push({ ...p, offset })
-        break
-      }
-      const [q] = result.splice(match, 1)
-      const a = boxOf(p),
-        b = boxOf(q)
-      const box: Box = [
-        Math.min(a[0], b[0]),
-        Math.min(a[1], b[1]),
-        Math.max(a[2], b[2]),
-        Math.max(a[3], b[3]),
-      ]
-      p = { count: p.count + q.count, box, point: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] }
-    }
+  const dots: typeof available = []
+  const maxLabels = Math.max(4, Math.min(20, Math.round((w * h) / 24500)))
+  const taken = (r: LabelBox) =>
+    occupied.some((a) => intersects(r, a)) || controls.some((a) => intersects(r, a))
+  const draw = (home: Located, tag: boolean, offset: Point) => {
+    const stack = homes.filter(
+      (p) =>
+        Math.abs(p.point[0] - home.point[0]) < 0.000002 && Math.abs(p.point[1] - home.point[1]) < 0.000002,
+    ).length
+    result.push({ ...home, tag, offset, stack })
   }
+  for (const it of ordered) {
+    const {
+      home,
+      xy: [x, y],
+    } = it
+    const active = home.id === emphasis
+    const label = { x, y: y - 21, w: home.price >= 1000000 ? 78 : 70, h: 43 }
+    if (
+      x < label.w / 2 + 2 ||
+      x > w - label.w / 2 - 2 ||
+      y < 44 ||
+      y > h - 26 ||
+      taken(label) ||
+      (!active && (result.length >= maxLabels || reserved.some((r) => intersects(r, label))))
+    ) {
+      dots.push(it)
+      continue
+    }
+    // Give prices extra breathing room. A dot can still occupy a gap.
+    if (!active && occupied.some((r) => intersects({ ...label, w: label.w + 34, h: label.h + 24 }, r))) {
+      dots.push(it)
+      continue
+    }
+    occupied.push(label)
+    draw(home, true, [0, -20])
+  }
+  for (const {
+    home,
+    xy: [x, y],
+  } of dots) {
+    const r = { x, y, w: 25, h: 25 }
+    if (
+      x < 12 ||
+      y < 12 ||
+      x > w - 12 ||
+      y > h - 27 ||
+      taken(r) ||
+      (home.id !== emphasis && reserved.some((b) => intersects(r, b)))
+    )
+      continue
+    occupied.push(r)
+    draw(home, false, [0, 0])
+  }
+  if (!result.length && reserved.length) return packPrices(homes, project, [w, h], emphasis)
   return result
 }
