@@ -4,6 +4,70 @@ import { unlinkSync, writeFileSync } from 'node:fs'
 import { sample, fixture } from './fixtures/idx-site.mjs'
 import { sync } from '../server/idx.mjs'
 
+test('local suggestions include only public sale towns and ZIPs and respect withdrawal and shutdown', async (t) => {
+  const rows = [
+    sample(0),
+    sample(4),
+    { ...sample(1), City: 'Spring', PostalCode: '65808' },
+    { ...sample(5), City: 'Springford', PostalCode: '65809', MlgCanView: false },
+    { ...sample(6), City: 'Springs', PostalCode: '65810', PropertyType: 'Residential Lease' },
+  ]
+  const f = await fixture(rows, { photos: false })
+  t.after(f.close)
+  const choices = async (q) => (await (await f.get('locations?q=' + q)).json()).choices
+  assert.deepEqual(await choices('spr'), [
+    { value: 'Springfield', hint: 'City' },
+    { value: 'Spring', hint: 'City' },
+  ])
+  assert.equal((await choices('spring'))[0].value, 'Spring')
+  assert.deepEqual(await choices('658'), [
+    { value: '65807', hint: 'Springfield' },
+    { value: '65808', hint: 'Spring' },
+  ])
+  assert.deepEqual(await choices('Example'), [])
+  for (const q of ['q=s', 'q=23+Example', 'q=123456', 'q=Spr&q=Ni', 'q=spr&limit=250'])
+    assert.equal((await f.get('locations?' + q)).status, 400)
+  assert.equal((await fetch(f.base + '/api/idx/locations?q=658')).status, 403)
+  await sync(
+    f.db,
+    async () => ({
+      value: [{ ...rows[2], MlgCanView: false, ModificationTimestamp: new Date().toISOString() }],
+    }),
+    { queuePhotos: true },
+  )
+  assert.deepEqual(await choices('spr'), [{ value: 'Springfield', hint: 'City' }])
+  unlinkSync(f.file)
+  assert.equal((await f.get('locations?q=658')).status, 503)
+})
+
+test('an isolated coordinate cannot shrink a town to one marker or remove it from results', async (t) => {
+  const rows = Array.from({ length: 40 }, (_, i) => sample(i * 4))
+  Object.assign(rows[39], { Longitude: -90.2, Latitude: 39.66 })
+  const f = await fixture(rows, { photos: false })
+  t.after(f.close)
+  const find = async (q) => (await f.get('search?' + q)).json()
+  const totalPins = (d) => d.pins.reduce((n, p) => n + p.count, 0)
+  for (const q of ['q=Springfield+MO', 'city=Springfield', 'q=65807&compact=1']) {
+    const center = await find(q)
+    const full = await find(q + '&fit=all')
+    assert.equal(center.count, 40)
+    assert.equal(center.withLocation, 40)
+    assert.equal(center.distant, 1)
+    assert.equal(totalPins(center), 39)
+    assert.ok(center.pins.length > 4)
+    assert.ok(center.box[2] - center.box[0] < 0.12)
+    assert.ok(full.box[2] - full.box[0] > 2)
+    assert.equal(totalPins(full), 40)
+    assert.deepEqual(center.items, full.items)
+  }
+  for (const q of ['', 'q=Springfield&box=-95,36,-90,40', 'q=Example']) {
+    const neutral = await find(q)
+    assert.equal(neutral.distant, 0)
+    assert.equal(totalPins(neutral), 40)
+  }
+  assert.equal((await f.get('search?fit=bad')).status, 400)
+})
+
 test('public search shows approved facts only and preserves filters, map bounds, saved IDs and detail photos', async (t) => {
   const rows = [
     sample(0),

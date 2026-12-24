@@ -64,6 +64,7 @@ export type Results = ResponseMeta & {
   count: number
   available: number
   withLocation: number
+  distant: number
   pins: Pin[]
   box: Box | null
   page: number

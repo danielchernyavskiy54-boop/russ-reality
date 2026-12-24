@@ -54,7 +54,7 @@ export function useIdx<T extends ResponseMeta>(path: string) {
     const onPage = (event: PageTransitionEvent) => {
       if (event.persisted) restore()
     }
-    visibility = window.setTimeout(get, path.includes('box=') ? 135 : 0)
+    visibility = window.setTimeout(get, path.startsWith('locations?') ? 225 : path.includes('box=') ? 135 : 0)
     document.addEventListener('visibilitychange', restore)
     window.addEventListener('pageshow', onPage)
     return () => {

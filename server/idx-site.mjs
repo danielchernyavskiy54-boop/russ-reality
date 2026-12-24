@@ -42,6 +42,7 @@ const allowed = new Set([
   'saved',
   'city',
   'homeOnly',
+  'fit',
 ])
 const validText = (v) => typeof v === 'string' && v.trim().length > 0
 const getId = (path) => (publicId.test(path) ? path : null)
@@ -150,6 +151,64 @@ function project({ key, data }) {
     city: normalized(v.city),
   }
 }
+// A single distant coordinate can shrink an entire town to one marker.
+// Only adjust the opening camera on an exact town or ZIP search. The full
+// list and all original positions remain available, including the far ones.
+function townView(points) {
+  if (points.length < 20) return points
+  const trim = Math.ceil(points.length / 40)
+  const range = (axis) => {
+    const sorted = points.map((r) => r.point[axis]).sort((a, b) => a - b)
+    return [sorted[trim], sorted[sorted.length - trim - 1]]
+  }
+  const [west, east] = range(0),
+    [south, north] = range(1)
+  // Near southwest Missouri a degree of longitude spans about 80% of
+  // the distance of a degree of latitude. Leave room for rural addresses.
+  const span = ([w, s, e, n]) => Math.max((e - w) * 0.8, n - s)
+  const full = span(extent(points))
+  const mid = Math.max(0.04, span([west, south, east, north]))
+  if (full < mid * 2.5) return points
+  const margin = mid * 0.6
+  const central = [west - margin / 0.8, south - margin, east + margin / 0.8, north + margin]
+  const near = points.filter((r) => inside(r.point, central))
+  return near.length >= points.length * 0.95 && span(extent(near)) < full / 2 ? near : points
+}
+
+// Search suggestions are local place names, never street addresses, contact
+// information, listing IDs or detailed property records.
+function locations(rows, params) {
+  const q = params.get('q')?.trim() || ''
+  check(params.size === 1 && /^(?:\d{2,5}|[\p{L}][\p{L} .’'-]{1,39})$/u.test(q))
+  const prefix = normalized(q)
+  check(prefix.length >= 2)
+  const digits = /^\d+$/.test(prefix)
+  const entries = new Map()
+  for (const { city, entry } of rows) {
+    const zip = entry.zip?.slice(0, 5)
+    if (digits ? !zip?.startsWith(prefix) || !/^\d{5}$/.test(zip) : !city.startsWith(prefix)) continue
+    const key = digits ? zip : city
+    const existing = entries.get(key)
+    if (existing) {
+      existing.matches++
+      if (digits && existing.hint !== entry.city) existing.hint = 'ZIP code'
+      continue
+    }
+    entries.set(key, {
+      value: digits ? zip : entry.city,
+      hint: digits ? entry.city : 'City',
+      matches: 1,
+      exact: key === prefix,
+    })
+  }
+  return [...entries.values()]
+    .sort(
+      (a, b) => Number(b.exact) - Number(a.exact) || b.matches - a.matches || a.value.localeCompare(b.value),
+    )
+    .slice(0, 5)
+    .map(({ value, hint }) => ({ value, hint }))
+}
+
 function filter(rows, params) {
   for (const k of params.keys()) check(allowed.has(k) && params.getAll(k).length === 1)
   const str = (k) => params.get(k)?.trim() || ''
@@ -185,6 +244,7 @@ function filter(rows, params) {
   const byCity = !byNumber && !!town && rows.some((r) => r.city === town)
   const byZip = !byNumber && /^\d{5}$/.test(q) && rows.some((r) => r.entry.zip?.slice(0, 5) === q)
   const city = normalized(str('city'))
+  check(!params.has('fit') || str('fit') === 'all')
   const saved = params.has('saved') ? str('saved').split(',').filter(Boolean) : null
   if (saved) check(saved.length <= saveLimit && saved.every(getId))
   const box = parseBox(str('box'))
@@ -215,7 +275,9 @@ function filter(rows, params) {
   const located = matches.filter((r) => r.point)
   const inView = box ? located.filter((r) => inside(r.point, box)) : located
   const all = box ? inView : matches
-  const bounds = extent(inView)
+  const nearby = !box && !saved && (byCity || byZip || city) ? townView(inView) : inView
+  const mapped = str('fit') === 'all' ? inView : nearby
+  const bounds = extent(mapped)
   const items = all.sort((a, b) => {
     switch (order) {
       case 'Lowest price':
@@ -245,8 +307,9 @@ function filter(rows, params) {
     available,
     count: items.length,
     withLocation: inView.length,
+    distant: inView.length - nearby.length,
     box: bounds,
-    pins: bounds ? cluster(inView, box || bounds, str('compact') === '1') : [],
+    pins: bounds ? cluster(mapped, box || bounds, str('compact') === '1') : [],
   }
 }
 
@@ -384,6 +447,9 @@ export function idxSite(file, requestRefresh) {
       const path = url.pathname
       const meta = { refresh, config: display, serverTime: Date.now() }
       const q = url.searchParams
+      if (path === '/api/idx/locations') {
+        return { json: { ...meta, choices: locations(cached.rows, q) } }
+      }
       if (path === '/api/idx/search') {
         const result = filter(cached.rows, q)
         return { json: { ...meta, ...result, items: result.items.map((r) => home(db, r)) } }
@@ -427,7 +493,11 @@ export function idxSite(file, requestRefresh) {
       const image = url.pathname.startsWith('/api/idx/image/')
       if (!tile && !image) check(req.headers['x-russ-search'] === '1', 'Open property search.', 403)
       allow('idx-global', 4200)
-      allow((tile ? 'streets:' : image ? 'gallery:' : 'catalog:') + ip, tile ? 1200 : image ? 300 : 52)
+      const suggest = url.pathname === '/api/idx/locations'
+      allow(
+        (tile ? 'streets:' : image ? 'gallery:' : suggest ? 'places:' : 'catalog:') + ip,
+        tile ? 1200 : image ? 300 : 52,
+      )
       open()
       if (tile) return streets(tiles, url.pathname, res)
       if (

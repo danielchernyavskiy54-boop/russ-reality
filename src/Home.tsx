@@ -22,6 +22,7 @@ import { withRate } from './rates'
 import { RateNote, PaymentSources } from './CostSources'
 import { citiesForGuides } from './guides'
 import { ClientVoices } from './ClientVoices'
+import { LocationInput } from './LocationInput'
 export function LocationList() {
   return (
     <datalist id="cities">
@@ -63,16 +64,22 @@ function Hero() {
             }}
           >
             <MapPin size={21} />
-            <input
-              name="q"
-              ref={city}
-              type="search"
-              list="cities"
-              autoComplete="off"
-              placeholder={licensed ? 'City, ZIP or address' : 'City or ZIP code'}
-              aria-label={licensed ? 'City, ZIP, address or MLS number' : 'City or ZIP code'}
-            />
-            <LocationList />
+            {licensed ? (
+              <LocationInput inputRef={city} placeholder="City, ZIP or address" />
+            ) : (
+              <>
+                <input
+                  name="q"
+                  ref={city}
+                  type="search"
+                  list="cities"
+                  autoComplete="off"
+                  placeholder="City or ZIP code"
+                  aria-label="City or ZIP code"
+                />
+                <LocationList />
+              </>
+            )}
             <button className="btn ink" aria-label="Search homes">
               <Search size={18} />
               <span>Search homes</span>

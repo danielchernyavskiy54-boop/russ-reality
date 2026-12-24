@@ -518,6 +518,15 @@ body:has(.idxScaleMap[aria-expanded='true']) {
   box-shadow: 0 2px 14px #10181145;
   pointer-events: none;
 }
+.idxMapCount button {
+  border-left: 1px solid var(--rule);
+  margin-left: 9px;
+  padding-left: 9px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  pointer-events: auto;
+}
 .idxMapFail,
 .idxNoMap {
   top: auto;

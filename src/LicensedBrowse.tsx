@@ -36,6 +36,7 @@ import {
   type ResponseMeta,
   type Box,
 } from './idxSearch'
+import { LocationInput } from './LocationInput'
 import './licensed.css'
 const SearchMap = lazy(() => import('./SearchMap'))
 
@@ -543,7 +544,7 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
       p.set('type', 'Multifamily')
     if (saved) p.set('saved', ids.join(','))
     else
-      for (const key of ['q', 'sort', 'box', 'homeOnly', ...fields])
+      for (const key of ['q', 'sort', 'box', 'homeOnly', 'fit', ...fields])
         if (params.get(key)) p.set(key, params.get(key)!)
     if (params.get('page')) p.set('page', params.get('page')!)
     if (small) p.set('compact', '1')
@@ -586,6 +587,7 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
   const set = (key: string, value: string, reset = false) => {
     const next = new URLSearchParams(params)
     if (key !== 'page') next.delete('page')
+    if (reset || key === 'box') next.delete('fit')
     if (reset) {
       next.delete('box')
       next.delete('plan')
@@ -615,6 +617,8 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
   const heading = data
     ? number(total) + ' ' + (total === 1 ? 'property' : 'properties') + (view ? ' in view' : '')
     : 'Searching…'
+  const showAll = effective.get('fit') === 'all'
+  const onMap = data ? data.withLocation - (showAll ? 0 : data.distant || 0) : 0
   const missingSaved = saved && data && ids.length !== total
   const hasPlanLimits = plan && Number.isFinite(budget(plan).cap)
   return (
@@ -634,14 +638,9 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
               }}
             >
               <MapPin size={19} />
-              <input
-                type="search"
-                name="q"
-                autoComplete="off"
-                aria-label="City, ZIP, address or MLS number"
+              <LocationInput
                 placeholder={small ? 'City, ZIP or address' : 'City, ZIP, address or MLS #'}
-                maxLength={96}
-                defaultValue={params.get('q') || ''}
+                initial={params.get('q') || ''}
               />
               <button aria-label="Search homes">
                 <Search size={18} />
@@ -769,7 +768,19 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
                 />
               </Suspense>
               <div className="idxMapCount" role="status">
-                {heading}
+                {data && onMap !== total ? number(onMap) + ' on map' : heading}
+                {data && data.distant > 0 && (
+                  <button
+                    onClick={() => set('fit', showAll ? '' : 'all')}
+                    aria-label={
+                      showAll
+                        ? 'Zoom to town'
+                        : 'Show all ' + number(data.withLocation) + ' mapped properties'
+                    }
+                  >
+                    {showAll ? 'Zoom closer' : 'Show all ' + number(data.withLocation)}
+                  </button>
+                )}
               </div>
               {data && !data.withLocation && (
                 <div className="idxNoMap">

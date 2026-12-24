@@ -75,7 +75,7 @@ export default function StreetCanvas({
   }, [])
   useLayoutEffect(() => {
     if (!w || !h || (!viewport && bounds === undefined)) return
-    const key = viewport?.map((n) => n.toFixed(6)).join(',') || 'all'
+    const key = viewport?.map((n) => n.toFixed(6)).join(',') || 'all/' + (bounds || area).join(',')
     if (key === fitted.current) return
     fitted.current = key
     const next = fit(viewport || bounds || area, w, h, viewport ? 0 : 68)

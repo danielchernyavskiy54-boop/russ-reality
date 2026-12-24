@@ -76,6 +76,7 @@ export default function SearchMap(props: MapProps) {
   const live = useRef(props)
   live.current = props
   const fitted = useRef(false)
+  const initialBounds = useRef('')
   const byUser = useRef(false)
   const sent = useRef('')
   const [layout, reflow] = useState(0)
@@ -157,8 +158,11 @@ export default function SearchMap(props: MapProps) {
       if (!fitted.current || key !== sent.current) fit(ready, props.viewport, 0)
       sent.current = key
       fitted.current = true
-    } else if (!key && (sent.current || !fitted.current) && props.bounds !== undefined) {
-      fit(ready, props.bounds || area)
+    } else if (!key && props.bounds !== undefined) {
+      const target = props.bounds || area
+      if (!sent.current && fitted.current && initialBounds.current === target.join(',')) return
+      fit(ready, target)
+      initialBounds.current = target.join(',')
       sent.current = ''
       fitted.current = true
     }
