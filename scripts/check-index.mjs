@@ -8,7 +8,11 @@ const staging = process.argv.includes('--staging')
 const dist = staging ? '.deployment/staging/site' : 'dist'
 const read = (file) => readFileSync(dist + file, 'utf8')
 const expected = staging ? [] : indexablePaths
-const rendered = paths.filter((path) => !staging || path !== '/admin')
+const licensed = read('/index.html').includes('name="russ-catalog" content="idx"')
+if (process.argv.includes('--idx')) assert.ok(licensed && !staging)
+const rendered = paths.filter(
+  (path) => (!staging || path !== '/admin') && (!licensed || !path.startsWith('/homes/')),
+)
 const actual = readdirSync(dist, { recursive: true }).filter((file) => file.endsWith('.html'))
 assert.deepEqual(
   actual.sort(),

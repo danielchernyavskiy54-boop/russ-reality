@@ -91,8 +91,21 @@ export const indexablePaths = [
 ]
 export const siteRobots = 'User-agent: *\nAllow: /\nSitemap: ' + base + '/sitemap.xml\n'
 export const privateRobots = 'noindex,nofollow,noarchive'
-export function metadata(path: string, preview = false, search = '') {
-  const home = homes.find((h) => path === '/homes/' + h.id)
+const liveDescriptions: Record<string, string> = {
+  '/': 'Explore homes for sale in Springfield, Nixa, Ozark and across Southwest Missouri. Search the map, estimate your payment or talk with Russ about selling.',
+  '/buy':
+    'Search Southwest Missouri homes for sale by city, ZIP code or address. See photos, compare prices and ask Russ about a tour.',
+  '/invest':
+    'Find Southwest Missouri investment properties on the map. Compare prices, acreage and property details.',
+  '/saved': 'View saved properties on this device and compare their prices and features.',
+  '/plan':
+    'Estimate a home price from your budget and savings. See properties that match your plan and your next steps.',
+  '/terms':
+    'How to use property listings, cost estimates and local data, and how to report a copyright issue.',
+  '/credits': 'Sources and credits for illustrations, photography and property listings.',
+}
+export function metadata(path: string, preview = false, search = '', licensed = false) {
+  const home = !licensed && homes.find((h) => path === '/homes/' + h.id)
   const article = articles.find((a) => path === '/insights/' + a.id)
   const canIndex =
     !preview &&
@@ -105,13 +118,14 @@ export function metadata(path: string, preview = false, search = '') {
       : canIndex
         ? 'index,follow,max-image-preview:large'
         : 'noindex,follow'
-  const [name, description, img] =
+  const [name, summary, img] =
     (Object.hasOwn(sections, path) && sections[path]) ||
     (home
       ? [home.name + ' in ' + home.city + ', MO', 'Sample home. ' + home.copy.split('. ')[0] + '.', undefined]
       : article
         ? [article.title, article.excerpt, undefined]
         : ['Page unavailable', 'Russ Realty Group', undefined])
+  const description = licensed && Object.hasOwn(liveDescriptions, path) ? liveDescriptions[path] : summary
   const url = base + path
   const image = base + (home ? photo(home) : article?.image || '/assets/' + (img || 'ozarks.webp'))
   const title = name + ' | Russ Realty Group'

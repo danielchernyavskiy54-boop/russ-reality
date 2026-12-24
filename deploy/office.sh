@@ -10,6 +10,9 @@ test "$(systemctl --user show -p WorkingDirectory --value russ-realty-preview.se
 runtime=$(command -v node)
 [[ $runtime =~ ^/[a-zA-Z0-9_./-]+$ ]]
 "$runtime" --input-type=module -e 'import "node:sqlite"; if (+process.versions.node.split(".")[0] < 24) process.exit(1)'
+if test -s "$RUSS_ROOT/private/idx-site.json"; then
+  bash deploy/idx/install-writer.sh
+fi
 # Bundle just the server and its locked dependencies. Never publish it in dist/.
 mkdir -p "$RUSS_ROOT"/{office/server,private}
 target="$RUSS_ROOT/office/server"

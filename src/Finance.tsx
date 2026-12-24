@@ -3,6 +3,7 @@ import { budget, kinds, termsFor } from './buyer'
 import { Assistance } from './Assistance'
 import { formatDay, withRate } from './rates'
 import { RateNote, PaymentSources } from './CostSources'
+import { licensed } from './staging'
 import { useInventory } from './Inventory'
 import { useState } from 'react'
 import { Link, useSearchParams, useLocation, useNavigate } from 'react-router-dom'
@@ -25,7 +26,7 @@ export function Calculator({
 }: {
   standalone?: boolean
   office?: boolean
-  home?: Home
+  home?: Pick<Home, 'price' | 'id' | 'name' | 'city' | 'hoa'>
   example?: boolean
   explicitDown?: number
 }) {
@@ -347,7 +348,9 @@ export function Calculator({
                 )}
                 <Link
                   className="lineLink"
-                  to={'/contact?topic=Financing&from=calculator' + (home ? '&home=' + home.id : '')}
+                  to={
+                    '/contact?topic=Financing&from=calculator' + (home && !licensed ? '&home=' + home.id : '')
+                  }
                   onClick={() => remember({ loan: s, backTo: pathname + search + '#payment' })}
                 >
                   Ask Russ about financing
@@ -362,7 +365,10 @@ export function Calculator({
               ) : (
                 <>
                   {(draft || example || explicitDown !== undefined) && 'Your budget limits stay the same. '}
-                  {home && 'Search results use each home’s own price and HOA dues.'}
+                  {home &&
+                    (licensed
+                      ? 'Check the actual taxes, insurance and dues for this home.'
+                      : 'Search results use each home’s own price and HOA dues.')}
                 </>
               )}
               {priceChanged && cash === (buyer.mode === 'Cash purchase') && (
@@ -471,7 +477,17 @@ export function Finance() {
   const [q] = useSearchParams()
   const { homes } = useInventory()
 
-  const h = homes.find((v) => v.id === q.get('home'))
+  const { state } = useLocation()
+  const fromSearch = licensed && Number.isFinite(state?.propertyPrice) && state.propertyPrice > 0
+  const h = fromSearch
+    ? {
+        price: state.propertyPrice,
+        id: 'estimate-' + state.propertyPrice + '-' + (Number.isFinite(state.hoa) ? state.hoa : ''),
+        name: 'this home',
+        city: '',
+        hoa: Number.isFinite(state.hoa) && state.hoa >= 0 ? state.hoa : 0,
+      }
+    : homes.find((v) => v.id === q.get('home'))
   const down = Number(q.get('down'))
   return (
     <div className="wrap page financePage">
@@ -482,6 +498,15 @@ export function Finance() {
         example={q.get('example') === '250k'}
         explicitDown={[3, 5, 10, 15, 20, 100].includes(down) ? down : undefined}
       />
+      {fromSearch && (
+        <p>
+          The price comes from your selection.{' '}
+          {Number.isFinite(state?.hoa)
+            ? 'We included the listed dues as a monthly amount.'
+            : 'Dues weren’t confirmed. Enter them if they apply.'}{' '}
+          Check the property tax and insurance estimates.
+        </p>
+      )}
       <Programs />
       <div className="programs">
         <h2>Missouri mortgage questions</h2>

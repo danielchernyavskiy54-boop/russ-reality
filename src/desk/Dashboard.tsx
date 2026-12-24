@@ -35,6 +35,7 @@ import {
 import { createCountyLoader } from './CountyMap'
 import { Account } from './Account'
 import { Tools } from './Tools'
+import { licensed } from '../staging'
 import { Today } from './Today'
 import { Leads, PersonSheet } from './Leads'
 import { Listings, StorySheet, FeatureSheet } from './Listings'
@@ -49,9 +50,10 @@ function Find() {
   const { people, show, go, open, data } = useDesk()
   const sites = q.trim() ? (data.sites || []).filter((s) => matchesSite(s, q)).slice(0, 8) : []
   const matched = people.filter((p) => matchesContact(p, q)).slice(0, 12)
-  const properties = q.trim()
-    ? homes.filter((h) => [h.city, h.zip, h.name].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
-    : []
+  const properties =
+    !licensed && q.trim()
+      ? homes.filter((h) => [h.city, h.zip, h.name].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
+      : []
   return (
     <Sheet title="Search">
       <input
@@ -77,6 +79,15 @@ function Find() {
           </button>
         ))}
       </div>
+      {licensed && q.trim() && (
+        <a className="rr-hit" href="/buy" target="_blank" rel="noreferrer">
+          <House />
+          <span>
+            Open the public property map<small>Search by address, city or MLS number</small>
+          </span>
+          <ChevronRight />
+        </a>
+      )}
       {properties.length > 0 && (
         <div>
           <h3>Preview homes</h3>

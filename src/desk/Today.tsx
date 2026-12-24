@@ -11,6 +11,7 @@ import {
   Plus,
   MapPin,
 } from 'lucide-react'
+import { licensed } from '../staging'
 import { money, photo, homes } from '../data'
 import { useDesk, Avatar, Quick, NoRows, type Filter } from './shared'
 import { dueSites } from './scouting'
@@ -228,29 +229,47 @@ export function Today() {
               </button>
             )}
           </section>
-          <section className="rr-card rr-photos">
-            <div className="rr-head">
-              <h2>Featured homes</h2>
-              <button className="rr-link" onClick={() => open({ kind: 'feature' })}>
-                Arrange <ArrowUpRight />
-              </button>
-            </div>
-            <div className="rr-film">
-              {featured.map((r) => {
-                const home = homes.find((h) => h.id === r.id)!
-                return (
-                  <button key={r.id} onClick={() => go('Listings', 'All', r.id)}>
-                    <img src={photo(home)} alt="" />
-                    <span>
-                      <b>{home.name}</b>
-                      <small>{money(r.price)}</small>
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-            <small className="rr-caption">Website preview · Illustrative homes</small>
-          </section>
+          {licensed ? (
+            <section className="rr-card">
+              <div className="rr-head">
+                <h2>Properties for sale</h2>
+                <button className="rr-link" onClick={() => go('Listings')}>
+                  Listing status <ChevronRight />
+                </button>
+              </div>
+              <a className="rr-hit" href="/buy" target="_blank" rel="noreferrer">
+                <MapPin />
+                <span>
+                  Search the map<small>Open the same search buyers see.</small>
+                </span>
+                <ArrowUpRight />
+              </a>
+            </section>
+          ) : (
+            <section className="rr-card rr-photos">
+              <div className="rr-head">
+                <h2>Featured homes</h2>
+                <button className="rr-link" onClick={() => open({ kind: 'feature' })}>
+                  Arrange <ArrowUpRight />
+                </button>
+              </div>
+              <div className="rr-film">
+                {featured.map((r) => {
+                  const home = homes.find((h) => h.id === r.id)!
+                  return (
+                    <button key={r.id} onClick={() => go('Listings', 'All', r.id)}>
+                      <img src={photo(home)} alt="" />
+                      <span>
+                        <b>{home.name}</b>
+                        <small>{money(r.price)}</small>
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+              <small className="rr-caption">Website preview · Illustrative homes</small>
+            </section>
+          )}
         </div>
         <div className="rr-stack">
           <Commission />

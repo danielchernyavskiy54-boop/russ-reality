@@ -1,3 +1,4 @@
+import { licensed } from './staging'
 import { Link, useParams } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import { ArrowUpRight, ArrowRight } from 'lucide-react'
@@ -380,8 +381,10 @@ export function Credits() {
     <div className="wrap page reading">
       <h1>Image credits</h1>
       <p>
-        The stone and timber house at dusk is an AI illustration. The photos are examples and may show
-        different homes.
+        The stone and timber house at dusk is an AI illustration.{' '}
+        {licensed
+          ? 'Listing photos come from the listing offices. The other images on this site are illustrative.'
+          : 'The photos are examples and may show different homes.'}
       </p>
       <h3>Photography from Unsplash</h3>
       <div className="stack">

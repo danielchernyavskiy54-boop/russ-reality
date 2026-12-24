@@ -1,5 +1,5 @@
 import { useContext, useState, useRef } from 'react'
-import { staging } from './staging'
+import { licensed, staging } from './staging'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   Calculator,
@@ -69,8 +69,8 @@ function Hero() {
               type="search"
               list="cities"
               autoComplete="off"
-              placeholder="City or ZIP code"
-              aria-label="City or ZIP code"
+              placeholder={licensed ? 'City, ZIP or address' : 'City or ZIP code'}
+              aria-label={licensed ? 'City, ZIP, address or MLS number' : 'City or ZIP code'}
             />
             <LocationList />
             <button className="btn ink" aria-label="Search homes">
@@ -106,7 +106,39 @@ function Hero() {
             </span>
           </Link>
         </div>
-        <small className="demoLabel">{staging ? 'Private review' : 'Website preview'} · Sample homes</small>
+        {!licensed && (
+          <small className="demoLabel">{staging ? 'Private review' : 'Website preview'} · Sample homes</small>
+        )}
+      </div>
+    </section>
+  )
+}
+function SearchShortcuts() {
+  const { active } = useJourney()
+  return (
+    <section className="wrap idxShortcuts">
+      <div className="row">
+        <h2>Explore the map</h2>
+        <Link to="/buy" className="lineLink">
+          See all properties
+        </Link>
+      </div>
+      <div>
+        {active ? (
+          <Link to="/buy?plan=1">
+            Homes in my plan <ArrowRight />
+          </Link>
+        ) : (
+          <Link to="/buy?homeOnly=1&max=300000">
+            Homes up to $300,000 <ArrowRight />
+          </Link>
+        )}
+        <Link to="/buy?homeOnly=1&land=1">
+          Homes on an acre or more <ArrowRight />
+        </Link>
+        <Link to="/buy?type=Land">
+          Land for sale <ArrowRight />
+        </Link>
       </div>
     </section>
   )
@@ -292,7 +324,7 @@ export function HomePage() {
   return (
     <>
       <Hero />
-      <Featured />
+      {licensed ? <SearchShortcuts /> : <Featured />}
       <HomeBudget />
       <section className="wrap section sellerInvite">
         <Split reverse img="kitchen.jpg" tag="Selling a home" title="What would you keep after the sale?">

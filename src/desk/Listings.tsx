@@ -1,3 +1,5 @@
+import { licensed } from '../staging'
+import { IdxStatus } from './IdxStatus'
 import { prepareJpeg } from './prepareJpeg'
 import { useEffect, useState, type FormEvent } from 'react'
 import {
@@ -229,9 +231,10 @@ function Example({ row, focused }: { row: PreviewRow; focused: boolean }) {
 }
 export function Listings({ focus }: { focus: string }) {
   const { data, byId, open, go } = useDesk()
-  const [mode, set] = useState('Featured homes')
+  const first = licensed ? 'For sale' : 'Featured homes'
+  const [mode, set] = useState(first)
   useEffect(() => {
-    if (focus) {
+    if (focus && !licensed) {
       set('Featured homes')
       requestAnimationFrame(() =>
         document.getElementById('preview-' + focus)?.scrollIntoView({ block: 'center' }),
@@ -245,14 +248,16 @@ export function Listings({ focus }: { focus: string }) {
     <>
       <div className="rr-filters">
         <div className="rr-choices">
-          {['Featured homes', 'Sold stories'].map((m) => (
+          {[first, 'Sold stories'].map((m) => (
             <button key={m} aria-pressed={mode === m} onClick={() => set(m)}>
               {m}
             </button>
           ))}
         </div>
       </div>
-      {mode === 'Featured homes' ? (
+      {mode === 'For sale' ? (
+        <IdxStatus />
+      ) : mode === 'Featured homes' ? (
         <>
           <section className="rr-card">
             <div className="rr-head">

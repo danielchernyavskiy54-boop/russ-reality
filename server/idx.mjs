@@ -1,28 +1,21 @@
-// Isolated, unpublished SOMO staging importer. Never run inside the public preview process.
+// Isolated SOMO importer. Never load a feed credential in the web server.
 import { DatabaseSync } from 'node:sqlite'
 import { createHash } from 'node:crypto'
 import { lstatSync, mkdirSync, readFileSync, realpathSync, statfsSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
-import {
-  choosePhotos,
-  imageLimit,
-  pageLimit,
-  photoType,
-  propertyPage,
-  readCover,
-  readPage,
-} from './idx-transport.mjs'
+import { choosePhotos, imageLimit, pageLimit, propertyPage, readCover, readPage } from './idx-transport.mjs'
+
+import { freshFor, queuedMode, readable, readWindow } from './idx-read.mjs'
+export { currentCover, currentPhoto, currentListings, currentRefresh } from './idx-read.mjs'
 
 const endpoint = 'https://api.mlsgrid.com/v2/Property'
 // MLS Grid drops records marked MlgCanView=false after seven days. An older
 // checkpoint cannot establish that a previously imported home is still visible.
 const removalWindow = 7 * 24 * 60 * 60 * 1000
-const freshFor = 12 * 60 * 60 * 1000
 const noPhotos = 0
 const coverOnly = 1
 const galleryMode = 2
-const queuedMode = 3
 class ReseedRequired extends Error {
   constructor() {
     super('MLS removal history is incomplete. A clean reseed into a new, empty private database is required.')
@@ -35,10 +28,20 @@ class ImportModeMismatch extends Error {
 }
 class ImportPaused extends Error {}
 
+// Only raised before any network I/O. A provider error (including 429) is
+// never retried by the local rate limiter.
+class LocalLimit extends ImportPaused {
+  constructor(release) {
+    super('MLS Grid download budget reached')
+    this.release = release
+  }
+}
+
 function checkWindow(env, required) {
   const start = env.SOMO_IDX_WINDOW_START
   const end = env.SOMO_IDX_WINDOW_END
-  if (!required && start === undefined && end === undefined) return
+  const grace = env.SOMO_IDX_DATA_GRACE === 'yes'
+  if (!required && !grace && start === undefined && end === undefined) return false
   const utc = (value) =>
     typeof value === 'string' &&
     /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(value) &&
@@ -46,8 +49,15 @@ function checkWindow(env, required) {
     new Date(value).toISOString() === value.replace('Z', '.000Z')
   const now = Date.now()
   // Leave time for the final HTTP timeout before the window closes.
-  if (!utc(start) || !utc(end) || now < Date.parse(start) || now + 31000 >= Date.parse(end))
+  if (
+    !utc(start) ||
+    !utc(end) ||
+    now < Date.parse(start) ||
+    now + 31000 >= Date.parse(end) ||
+    (grace && Date.parse(end) - Date.parse(start) > 48 * 3600000)
+  )
     throw new ImportPaused('Check the confirmed MLS Grid window start and end in UTC.')
+  return grace
 }
 
 function checkSpace(dir) {
@@ -99,6 +109,40 @@ const selectedFields = [
   ...Object.keys(detailFields),
   ...Object.keys(numericFields),
 ].join(',')
+// SOMO's IDX schema exposes these public search fields. Only the queued
+// website replica uses them. No external address lookup or guessed coordinates.
+const webColumns = [
+  'Latitude',
+  'Longitude',
+  'PublicRemarks',
+  'OriginalEntryTimestamp',
+  'AssociationFee',
+  'AssociationFeeFrequency',
+  'SubdivisionName',
+  'TaxAnnualAmount',
+]
+function publicDetails(row) {
+  const details = {}
+  const decimal = (v) => (typeof v === 'string' && /^-?\d{1,3}(\.\d+)?$/.test(v) ? Number(v) : v)
+  const lon = decimal(row.Longitude),
+    lat = decimal(row.Latitude)
+  if (Number.isFinite(lon) && Number.isFinite(lat) && lon >= -96 && lon <= -89 && lat >= 35.9 && lat <= 40.8)
+    details.point = [lon, lat]
+  if (text(row.PublicRemarks)) details.remarks = text(row.PublicRemarks)
+  if (text(row.SubdivisionName)) details.subdivision = text(row.SubdivisionName)
+  if (
+    typeof row.OriginalEntryTimestamp === 'string' &&
+    Number.isFinite(Date.parse(row.OriginalEntryTimestamp))
+  )
+    details.entered = row.OriginalEntryTimestamp
+  if (Number.isFinite(row.AssociationFee) && row.AssociationFee >= 0 && text(row.AssociationFeeFrequency)) {
+    details.fee = row.AssociationFee
+    details.frequency = text(row.AssociationFeeFrequency)
+  }
+  if (Number.isFinite(row.TaxAnnualAmount) && row.TaxAnnualAmount >= 0)
+    details.annualTax = row.TaxAnnualAmount
+  return details
+}
 const text = (v) => (typeof v === 'string' ? v.trim() : '')
 function timestamp(value) {
   if (
@@ -177,10 +221,22 @@ export function gridStore(path) {
  CREATE TABLE IF NOT EXISTS usage(minute INTEGER PRIMARY KEY,requests INTEGER NOT NULL,bytes INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS photo_usage(minute INTEGER PRIMARY KEY REFERENCES usage(minute) ON DELETE CASCADE,
    bytes INTEGER NOT NULL) STRICT;
+ CREATE TABLE IF NOT EXISTS grace_usage(minute INTEGER PRIMARY KEY REFERENCES usage(minute) ON DELETE CASCADE,
+   requests INTEGER NOT NULL,bytes INTEGER NOT NULL) STRICT;
+ CREATE TABLE IF NOT EXISTS media_transfers(minute INTEGER PRIMARY KEY,requests INTEGER NOT NULL,bytes INTEGER NOT NULL) STRICT;
+ CREATE TABLE IF NOT EXISTS web_backfill(id INTEGER PRIMARY KEY CHECK(id=1), next TEXT, pages INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS attempts(digest TEXT PRIMARY KEY,started INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS transfer(id INTEGER PRIMARY KEY CHECK(id=1),started INTEGER NOT NULL,
    full INTEGER NOT NULL,high TEXT,next TEXT NOT NULL,pages INTEGER NOT NULL,media INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS listings(key TEXT PRIMARY KEY,data TEXT NOT NULL) STRICT;
+ CREATE TABLE IF NOT EXISTS display_version(id INTEGER PRIMARY KEY CHECK(id=1),revision INTEGER NOT NULL) STRICT;
+ INSERT OR IGNORE INTO display_version VALUES(1,0);
+ CREATE TRIGGER IF NOT EXISTS listing_insert AFTER INSERT ON listings
+   BEGIN UPDATE display_version SET revision=revision+1; END;
+ CREATE TRIGGER IF NOT EXISTS listing_change AFTER UPDATE ON listings
+   BEGIN UPDATE display_version SET revision=revision+1; END;
+ CREATE TRIGGER IF NOT EXISTS listing_remove AFTER DELETE ON listings
+   BEGIN UPDATE display_version SET revision=revision+1; END;
  CREATE TABLE IF NOT EXISTS replication(id INTEGER PRIMARY KEY CHECK(id=1),cursor TEXT,completed INTEGER,
    started INTEGER,state TEXT NOT NULL DEFAULT 'new',media INTEGER) STRICT;
  INSERT OR IGNORE INTO replication(id,cursor,completed) VALUES(1,NULL,NULL);`)
@@ -301,34 +357,6 @@ function safeCheckpoint(db, now) {
   return { last, transfer }
 }
 
-// Check visibility in the same SQL statement as the read, including for photos.
-const readable = `EXISTS(SELECT 1 FROM replication WHERE id=1 AND state='ready'
-  AND completed BETWEEN ? AND ? AND started BETWEEN ? AND completed
-  AND (length(cursor)>0 OR NOT EXISTS(SELECT 1 FROM listings)))`
-// The first page may have been read long before the last page completed.
-// Do not grant a new 12-hour display window to a long or resumed import.
-const readWindow = (when) => [when - freshFor + 1, when, when - freshFor + 1]
-export function currentListings(db, when = Date.now()) {
-  return db
-    .prepare('SELECT data FROM listings WHERE ' + readable)
-    .all(...readWindow(when))
-    .map((r) => JSON.parse(r.data))
-}
-export function currentCover(db, key, when = Date.now()) {
-  return currentPhoto(db, key, 0, when)?.bytes ?? null
-}
-export function currentPhoto(db, key, position, when = Date.now()) {
-  const row = db
-    .prepare(
-      `SELECT body FROM gallery JOIN downloads USING(media_key,listing)
-    JOIN listings ON key=listing WHERE listing=? AND position=? AND ` + readable,
-    )
-    .get(key, position, ...readWindow(when))
-  if (!row) return null
-  const bytes = Buffer.from(row.body.buffer, row.body.byteOffset, row.body.byteLength)
-  return { bytes, contentType: photoType(bytes) }
-}
-
 function firstPage(cursor, media) {
   const start = new URL(endpoint)
   const restriction = cursor
@@ -338,6 +366,8 @@ function firstPage(cursor, media) {
       : 'MlgCanView eq true'
   start.searchParams.set('$filter', "OriginatingSystemName eq 'somo' and " + restriction)
   start.searchParams.set('$select', media >= galleryMode ? selectedFields + ',PhotosCount' : selectedFields)
+  if (media === queuedMode)
+    start.searchParams.set('$select', [selectedFields, 'PhotosCount', ...webColumns].join(','))
   if (media) start.searchParams.set('$expand', 'Media')
   // Finish each page while its short-lived photo links are still valid.
   start.searchParams.set(
@@ -427,6 +457,7 @@ export async function sync(
         if (!high || timestamp(high) < stamp) high = row.ModificationTimestamp
         count++
         const entry = candidate(row)
+        if (entry && queuePhotos) Object.assign(entry, publicDetails(row))
         if (
           entry &&
           media >= galleryMode &&
@@ -513,9 +544,101 @@ export async function sync(
   }
 }
 
+// A one-time, resumable field projection for the queued database seeded before
+// the map launched. Never reseed, request Media or advance the replication clock.
+export async function fillWebDetails(db, getPage) {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const prior = safeCheckpoint(db, Date.now())
+    if (!prior) throw new ReseedRequired()
+    const { last, transfer } = prior
+    if (transfer || last.state !== 'ready' || last.media !== queuedMode || !last.cursor)
+      throw new ImportModeMismatch()
+    const progress = db.prepare('SELECT next,pages FROM web_backfill WHERE id=1').get()
+    if (progress && !progress.next) {
+      db.exec('COMMIT')
+      return { pages: 0, updated: 0, removed: 0 }
+    }
+    const url = new URL(endpoint)
+    url.searchParams.set(
+      '$filter',
+      "OriginatingSystemName eq 'somo' and MlgCanView eq true and StandardStatus eq 'Active'",
+    )
+    url.searchParams.set(
+      '$select',
+      [
+        'OriginatingSystemName',
+        'ListingKey',
+        'ModificationTimestamp',
+        'MlgCanView',
+        'MlgCanUse',
+        'StandardStatus',
+        'InternetEntireListingDisplayYN',
+        'InternetAddressDisplayYN',
+        ...webColumns,
+      ].join(','),
+    )
+    url.searchParams.set('$top', '500')
+    let next = progress?.next ?? url.href
+    const save = db.prepare('INSERT OR REPLACE INTO web_backfill VALUES(1,?,?)')
+    const update = db.prepare(
+      "UPDATE listings SET data=json_patch(data,?) WHERE key=? AND json_extract(data,'$.timestamp')=?",
+    )
+    const drop = ['photo_queue', 'gallery', 'downloads', 'listings'].map((table) =>
+      db.prepare('DELETE FROM ' + table + ' WHERE ' + (table === 'listings' ? 'key' : 'listing') + '=?'),
+    )
+    let pages = 0,
+      updated = 0,
+      removed = 0
+    const seen = new Set()
+    while (next) {
+      if (Date.now() >= last.started + freshFor || Date.now() < last.completed)
+        throw new ImportPaused('Refresh listings with a queued delta before continuing photos.')
+      const link = propertyPage(next, false)
+      if (seen.has(link.href) || (progress?.pages ?? 0) + pages >= 40000)
+        throw Error('Unexpected MLS pagination')
+      seen.add(link.href)
+      save.run(link.href, (progress?.pages ?? 0) + pages)
+      db.exec('COMMIT; BEGIN IMMEDIATE')
+      const page = await getPage(link)
+      if (!Array.isArray(page?.value)) throw Error('Missing listing rows')
+      next = page['@odata.nextLink'] ?? null
+      if (next !== null && (typeof next !== 'string' || seen.has(propertyPage(next, false).href)))
+        throw Error('Unexpected MLS pagination')
+      for (const row of page.value) {
+        const key = text(row?.ListingKey)
+        if (!key || row.OriginatingSystemName !== 'somo') throw Error('Unexpected SOMO record')
+        timestamp(row.ModificationTimestamp)
+        if (
+          row.MlgCanView !== true ||
+          row.InternetAddressDisplayYN !== true ||
+          row.InternetEntireListingDisplayYN !== true ||
+          !Array.isArray(row.MlgCanUse) ||
+          !row.MlgCanUse.includes('IDX') ||
+          row.StandardStatus !== 'Active'
+        ) {
+          for (const statement of drop.slice(0, -1)) statement.run(key)
+          removed += drop.at(-1).run(key).changes
+          continue
+        }
+        updated += update.run(JSON.stringify(publicDetails(row)), key, row.ModificationTimestamp).changes
+      }
+      pages++
+      save.run(next, (progress?.pages ?? 0) + pages)
+      db.exec('COMMIT; BEGIN IMMEDIATE')
+    }
+    db.exec('COMMIT')
+    return { pages, updated, removed }
+  } catch (error) {
+    if (db.isTransaction) db.exec('ROLLBACK')
+    if (error instanceof ReseedRequired) markReseedRequired(db)
+    throw error
+  }
+}
+
 // A bounded photo pass never refreshes the listing cursor or its display clock.
 // Ask for fresh one-hour links by prefixed ListingId, covers before other photos.
-export async function downloadQueued(db, getPage, getPhoto, limit) {
+export async function downloadQueued(db, getPage, getPhoto, limit, sleep = wait) {
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 40000) throw Error('Invalid photo batch size')
   db.exec('BEGIN IMMEDIATE')
   try {
@@ -526,6 +649,25 @@ export async function downloadQueued(db, getPage, getPhoto, limit) {
     const requireFresh = () => {
       if (!valid.get(history.last.completed, queuedMode, ...readWindow(Date.now())))
         throw new ImportPaused('Refresh listings with a queued delta before continuing photos.')
+    }
+    // A single bounded transfer can wait for a rolling bucket to expire.
+    // Do not hold a write lock, poll the feed, or carry a link past expiry.
+    const freshUntil = history.last.started + freshFor
+    const paced = async (request, until = freshUntil) => {
+      for (;;) {
+        requireFresh()
+        if (Date.now() >= until) throw new ImportPaused('Resume the photo pass with fresh links.')
+        try {
+          return await request()
+        } catch (err) {
+          if (!(err instanceof LocalLimit)) throw err
+          const delay = err.release - Date.now()
+          if (!Number.isFinite(delay) || err.release >= Math.min(until, freshUntil)) throw err
+          db.exec('COMMIT')
+          await sleep(Math.max(1, delay))
+          db.exec('BEGIN IMMEDIATE')
+        }
+      }
     }
     requireFresh()
     const queue = db.prepare(`SELECT position,media_key FROM photo_queue WHERE listing=?
@@ -569,8 +711,11 @@ export async function downloadQueued(db, getPage, getPhoto, limit) {
         url.searchParams.set('$select', selectedFields + ',PhotosCount')
         url.searchParams.set('$expand', 'Media')
         url.searchParams.set('$top', '100')
-        const requested = Date.now()
-        const page = await getPage(url)
+        let requested
+        const page = await paced(() => {
+          requested = Date.now()
+          return getPage(url)
+        })
         pages++
         if (!Array.isArray(page?.value) || page['@odata.nextLink']) throw Error('Unexpected photo page')
         const records = new Map()
@@ -611,9 +756,7 @@ export async function downloadQueued(db, getPage, getPhoto, limit) {
               deferred.add(listing)
               break
             }
-            if (Date.now() - requested >= 3500000)
-              throw new ImportPaused('Resume the photo pass with fresh links.')
-            const bytes = await getPhoto(media.get(key), key)
+            const bytes = await paced(() => getPhoto(media.get(key), key), requested + 3500000)
             requireFresh()
             save.run(key, listing, bytes)
             promote.run(listing, position, key)
@@ -631,6 +774,55 @@ export async function downloadQueued(db, getPage, getPhoto, limit) {
     if (error instanceof ReseedRequired) markReseedRequired(db)
     throw error
   }
+}
+
+// One finite transfer of the outstanding gallery backlog. Between batches
+// pick up withdrawals, newly listed properties and cover photos. Never wait
+// for new work, start a seed, or retry a provider failure in this command.
+export async function finishQueued(
+  db,
+  getPage,
+  getPhoto,
+  { batchSize = 1600, progress = () => {}, now = Date.now } = {},
+) {
+  if (!Number.isSafeInteger(batchSize) || batchSize < 1 || batchSize > 40000)
+    throw Error('Invalid photo batch size')
+  const checkpoint = db.prepare('SELECT state,media,started,cursor FROM replication WHERE id=1')
+  const pending = db.prepare('SELECT 1 FROM photo_queue LIMIT 1')
+  const initial = checkpoint.get()
+  if (
+    !initial?.cursor ||
+    initial.media !== queuedMode ||
+    db.prepare('SELECT 1 FROM transfer WHERE full=1').get()
+  )
+    throw new ImportModeMismatch()
+  if (db.prepare('SELECT 1 FROM web_backfill WHERE next IS NOT NULL').get())
+    throw new ImportPaused('Finish the pending field update before continuing photos.')
+  let downloaded = 0,
+    removed = 0,
+    batches = 0,
+    updates = 0
+  // A bounded buffer accommodates deltas arriving during this run.
+  const ceiling = db.prepare('SELECT count(*) n FROM photo_queue').get().n + 12000
+  while (downloaded < ceiling) {
+    const last = checkpoint.get()
+    if (last.state !== 'ready' || !last.started || now() < last.started || now() - last.started >= 900000) {
+      const delta = await sync(db, getPage, { queuePhotos: true })
+      updates++
+      progress({ step: 'refresh', changes: delta.processed, pages: delta.pages, updates })
+    }
+    if (!pending.get()) break
+    const limit = Math.min(batchSize, ceiling - downloaded)
+    const report = await downloadQueued(db, getPage, getPhoto, limit)
+    batches++
+    downloaded += report.downloaded
+    removed += report.removed
+    progress({ step: 'gallery', batches, downloaded, removed, deferred: report.deferredListings })
+    // A partial pass has inspected the entire queue. Leave changed or
+    // cooling links alone until the next legitimate update.
+    if (report.downloaded < limit) break
+  }
+  return { batches, updates, downloaded, removed, pending: !!pending.get() }
 }
 
 function privateStore(dir) {
@@ -664,9 +856,13 @@ function privateStore(dir) {
 export function stageStatus(dir) {
   const db = privateStore(dir)
   try {
-    const { completed, state, visible } = db
-      .prepare('SELECT completed,state,' + readable + ' AS visible FROM replication WHERE id=1')
-      .get(...readWindow(Date.now()))
+    // On a large gallery the integrity scan can take minutes. Evaluate the
+    // display cutoff after the scan, just as the listing and photo readers do.
+    const integrity = db.prepare('PRAGMA quick_check').get().quick_check
+    const now = Date.now()
+    const { started, completed, state, visible } = db
+      .prepare('SELECT started,completed,state,' + readable + ' AS visible FROM replication WHERE id=1')
+      .get(...readWindow(now))
     const { pages, media } = db.prepare('SELECT pages,media FROM transfer').get() ?? { pages: 0 }
     const { listings, photos, withPhotos, cached } = db
       .prepare(
@@ -676,7 +872,7 @@ export function stageStatus(dir) {
       )
       .get()
     return {
-      integrity: db.prepare('PRAGMA quick_check').get().quick_check,
+      integrity,
       listings,
       photos,
       listingsWithPhotos: withPhotos,
@@ -685,6 +881,9 @@ export function stageStatus(dir) {
       pendingMode: ['listings-only', 'cover', 'all-photos', 'queue-photos'][media] ?? null,
       resumablePages: state === 'reseed' ? 0 : pages,
       lastComplete: completed ? new Date(completed).toJSON() : null,
+      refreshBefore: started ? new Date(started + freshFor).toJSON() : null,
+      localUsage: usageWindows(db, now),
+      mediaTransfers: mediaWindow(db, now, 1440),
       readable: !!visible,
       requiresReseed: state === 'reseed',
     }
@@ -693,40 +892,89 @@ export function stageStatus(dir) {
   }
 }
 
-// The job is the only user of this subscription. Count a full extra minute
-// at the edges of both rolling windows and reserve the worst case before I/O.
-// Charge even unsuccessful requests. No signed URL or token is recorded.
-export function reserveRequest(db, mediaKey, now = Date.now()) {
+const limits = [
+  { minutes: 60, maxCalls: 7200, maxBytes: 4e9 },
+  { minutes: 1440, maxCalls: 40000, maxBytes: 60e9 },
+]
+
+function usageWindows(db, now, dataGrace = false) {
+  const minute = Math.floor(now / 60000)
+  // Keep the complete ledger. Only subtract explicitly recorded grace-period
+  // data calls while grace is active. Unknown historical requests stay charged.
+  const totals = db.prepare(`SELECT min(u.minute) oldest,
+    coalesce(sum(u.requests - coalesce(g.requests,0)),0) calls,
+    coalesce(sum(u.bytes - coalesce(g.bytes,0)),0) bytes, coalesce(sum(p.bytes),0) photoBytes
+    FROM usage u LEFT JOIN photo_usage p USING(minute)
+    LEFT JOIN grace_usage g ON g.minute=u.minute AND ?
+    WHERE u.minute>=? AND u.requests>coalesce(g.requests,0)`)
+  return limits.map(({ minutes, maxCalls, maxBytes }) => {
+    const { calls, bytes, photoBytes, oldest } = totals.get(+dataGrace, minute - minutes)
+    // Only hourly bytes have an explicit exemption for completed photos.
+    const used = minutes === 60 ? bytes - photoBytes : bytes
+    const next = oldest == null ? null : new Date((oldest + minutes + 1) * 60000).toJSON()
+    return { minutes, calls, maxCalls, used, maxBytes, firstRelease: next }
+  })
+}
+
+// Count an extra minute at the edges of the rolling windows. Charge unsuccessful
+// requests too. No signed URL or token is recorded.
+function mediaWindow(db, now, minutes) {
+  const { oldest, calls, bytes } = db
+    .prepare(
+      `SELECT min(minute) oldest, coalesce(sum(requests),0) calls,
+    coalesce(sum(bytes),0) bytes FROM media_transfers WHERE minute>=?`,
+    )
+    .get(Math.floor(now / 60000) - minutes)
+  return { calls, bytes, release: oldest == null ? null : (oldest + minutes + 1) * 60000 }
+}
+
+export function reserveRequest(db, mediaKey, now = Date.now(), dataGrace = false, separateMedia = false) {
   const minute = Math.floor(now / 60000)
   const ceiling = mediaKey ? imageLimit : pageLimit
+  const gracePage = dataGrace && !mediaKey
+  // The SOMO account reports signed file transfers separately from Property
+  // calls. Never infer this from a grace period, a redirect or a response code.
+  // The normal sequential rate, download-once rules and HTTP stops still apply.
+  const fileTransfer = separateMedia && !!mediaKey
   db.prepare('DELETE FROM usage WHERE minute < ?').run(minute - 1440)
-  for (const [minutes, maxCalls, maxBytes] of [
-    [60, 7200, 4e9],
-    [1440, 40000, 60e9],
-  ]) {
-    const { calls, used } = db
-      .prepare('SELECT sum(requests) calls,sum(bytes) used FROM usage WHERE minute>=?')
-      .get(minute - minutes)
-    // MLS Grid exempts media from the hourly byte limit. Count every call
-    // and keep all bytes in the daily budget, including pre-upgrade usage.
-    const exempt =
-      minutes === 60
-        ? db.prepare('SELECT coalesce(sum(bytes),0) n FROM photo_usage WHERE minute>=?').get(minute - minutes)
-            .n
-        : 0
-    const reservation = minutes === 60 && mediaKey ? 0 : ceiling
-    if (calls >= maxCalls || used - exempt + reservation > maxBytes)
-      throw new ImportPaused('MLS Grid download budget reached')
+  db.prepare('DELETE FROM media_transfers WHERE minute < ?').run(minute - 1440)
+  if (fileTransfer) {
+    const hour = mediaWindow(db, now, 60)
+    if (hour.calls >= 7200) throw new LocalLimit(hour.release)
   }
+  let release = 0
+  for (const { minutes, calls, maxCalls, used, maxBytes, firstRelease } of gracePage || fileTransfer
+    ? []
+    : usageWindows(db, now, dataGrace)) {
+    const reservation = minutes === 60 && mediaKey ? 0 : ceiling
+    if (calls >= maxCalls || used + reservation > maxBytes)
+      release = Math.max(release, Date.parse(firstRelease))
+  }
+  if (release) throw new LocalLimit(release)
   db.prepare('DELETE FROM attempts WHERE started<=?').run(now - 3600000)
   const digest = mediaKey && createHash('sha256').update(mediaKey).digest('hex')
   if (digest && !db.prepare('INSERT OR IGNORE INTO attempts VALUES(?,?)').run(digest, now).changes)
     throw new ImportPaused('Waiting for a fresh MLS photo link')
+  if (fileTransfer) {
+    db.prepare(
+      'INSERT INTO media_transfers VALUES(?,1,?) ON CONFLICT(minute) DO UPDATE SET requests=requests+1,bytes=bytes+excluded.bytes',
+    ).run(minute, ceiling)
+    return (length) => {
+      db.prepare('UPDATE media_transfers SET bytes=bytes-? WHERE minute=?').run(ceiling - length, minute)
+      db.prepare('DELETE FROM attempts WHERE digest=?').run(digest)
+    }
+  }
   db.prepare(
     'INSERT INTO usage VALUES(?,1,?) ON CONFLICT(minute) DO UPDATE SET requests=requests+1,bytes=bytes+excluded.bytes',
   ).run(minute, ceiling)
+  if (gracePage)
+    db.prepare(
+      'INSERT INTO grace_usage VALUES(?,1,?) ON CONFLICT(minute) DO UPDATE SET requests=requests+1,bytes=bytes+excluded.bytes',
+    ).run(minute, ceiling)
   return (length) => {
     db.prepare('UPDATE usage SET bytes=bytes-? WHERE minute=?').run(ceiling - length, minute)
+    if (gracePage)
+      db.prepare('UPDATE grace_usage SET bytes=bytes-? WHERE minute=?').run(ceiling - length, minute)
     if (digest) {
       db.prepare(
         'INSERT INTO photo_usage VALUES(?,?) ON CONFLICT(minute) DO UPDATE SET bytes=bytes+excluded.bytes',
@@ -766,21 +1014,33 @@ export async function approvedImport(dir, env, options = {}) {
       (options.initial ||
         options.rebuild ||
         db.prepare('SELECT full FROM transfer WHERE id=1').get()?.full === 1)
-    checkWindow(env, needsWindow)
+    const startedInGrace = checkWindow(env, needsWindow)
     checkSpace(dir)
     const token = serverToken(env)
     // One request at a time, including media. No automatic retry on 429.
+    let nextStart = performance.now() + 550
     const limited = async (url, mediaKey) => {
-      await wait(600)
-      checkWindow(env, needsWindow)
+      // Space starts, not completions. Slow responses already consume time.
+      while (performance.now() < nextStart) await wait(Math.ceil(nextStart - performance.now()))
       checkSpace(dir)
-      const received = reserveRequest(db, mediaKey)
+      // Gallery work may outlast an already verified data-only window.
+      // End the exception early and use normal rolling API limits from then on.
+      const expired =
+        options.finishPhotos &&
+        !needsWindow &&
+        startedInGrace &&
+        Date.now() + 31000 >= Date.parse(env.SOMO_IDX_WINDOW_END)
+      const grace = expired ? false : checkWindow(env, needsWindow)
+      const received = reserveRequest(db, mediaKey, Date.now(), grace, env.SOMO_IDX_SEPARATE_MEDIA === 'yes')
       db.exec('COMMIT; BEGIN IMMEDIATE')
+      nextStart = performance.now() + 550
       if (!mediaKey) return readPage(url, token, fetch, received)
       const bytes = await readCover(url, fetch, env.SOMO_IDX_MEDIA_HOST)
       received(bytes.length)
       return bytes
     }
+    if (options.fillDetails) return await fillWebDetails(db, limited)
+    if (options.finishPhotos) return await finishQueued(db, limited, limited, { progress: options.progress })
     if (options.photoLimit !== undefined)
       return await downloadQueued(db, limited, limited, options.photoLimit)
     return await sync(db, limited, {
@@ -814,7 +1074,15 @@ if (import.meta.main) {
       args.length > 1 ||
       (args.length &&
         photoLimit === undefined &&
-        !['--prepare', '--preflight', '--initial', '--delta', '--rebuild'].includes(args[0])) ||
+        ![
+          '--prepare',
+          '--preflight',
+          '--initial',
+          '--delta',
+          '--rebuild',
+          '--fill-details',
+          '--finish-photos',
+        ].includes(args[0])) ||
       ((listingsOnly || allPhotos || queuePhotos) && !['--initial', '--delta', '--rebuild'].includes(args[0]))
     )
       throw Error('Unrecognized staging operation.')
@@ -824,6 +1092,9 @@ if (import.meta.main) {
       console.log(
         await approvedImport(dir, process.env, {
           initial: args[0] === '--initial',
+          fillDetails: args[0] === '--fill-details',
+          finishPhotos: args[0] === '--finish-photos',
+          progress: (record) => console.log(JSON.stringify(record)),
           rebuild: args[0] === '--rebuild',
           listingsOnly,
           allPhotos,

@@ -22,6 +22,8 @@ import { lstatSync, mkdirSync, readFileSync, unlinkSync, writeFileSync, chmodSyn
 import { openStore, inventory, overview, change, Problem, check } from './store.mjs'
 import { base as siteOrigin } from '../src/data.ts'
 import { passkeyService, readCookie, setCookie } from './passkeys.mjs'
+import { idxSite } from './idx-site.mjs'
+import { demandRefresh } from './idx-demand.mjs'
 
 const ttl = 60 * 60 * 1000
 const aerials = new Map(
@@ -91,6 +93,7 @@ export function officeServer(
   photos = photoReview(),
   maps = mapClient(),
   traces = traceClient(),
+  idx = idxSite(),
 ) {
   const sessions = new Map()
   const rates = new Map()
@@ -156,6 +159,7 @@ export function officeServer(
         const ip = String(req.headers['cf-connecting-ip'] || 'local').slice(0, 48)
         const path = req.url
         check(req.method === 'GET' || req.method === 'POST', 'Unsupported method.', 405)
+        if (path.startsWith('/api/idx/')) return idx.handle(req, res, allow, ip, send, origin)
         if (req.method === 'GET' && path === '/api/preview') {
           allow('p' + ip, 180)
           return send(200, inventory(db))
@@ -201,6 +205,10 @@ export function officeServer(
                 : undefined,
             })
           check(actor, 'Sign in to open the office.', 401)
+          if (path === '/api/office/idx-status') {
+            allow('idx-status:' + actor, 12)
+            return send(200, idx.status())
+          }
           if (path === '/api/office/scout') return send(200, { ...atlas, research })
           if (path === '/api/office/scout/counties') {
             allow('counties:' + actor, 24)
@@ -329,6 +337,7 @@ export function officeServer(
       }
     },
   )
+  server.on('close', () => idx.close())
   return server
 }
 if (import.meta.main) {
@@ -343,6 +352,10 @@ if (import.meta.main) {
       Russ: accessFile('Russ'),
     },
     clients('private/clients.sqlite'),
+    undefined,
+    undefined,
+    undefined,
+    idxSite('private/idx-site.json', demandRefresh()),
   )
   const socket = './office.sock'
   if (lstatSync(socket, { throwIfNoEntry: false })?.isSocket()) unlinkSync(socket)

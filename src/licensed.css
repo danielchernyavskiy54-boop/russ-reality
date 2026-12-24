@@ -1,0 +1,1060 @@
+.idxPage {
+  --idxpad: clamp(18px, 3vw, 60px);
+  color: var(--ink);
+}
+.idxPage .sr-only {
+  position: absolute;
+  clip-path: inset(50%);
+  height: 1px;
+  width: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.idxTool,
+.idxTools,
+.idxChips,
+.idxMapCredits,
+.idxPrice,
+.idxResultsTitle,
+.idxCredit,
+.idxBack,
+.idxPaging,
+.idxSavedTools,
+.idxApply,
+.idxMapButtons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.idxTool {
+  padding: 15px var(--idxpad);
+  gap: 14px;
+  border-bottom: 1px solid var(--rule);
+  background: #fff;
+}
+.idxTool h1 {
+  font-size: clamp(30px, 3vw, 46px);
+  margin-right: 12px;
+}
+.idxBroker {
+  display: grid;
+  text-align: right;
+  margin-left: auto;
+  line-height: 1.35;
+  font-size: 1rem;
+}
+.idxBroker a {
+  font-weight: 500;
+}
+.idxQuery {
+  display: flex;
+  flex: 1;
+  max-width: 515px;
+  min-width: 0;
+  align-items: center;
+  padding: 4px 4px 4px 15px;
+  height: 49px;
+  border: 1px solid #c8ccc6;
+  background: var(--paper);
+  border-radius: 9px;
+}
+.idxQuery input {
+  padding: 6px 10px;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  background: none;
+  border: 0;
+  outline: none;
+  font-size: 1rem;
+}
+.idxQuery:focus-within {
+  border-color: var(--bronze);
+  box-shadow: 0 0 0 1px var(--bronze);
+}
+.idxQuery button {
+  background: #182a23;
+  color: white;
+  border-radius: 6px;
+  height: 39px;
+  width: 45px;
+  flex-shrink: 0;
+}
+.idxTools button,
+.idxPaging button {
+  height: 47px;
+  font-weight: 600;
+  border: 1px solid #cecfc8;
+  border-radius: 8px;
+  padding: 0 17px;
+  background: white;
+}
+.idxTools button:hover,
+.idxPaging button:enabled:hover {
+  border-color: var(--bronze);
+}
+.idxTools b {
+  font-size: 12px;
+  line-height: 21px;
+  text-align: center;
+  width: 21px;
+  border-radius: 50%;
+  color: white;
+  background: var(--ink);
+}
+.idxChips,
+.idxPlanLine {
+  padding: 10px var(--idxpad);
+  background: #fff;
+  overflow: auto;
+}
+.idxChips {
+  white-space: nowrap;
+  scrollbar-width: thin;
+}
+.idxPlanLine {
+  padding-top: 3px;
+  font-size: 0.9rem;
+}
+.idxChips button:not(.lineLink),
+.idxChips > span {
+  border-radius: 30px;
+  padding: 6px 14px;
+  flex-shrink: 0;
+  border: 1px solid var(--rule);
+  font-size: 0.9rem;
+}
+.idxChips button[aria-pressed='true'] {
+  background: #1c2b24;
+  color: #fff;
+}
+.idxChips .lineLink {
+  margin-left: 6px;
+  font-size: 14px;
+}
+.idxResults {
+  max-width: 1760px;
+  margin: auto;
+  min-width: 0;
+  padding: 25px var(--idxpad);
+}
+.idxWithMap .idxWorkspace {
+  display: grid;
+  grid-template-columns: minmax(0, 55fr) minmax(440px, 45fr);
+  border-bottom: 1px solid var(--rule);
+}
+/* Keep the whole map on screen when a search, plan or filter adds a row. */
+@media (min-width: 821px) {
+  .idxWithMap .idxFrame {
+    display: flex;
+    flex-direction: column;
+    height: clamp(560px, calc(100dvh - var(--bar)), 1200px);
+  }
+  .idxWithMap .idxWorkspace {
+    flex: 1;
+    min-height: 0;
+  }
+}
+.idxWithMap .idxResults {
+  margin: 0;
+  overflow: auto;
+  padding: 20px clamp(16px, 1.7vw, 32px) 40px;
+  scrollbar-width: thin;
+  overscroll-behavior-inline: contain;
+}
+.idxResultsTitle,
+.idxSavedTools {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.idxResultsTitle h2 {
+  font: 500 clamp(30px, 2.2vw, 38px) / 1.1 var(--display);
+  letter-spacing: -0.035em;
+}
+.idxResultsTitle select {
+  width: auto;
+  max-width: 175px;
+  font-weight: 600;
+  color: var(--ink);
+  height: 38px;
+  padding: 0 22px 0 4px;
+  background-color: transparent;
+  border: none;
+  font-size: 14px;
+}
+.idxCredit {
+  gap: 12px;
+  line-height: 1.3;
+  font-size: 14px;
+  margin: 16px 0 10px;
+}
+.idxCredit img {
+  height: 34px;
+  width: auto;
+  max-height: none;
+  min-width: 0;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.idxImportant,
+.idxLimit,
+.idxSavedTools {
+  font-size: 14px;
+  color: #49554e;
+  line-height: 1.45;
+  margin: 7px 0;
+}
+.idxLimit {
+  font-weight: 600;
+}
+.idxCards {
+  margin-top: 19px;
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.idxWithMap .idxCards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 16px;
+}
+.idxCard {
+  position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 16px;
+}
+.idxCard .fav {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  background: #fffffff5;
+  color: #17271f;
+  width: 39px;
+  height: 39px;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px #13171020;
+}
+.idxCard .fav[aria-pressed='true'] {
+  color: #965023;
+}
+.idxOpen {
+  display: block;
+  border-radius: 10px;
+}
+.idxPhoto,
+.idxBlank {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #e6e8e1;
+  color: #57645e;
+}
+.idxPhoto {
+  aspect-ratio: 1.47;
+  border-radius: 10px;
+}
+.idxPhoto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.25s ease;
+}
+.idxOpen:hover img {
+  transform: scale(1.03);
+}
+.idxBlank {
+  height: 100%;
+  gap: 8px;
+  flex-direction: column;
+  min-height: 64px;
+}
+.idxCardBody {
+  padding: 11px 0 1px;
+}
+.idxCard .idxPrice {
+  justify-content: space-between;
+  font-weight: 650;
+  font-size: clamp(22px, 1.8vw, 28px);
+  letter-spacing: -0.045em;
+  line-height: 1.25;
+}
+.idxCard h3 {
+  font:
+    500 1rem/1.4 'DM Sans Variable',
+    sans-serif;
+  letter-spacing: -0.01em;
+  margin: 5px 0;
+  color: var(--ink);
+}
+.idxFacts {
+  font-size: 1rem;
+  color: #455249;
+}
+.idxPage .idxAttribution {
+  font:
+    400 1rem/1.46 'DM Sans Variable',
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.idxPage .idxAttribution strong {
+  font-weight: 650;
+}
+.idxCard .idxAttribution {
+  margin: 12px 0 0;
+}
+.idxPage .idxAttribution > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.idxPage .idxAttribution > div:nth-child(n + 3) {
+  font-size: 0.91rem;
+  color: #46534b;
+  margin-top: 5px;
+}
+.idxCredit span {
+  font-size: 1rem;
+}
+.idxPage .idxLegal .idxAttribution {
+  font-size: 1rem;
+}
+.idxAttribution time {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.idxPage .idxAttribution img {
+  flex-shrink: 0;
+}
+.idxLegal {
+  width: min(100% - var(--idxpad) * 2, 1260px);
+  margin: 36px auto 60px;
+  border-top: 1px solid var(--rule);
+  padding-top: 4px;
+}
+.idxDetail .idxLegal {
+  width: 100%;
+}
+.idxLegal .idxAttribution {
+  color: #414842;
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+.idxLegal p {
+  margin: 12px 0;
+}
+.idxLegal .gridMark {
+  width: 77px;
+}
+.idxLegal .idxAttribution h2 {
+  font-size: 27px;
+  margin: 20px 0 8px;
+}
+.idxPaging {
+  justify-content: center;
+  padding: 30px 0 16px;
+  gap: 21px;
+}
+.idxPaging button {
+  font-size: 15px;
+  height: 44px;
+}
+.idxStatus {
+  padding: 56px 0;
+  max-width: 560px;
+}
+.idxStatus h2 {
+  font-size: clamp(32px, 3vw, 50px);
+  margin: 0 0 15px;
+}
+.idxStatus p {
+  margin-bottom: 14px;
+}
+.idxMapSlot {
+  position: relative;
+  background: #223630;
+  isolation: isolate;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--ink);
+}
+.idxCanvas,
+.idxMapWait {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  overflow: hidden;
+}
+.idxNoGL {
+  cursor: grab;
+  user-select: none;
+}
+.idxNoGL:active {
+  cursor: grabbing;
+}
+.idxMapWait {
+  display: grid;
+  place-items: center;
+  color: #f2eee4;
+}
+.idxMapSlot .maplibregl-map,
+.idxCanvas {
+  font-family: inherit;
+}
+.idxMapSlot .maplibregl-ctrl-bottom-left {
+  bottom: 0;
+}
+.idxMapSlot .maplibregl-ctrl-scale {
+  background: #fffef9de;
+  border-color: #373f38;
+  color: #28302c;
+  border-width: 1px;
+}
+.idxPin {
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  min-width: 38px;
+  min-height: 34px;
+  border-radius: 24px;
+  border: 2px solid #14231d;
+  box-shadow: 0 2px 7px #080d0b60;
+  background: #fffefa;
+  color: #172a21;
+  padding: 0 10px;
+  white-space: nowrap;
+  user-select: none;
+}
+.idxNoGL .idxPin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.idxAmount::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 3px);
+  height: 6px;
+  width: var(--pin-length, 0);
+  pointer-events: none;
+  transform-origin: left center;
+  transform: rotate(var(--pin-angle, 0rad));
+  background:
+    radial-gradient(circle at right center, white 0 3px, transparent 3px),
+    linear-gradient(white, white) right center / max(0px, 100% - 16px) 1px no-repeat;
+  filter: drop-shadow(0 1px 1px #14231d);
+}
+.idxPin.idxGroup {
+  height: 42px;
+  min-width: 42px;
+  background: #eed29d;
+  border-color: #33291a;
+  padding: 0 6px;
+  font-size: 14px;
+}
+.idxPin:is(:hover, :focus-visible) {
+  z-index: 3;
+  background: #15251f;
+  color: #fefaf2;
+  border-color: #fefaf2;
+}
+.idxMapButtons {
+  position: absolute;
+  z-index: 4;
+  flex-direction: column;
+  top: 16px;
+  right: 16px;
+  gap: 0;
+  border-radius: 9px;
+  box-shadow: 0 2px 14px #10181145;
+  background: var(--paper);
+}
+.idxMapButtons button {
+  width: 42px;
+  height: 43px;
+  color: var(--ink);
+}
+.idxMapButtons button + button {
+  border-top: 1px solid var(--rule);
+}
+.idxMapSlot:has(.idxScaleMap[aria-expanded='true']) {
+  position: fixed;
+  inset: 0;
+  z-index: 91;
+}
+body:has(.idxScaleMap[aria-expanded='true']) {
+  overflow: hidden;
+}
+.idxMapCredits {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  background: #ffffffed;
+  color: #22322a;
+  padding: 3px 7px;
+  font-size: 11px;
+  gap: 9px;
+}
+.idxMapCredits a:hover {
+  text-decoration: underline;
+}
+.idxMapCount,
+.idxMapFail,
+.idxNoMap {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  border-radius: 8px;
+  padding: 9px 13px;
+  font-size: 14px;
+  font-weight: 600;
+  background: #fffef9f5;
+  box-shadow: 0 2px 14px #10181145;
+  pointer-events: none;
+}
+.idxMapFail,
+.idxNoMap {
+  top: auto;
+  bottom: 34px;
+  pointer-events: auto;
+  max-width: calc(100% - 32px);
+}
+.idxMapFail button,
+.idxNoMap button {
+  text-decoration: underline;
+  margin-inline: 5px;
+}
+.idxSelected {
+  position: absolute;
+  bottom: 36px;
+  background: white;
+  padding: 8px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border-radius: 12px;
+  box-shadow: 0 6px 26px #0e170d66;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(390px, 100% - 28px);
+}
+.idxSelected > a {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 105px 1fr;
+  align-items: center;
+  gap: 11px;
+  overflow-wrap: anywhere;
+}
+.idxSelected img {
+  width: 105px;
+  height: 97px;
+  object-fit: cover;
+  border-radius: 7px;
+}
+.idxSelected > a > span {
+  display: grid;
+  font-size: 14px;
+  line-height: 1.3;
+  gap: 5px;
+}
+.idxSelected > a > span > b {
+  font-size: 21px;
+  letter-spacing: -0.025em;
+}
+.idxSelected button {
+  width: 32px;
+  height: 34px;
+}
+.idxFilterDialog {
+  width: min(490px, calc(100vw - 24px));
+  max-height: 90dvh;
+  border-radius: 14px;
+}
+.idxFilterDialog form label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.idxFilterDialog input,
+.idxFilterDialog select {
+  padding: 9px 11px;
+  display: block;
+  width: 100%;
+  border: 1px solid #bfc5be;
+  background: #fff;
+  border-radius: 7px;
+  min-height: 46px;
+  font-size: 1rem;
+}
+.idxFields {
+  display: grid;
+  margin: 15px 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+.idxApply {
+  justify-content: space-between;
+  margin-top: 23px;
+}
+.idxFilterDialog [role='alert'] {
+  color: #832c21;
+}
+.idxBack {
+  padding: 24px 0 5px;
+  gap: 22px;
+  font-weight: 600;
+}
+.idxBack a {
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+  margin-right: auto;
+}
+.idxBack .btn {
+  padding: 7px 16px;
+  min-height: 40px;
+}
+.idxDetail .idxCredit {
+  margin-block: 16px 24px;
+}
+.idxListing {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(340px, 1fr);
+  gap: 28px clamp(26px, 4vw, 66px);
+  align-items: start;
+}
+.idxSummary {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  overflow-wrap: anywhere;
+}
+.idxSummary h1 {
+  font-size: clamp(46px, 4.5vw, 78px);
+  line-height: 1;
+}
+.idxSummary h2 {
+  font:
+    500 clamp(19px, 1.55vw, 25px) / 1.34 'DM Sans Variable',
+    sans-serif;
+  letter-spacing: -0.025em;
+  margin: 14px 0;
+}
+.idxSummary .eyebrow {
+  margin-bottom: 14px;
+}
+.idxSummary .idxAttribution {
+  padding-block: 17px;
+  border-block: 1px solid var(--rule);
+}
+.idxNext {
+  display: grid;
+  gap: 15px;
+  justify-items: start;
+}
+.idxNext .btn {
+  width: 100%;
+}
+.idxDescription {
+  overflow-wrap: anywhere;
+}
+.idxDescription h2 {
+  font-size: clamp(32px, 2.9vw, 48px);
+  margin-bottom: 16px;
+}
+.idxDescription p {
+  line-height: 1.7;
+  white-space: pre-line;
+}
+.idxDetail dl,
+.idxCompare dl {
+  margin-top: 20px;
+}
+.idxDetail dl > div,
+.idxCompare dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--rule);
+  gap: 12px;
+  padding: 10px 0;
+}
+.idxDetail dd,
+.idxCompare dd {
+  text-align: right;
+  font-weight: 600;
+}
+.idxGallery,
+.idxVisual {
+  min-width: 0;
+}
+.idxSlide {
+  background: #18231e;
+  position: relative;
+  overflow: hidden;
+  border-radius: 13px;
+  aspect-ratio: 1.46;
+  touch-action: pan-y pinch-zoom;
+}
+.idxSlide > img {
+  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.idxSlide > button {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 42px;
+  width: 42px;
+  background: #ffffffee;
+  border-radius: 50%;
+}
+.idxSlide > button[aria-label='Previous photo'] {
+  left: 12px;
+}
+.idxSlide > button[aria-label='Next photo'] {
+  right: 12px;
+}
+.idxSlide > button.idxExpand {
+  top: 12px;
+  transform: none;
+  right: 12px;
+  width: 37px;
+  height: 37px;
+}
+.idxSlide > span {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #08120cd9;
+  font-size: 14px;
+  color: white;
+  border-radius: 7px;
+  padding: 5px 10px;
+}
+.idxSlide.expanded {
+  height: min(73dvh, 75vw);
+  width: 100%;
+  aspect-ratio: auto;
+}
+.idxThumbs {
+  display: flex;
+  overflow-x: auto;
+  gap: 10px;
+  padding: 11px 0;
+  scrollbar-width: thin;
+}
+.idxThumbs button {
+  overflow: hidden;
+  flex-shrink: 0;
+  width: 94px;
+  height: 65px;
+  border-radius: 7px;
+  border: 2px solid transparent;
+}
+.idxThumbs img {
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+}
+.idxThumbs button[aria-pressed='true'] {
+  border-color: #8b672e;
+}
+.idxCompare {
+  display: flex;
+  overflow-x: auto;
+  gap: 22px;
+  margin-top: 28px;
+}
+.idxCompare > div {
+  flex: 1;
+  min-width: 265px;
+  max-width: 520px;
+  overflow-wrap: anywhere;
+}
+.idxCompare a {
+  display: grid;
+  gap: 10px;
+}
+.idxCompare img {
+  width: 100%;
+  aspect-ratio: 1.6;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.idxCompare .idxAttribution img {
+  aspect-ratio: auto;
+}
+.idxSavedTools .lineLink {
+  font-size: 1rem;
+}
+@media (min-width: 1600px) {
+  .idxCards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1199px) {
+  .idxWithMap .idxCards {
+    grid-template-columns: 1fr;
+  }
+  .idxWithMap .idxPhoto {
+    aspect-ratio: 1.7;
+  }
+}
+@media (max-width: 960px) {
+  .idxCards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .idxWithMap .idxWorkspace {
+    grid-template-columns: 1fr 380px;
+  }
+}
+@media (max-width: 820px) {
+  .idxTool {
+    gap: 8px;
+    padding: 11px 14px;
+    flex-wrap: wrap;
+  }
+  .idxTool .idxBroker {
+    order: 4;
+    font-size: 0.82rem;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .idxTool h1 {
+    margin: 0 auto 0 0;
+  }
+  .idxQuery {
+    height: 45px;
+    padding-left: 9px;
+    max-width: none;
+  }
+  .idxQuery input {
+    padding: 5px 6px;
+  }
+  .idxQuery button {
+    width: 36px;
+    height: 35px;
+  }
+  .idxTools {
+    gap: 6px;
+  }
+  .idxTools button {
+    height: 45px;
+    padding: 0 10px;
+    font-size: 0.9rem;
+    gap: 6px;
+  }
+  .idxWithMap .idxWorkspace {
+    display: block;
+    min-height: 0;
+    max-height: none;
+    height: auto;
+  }
+  .idxWithMap .idxMapSlot {
+    height: clamp(340px, calc(100svh - var(--bar) - 189px), 730px);
+  }
+  .idxWithMap .idxMapSlot:has(.idxScaleMap[aria-expanded='true']) {
+    height: 100dvh;
+  }
+  .idxWithMap .idxResults,
+  .idxResults {
+    padding: 18px;
+  }
+  .idxResultsTitle h2 {
+    font-size: 29px;
+  }
+  .idxResultsTitle select {
+    max-width: 138px;
+    padding-right: 4px;
+  }
+  .idxWithMap .idxCards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .idxListing {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .idxSummary {
+    grid-row: auto;
+    grid-column: auto;
+  }
+  .idxDetail .idxCredit {
+    margin: 14px 0;
+  }
+  .idxDetail .idxBack {
+    padding-top: 14px;
+    gap: 12px;
+    font-size: 14px;
+  }
+  .idxDetail .idxBack .btn {
+    font-size: 14px;
+    padding: 7px 10px;
+  }
+  .idxSlide > button {
+    height: 38px;
+    width: 38px;
+  }
+  .idxSlide.expanded {
+    height: 62dvh;
+  }
+  .idxPage .idxCredit {
+    gap: 8px;
+  }
+  .idxPage .idxCredit img {
+    height: 28px;
+  }
+  .idxPage .idxCredit span {
+    font-size: 13px;
+  }
+  .idxMapCount {
+    font-size: 0.82rem;
+    top: 13px;
+    left: 12px;
+  }
+  .idxMapButtons {
+    right: 12px;
+    top: 13px;
+  }
+  .idxSelected > a {
+    grid-template-columns: 82px 1fr;
+  }
+  .idxSelected img {
+    width: 82px;
+  }
+  .idxPin {
+    min-height: 32px;
+    font-size: 12px;
+    padding: 0 7px;
+  }
+  .idxPin.idxGroup {
+    font-size: 13px;
+    min-width: 38px;
+    height: 38px;
+  }
+}
+@media (max-width: 600px) {
+  .idxWithMap .idxCards,
+  .idxCards {
+    grid-template-columns: 1fr;
+  }
+  .idxQuery > svg,
+  .idxTools button:first-child span {
+    display: none;
+  }
+  .idxCard .idxPrice {
+    font-size: 26px;
+  }
+  .idxChips {
+    padding: 8px 14px;
+  }
+  .idxDetail .idxBack button {
+    gap: 4px;
+  }
+  .idxFields {
+    gap: 10px;
+  }
+  .idxTool {
+    padding-inline: 12px;
+  }
+  .idxFilterDialog .modalBody {
+    padding: 20px;
+  }
+  .idxApply .btn {
+    padding: 12px 16px;
+  }
+  .idxThumbs button {
+    width: 80px;
+    height: 55px;
+  }
+  .idxPaging {
+    gap: 10px;
+  }
+}
+@media (max-width: 390px) {
+  .idxTools button:last-child span {
+    display: none;
+  }
+  .idxResultsTitle select {
+    max-width: 108px;
+  }
+  .idxTool {
+    gap: 5px;
+  }
+  .idxPaging button {
+    padding: 0 9px;
+  }
+}
+.idxMapSlot .idxCanvas {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+.idxSelected {
+  z-index: 6;
+}
+.idxMapCount,
+.idxNoMap,
+.idxMapFail {
+  z-index: 2;
+}
+.idxMapSlot .idxGroup {
+  font-variant-numeric: tabular-nums;
+}
+.idxShortcuts {
+  padding-block: clamp(36px, 5vw, 72px);
+}
+.idxShortcuts .row {
+  justify-content: space-between;
+  gap: 10px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.idxShortcuts > div:last-child {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-top: 20px;
+}
+.idxShortcuts > div:last-child a {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 18px 0;
+  border-block: 1px solid #d8d4c8;
+}
+.idxShortcuts > div:last-child svg {
+  color: #815d21;
+  width: 18px;
+  flex-shrink: 0;
+}
+.idxShortcuts a:hover {
+  color: #815d21;
+}
+@media (max-width: 780px) {
+  .idxShortcuts > div:last-child {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .idxShortcuts > div:last-child a + a {
+    border-top: 0;
+  }
+  .idxShortcuts .row h2 {
+    font-size: clamp(26px, 6.5vw, 36px);
+  }
+}

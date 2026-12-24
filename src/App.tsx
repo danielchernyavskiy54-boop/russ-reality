@@ -16,13 +16,17 @@ import { Contact } from './Contact'
 import { Finance } from './Finance'
 import { Sell } from './Sell'
 import { About, Sold, Article, Insights, Credits } from './Pages'
-import { staging } from './staging'
+import { staging, licensed } from './staging'
+import { publicId, saveLimit } from './idxSearch'
+import { LicensedBrowse } from './LicensedBrowse'
+import { Fragment } from 'react'
+const Catalog = licensed ? Fragment : InventoryProvider
 const Office = staging ? null : lazy(() => import('./Office'))
 const pages: Record<string, React.ReactNode> = {
   '/': <HomePage />,
-  '/buy': <Browse />,
-  '/invest': <Browse invest />,
-  '/saved': <Browse saved />,
+  '/buy': licensed ? <LicensedBrowse /> : <Browse />,
+  '/invest': licensed ? <LicensedBrowse invest /> : <Browse invest />,
+  '/saved': licensed ? <LicensedBrowse saved /> : <Browse saved />,
   '/funding': <Funding />,
   '/financing': <Finance />,
   '/sell': <Sell />,
@@ -35,7 +39,7 @@ const pages: Record<string, React.ReactNode> = {
   '/privacy': <Privacy />,
   '/terms': <Terms />,
   '/credits': <Credits />,
-  '/homes/:id': <Detail />,
+  '/homes/:id': licensed ? <Missing /> : <Detail />,
   '/insights/:id': <Article />,
 }
 function ReturnToPlan() {
@@ -61,20 +65,31 @@ function ReturnToPlan() {
     </div>
   ) : null
 }
-const key = 'russ.saved'
+const key = licensed ? 'russ.idx.saved' : 'russ.saved'
 export function App() {
   const loc = useLocation(),
     path = loc.pathname.replace(/\/$/, '') || '/'
   const [ids, save] = useState<string[]>(() => {
     try {
       const parsed = JSON.parse(localStorage.getItem(key) || '[]')
+      if (licensed)
+        return Array.isArray(parsed)
+          ? [...new Set(parsed.filter((v): v is string => typeof v === 'string' && publicId.test(v)))].slice(
+              0,
+              saveLimit,
+            )
+          : []
       return homes.filter((h) => Array.isArray(parsed) && parsed.includes(h.id)).map((h) => h.id)
     } catch {
       return []
     }
   })
   function toggle(id: string) {
-    const next = ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]
+    if (licensed && (!publicId.test(id) || (!ids.includes(id) && ids.length >= saveLimit))) return
+    storeSaved(ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id])
+  }
+  const forget = (removed: string[]) => storeSaved(ids.filter((id) => !removed.includes(id)))
+  function storeSaved(next: string[]) {
     save(next)
     try {
       localStorage.setItem(key, JSON.stringify(next))
@@ -83,7 +98,7 @@ export function App() {
     }
   }
   useEffect(() => {
-    const meta = metadata(path, staging || import.meta.env.DEV, loc.search)
+    const meta = metadata(path, staging || import.meta.env.DEV, loc.search, licensed)
     document.title = meta.title
     document.querySelector('meta[name="robots"]')?.setAttribute('content', meta.robots)
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', meta.url)
@@ -124,9 +139,9 @@ export function App() {
       </Suspense>
     )
   return (
-    <InventoryProvider>
+    <Catalog>
       <JourneyProvider>
-        <savedContext.Provider value={{ ids, toggle }}>
+        <savedContext.Provider value={{ ids, toggle, forget }}>
           <a className="skip" href="#main">
             Skip to content
           </a>
@@ -143,6 +158,6 @@ export function App() {
           <Footer />
         </savedContext.Provider>
       </JourneyProvider>
-    </InventoryProvider>
+    </Catalog>
   )
 }

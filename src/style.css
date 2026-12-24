@@ -1963,10 +1963,14 @@ progress::-webkit-progress-value {
   font-size: max(1rem, 1em);
   line-height: 1.5;
 }
-.idxAttribution img {
-  width: 36px;
-  height: 25px;
+.idxAttribution img:not(.gridMark) {
+  width: 64px;
+  height: 30px;
   object-fit: contain;
   min-width: 29px;
   min-height: 20px;
+}
+.idxAttribution .gridMark {
+  max-width: 100%;
+  height: auto;
 }

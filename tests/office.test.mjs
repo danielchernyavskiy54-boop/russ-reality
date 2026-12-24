@@ -54,6 +54,7 @@ test('office setup is same-origin, rate limited and cannot open or edit the offi
       body: JSON.stringify(body),
     })
   assert.equal((await fetch(base)).status, 401)
+  assert.equal((await fetch(base + '/idx-status')).status, 401)
   const protectedMap = await fetch(base + '/scout/counties')
   assert.equal(protectedMap.status, 401)
   assert.equal(protectedMap.headers.get('cache-control'), 'private, no-store')
@@ -64,6 +65,10 @@ test('office setup is same-origin, rate limited and cannot open or edit the offi
   const set = logged.headers.get('set-cookie')
   for (const flag of ['Secure', 'HttpOnly', 'SameSite=Strict', 'Path=/']) assert.ok(set.includes(flag))
   const cookie = set.split(';')[0]
+  const health = await fetch(base + '/idx-status', { headers: { cookie } })
+  assert.equal(health.status, 401)
+  assert.equal(health.headers.get('cache-control'), 'private, no-store')
+  assert.ok(!(await health.text()).includes('remaining'))
   assert.equal((await fetch(base, { headers: { cookie } })).status, 401)
   const pending = await (await fetch(base + '/session', { headers: { cookie } })).json()
   assert.equal(pending.signedIn, false)

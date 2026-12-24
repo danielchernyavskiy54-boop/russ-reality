@@ -11,6 +11,9 @@ import {
   currentCover,
   currentListings,
   currentPhoto,
+  currentRefresh,
+  fillWebDetails,
+  finishQueued,
   downloadQueued,
   gridStore,
   preflight,
@@ -637,6 +640,200 @@ test('only the hourly byte allowance excludes completed photos, while calls and 
   assert.equal(db.prepare('SELECT count(*) n FROM photo_usage').get().n, 0)
 })
 
+test('data grace never exempts a photo, resets old usage or erases a reservation after restart', (t) => {
+  const file = join(temp(t), 'grace.sqlite')
+  const now = Date.now()
+  const minute = Math.floor(now / 60000)
+  let db = gridStore(file)
+  db.prepare('INSERT INTO usage VALUES(?,39999,5000)').run(minute - 90)
+  reserveRequest(db, null, now, true)(1000)
+  reserveRequest(db, null, now, true)
+  assert.throws(() => reserveRequest(db, 'no-grace', now), /budget/)
+  db.close()
+  db = gridStore(file)
+  t.after(() => db.close())
+  reserveRequest(db, 'permitted', now, true)(image.length)
+  assert.throws(() => reserveRequest(db, 'beyond-limit', now, true), /budget/)
+  assert.equal(db.prepare('SELECT sum(requests) n FROM usage').get().n, 40002)
+  assert.equal(db.prepare('SELECT sum(requests) n FROM grace_usage').get().n, 2)
+  db.prepare('UPDATE usage SET requests=1, bytes=? WHERE minute=?').run(60e9, minute - 90)
+  reserveRequest(db, null, now, true)(50)
+  assert.throws(() => reserveRequest(db, 'daily-bytes', now, true), /budget/)
+  reserveRequest(db, null, now + 1441 * 60000)(10)
+  assert.equal(db.prepare('SELECT count(*) n FROM grace_usage').get().n, 0)
+})
+
+test('separate signed file transfers keep their own budget, independent of API grace', (t) => {
+  const db = gridStore(':memory:')
+  t.after(() => db.close())
+  const now = Date.now()
+  const minute = Math.floor(now / 60000)
+  db.prepare('INSERT INTO usage VALUES(?,40000,60000000000)').run(minute - 90)
+  reserveRequest(db, 'file-one', now, false, true)(image.length)
+  reserveRequest(db, 'file-two', now, true, true)
+  assert.throws(() => reserveRequest(db, 'file-two', now, false, true), /fresh MLS photo/)
+  assert.throws(() => reserveRequest(db, null, now, false, true), /budget/)
+  assert.equal(db.prepare('SELECT sum(requests) n FROM usage').get().n, 40000)
+  assert.equal(db.prepare('SELECT sum(requests) n FROM media_transfers').get().n, 2)
+  db.exec('UPDATE media_transfers SET requests=7200')
+  assert.throws(() => reserveRequest(db, 'file-three', now, true, true), /budget/)
+  reserveRequest(db, 'file-three', now + 61 * 60000, false, true)(image.length)
+})
+
+test('only explicit, time-bounded data grace permits a queued update above normal limits', async (t) => {
+  const dir = temp(t)
+  const data = join(dir, 'private')
+  const env = { ...withWindow(dir), SOMO_IDX_DATA_GRACE: 'yes' }
+  writeFileSync(join(dir, 'mls-grid-token'), 'fixture-only', { mode: 0o600 })
+  stageStatus(data)
+  const db = gridStore(join(data, 'idx.sqlite'))
+  await sync(db, page(home), { queuePhotos: true })
+  db.prepare('INSERT INTO usage VALUES(?,40000,100)').run(Math.floor(Date.now() / 60000) - 90)
+  db.close()
+  const opts = { queuePhotos: true }
+  const mock = t.mock.method(globalThis, 'fetch', async (url) => {
+    assert.equal(url.hostname, 'api.mlsgrid.com')
+    assert.match(url.searchParams.get('$filter'), /ModificationTimestamp gt/)
+    return Response.json({ value: [{ ...home, MlgCanView: false }] })
+  })
+  for (const override of [
+    { SOMO_IDX_WINDOW_START: undefined, SOMO_IDX_WINDOW_END: undefined },
+    { SOMO_IDX_WINDOW_START: new Date(Date.now() - 48 * hour).toISOString().slice(0, 19) + 'Z' },
+    { SOMO_IDX_WINDOW_END: env.SOMO_IDX_WINDOW_START },
+  ])
+    await assert.rejects(approvedImport(data, { ...env, ...override }, opts), /confirmed MLS Grid window/)
+  await assert.rejects(approvedImport(data, withWindow(dir), opts), /budget/)
+  assert.equal(mock.mock.callCount(), 0)
+  assert.equal((await approvedImport(data, env, opts)).processed, 1)
+  assert.equal(mock.mock.callCount(), 1)
+  assert.equal(stageStatus(data).listings, 0)
+  assert.equal(stageStatus(data).localUsage[1].calls, 40001)
+})
+
+test('a cold restart can use the last available calls, with no fixed holdback for galleries', async (t) => {
+  const dir = temp(t)
+  stageStatus(dir)
+  const file = join(dir, 'idx.sqlite')
+  const minute = Math.floor(Date.now() / 60000)
+  let db = gridStore(file)
+  await sync(db, page(home), { queuePhotos: true })
+  const last = checkpoint(db)
+  db.prepare('INSERT INTO usage VALUES(?,39998,1500)').run(minute - 90)
+  db.close()
+  const before = stageStatus(dir)
+  assert.equal(before.refreshBefore, new Date(last.started + 12 * hour).toISOString())
+  const daily = before.localUsage.find((w) => w.minutes === 1440)
+  assert.equal(daily.calls, 39998)
+  assert.equal(daily.firstRelease, new Date((minute - 90 + 1441) * 60000).toISOString())
+  db = gridStore(file)
+  t.after(() => db.close())
+  const result = await downloadQueued(
+    db,
+    async () => {
+      reserveRequest(db, null)(1700)
+      return { value: [home] }
+    },
+    async (_, key) => {
+      reserveRequest(db, key)(image.length)
+      return image
+    },
+    1,
+    shouldNotCall,
+  )
+  assert.equal(result.downloaded, 1)
+  assert.deepEqual(checkpoint(db), last)
+  assert.equal(stageStatus(dir).localUsage[1].calls, 40000)
+  assert.throws(() => reserveRequest(db, null), /budget/)
+})
+
+test('a bounded batch waits for a rolling slot without holding a lock, polling or retrying 429', async (t) => {
+  const db = gridStore(':memory:')
+  t.after(() => db.close())
+  let now = Math.floor(Date.now() / 60000) * 60000
+  t.mock.method(Date, 'now', () => now)
+  const item = { ...home, Media: [media('a'), media('b')] }
+  await sync(db, page(item), { queuePhotos: true })
+  const initial = checkpoint(db)
+  const bucket = Math.floor(now / 60000)
+  db.prepare('INSERT INTO usage VALUES(?,39999,500)').run(bucket - 1439)
+  const sent = []
+  const query = async () => {
+    reserveRequest(db, null)(1500)
+    sent.push('lookup')
+    return { value: [item] }
+  }
+  const photo = async (_, key) => {
+    reserveRequest(db, key)(image.length)
+    sent.push(key)
+    return image
+  }
+  const result = await downloadQueued(db, query, photo, 1, async (delay) => {
+    assert.equal(db.isTransaction, false)
+    assert.equal(delay, 120000)
+    assert.deepEqual(sent, ['lookup'])
+    now += delay
+  })
+  assert.equal(result.downloaded, 1)
+  assert.deepEqual(sent, ['lookup', 'a'])
+  assert.deepEqual(checkpoint(db), initial)
+  let attempts = 0
+  await assert.rejects(
+    downloadQueued(
+      db,
+      query,
+      async () => {
+        attempts++
+        throw Error('MLS Grid returned status 429')
+      },
+      1,
+      shouldNotCall,
+    ),
+    /429/,
+  )
+  assert.equal(attempts, 1)
+  assert.equal(db.prepare('SELECT count(*) n FROM photo_queue').get().n, 1)
+})
+
+test('no wait crosses a signed link expiry or the 12-hour freshness boundary', async (t) => {
+  const db = gridStore(':memory:')
+  t.after(() => db.close())
+  const now = Date.now()
+  const minute = Math.floor(now / 60000)
+  await sync(db, page(home), { queuePhotos: true })
+  const initial = checkpoint(db)
+  db.prepare('INSERT INTO usage VALUES(?,40000,1500)').run(minute - 1360)
+  await assert.rejects(
+    downloadQueued(
+      db,
+      page(home),
+      async (_, key) => {
+        reserveRequest(db, key, now)
+        assert.fail('file would be expired')
+      },
+      1,
+      shouldNotCall,
+    ),
+    /budget/,
+  )
+  db.prepare('UPDATE usage SET minute=?').run(minute - 60)
+  await assert.rejects(
+    downloadQueued(
+      db,
+      () => {
+        reserveRequest(db, null, now)
+        assert.fail('listing would be stale')
+      },
+      shouldNotCall,
+      1,
+      shouldNotCall,
+    ),
+    /budget/,
+  )
+  assert.deepEqual(checkpoint(db), initial)
+  assert.equal(db.prepare('SELECT count(*) n FROM attempts').get().n, 0)
+  assert.equal(db.prepare('SELECT count(*) n FROM photo_queue').get().n, 1)
+})
+
 test('the --initial --listings-only CLI runs a Property-only import with a synthetic credential', (t) => {
   const dir = temp(t)
   const data = join(dir, 'private')
@@ -1170,6 +1367,81 @@ test('a missing or partial media expansion cannot silently replace a complete ga
   assert.deepEqual(gallery(db), [])
 })
 
+test('queued map details preserve source facts without exposing withheld locations, owners or private notes', async (t) => {
+  const db = gridStore(':memory:')
+  t.after(() => db.close())
+  const example = {
+    ...home,
+    Longitude: -93.28,
+    Latitude: 37.18,
+    PublicRemarks: 'Test listing only.',
+    OwnerName: 'hidden',
+    AssociationFee: 25,
+    AssociationFeeFrequency: 'Monthly',
+    TaxAnnualAmount: 1250,
+  }
+  await sync(
+    db,
+    async (url) => {
+      assert.match(url.searchParams.get('$select'), /Latitude,Longitude,PublicRemarks/)
+      return {
+        value: [
+          example,
+          { ...example, ListingKey: 'hidden', InternetAddressDisplayYN: false },
+          { ...example, ListingKey: 'bad-coordinates', Media: [], Longitude: 0, Latitude: 0 },
+        ],
+      }
+    },
+    { queuePhotos: true },
+  )
+  const rows = currentListings(db)
+  assert.equal(rows.length, 2)
+  assert.deepEqual(rows[0].point, [-93.28, 37.18])
+  assert.equal(rows[0].remarks, 'Test listing only.')
+  assert.equal(rows[0].fee, 25)
+  assert.equal(rows[1].point, undefined)
+  assert.doesNotMatch(JSON.stringify(rows), /hidden|never-retain|MediaURL/)
+})
+
+test('a one-time map projection resumes the next page, honors removals and never advances freshness', async (t) => {
+  const db = gridStore(':memory:')
+  t.after(() => db.close())
+  const two = { ...home, ListingKey: 'key2', ListingId: 'SOM2', Media: [] }
+  const three = { ...two, ListingKey: 'key3', ListingId: 'SOM3' }
+  await sync(db, page(home, two, three), { queuePhotos: true })
+  const before = checkpoint(db)
+  const next = secondPage.replace('&$expand=Media', '')
+  const extra = { ...home, Latitude: 37.21, Longitude: -93.27, PublicRemarks: 'Available for testing' }
+  await assert.rejects(
+    fillWebDetails(db, async (url) => {
+      if (url.searchParams.has('$skip')) throw Error('offline')
+      assert.equal(url.searchParams.has('$expand'), false)
+      assert.doesNotMatch(url.searchParams.get('$select'), /Media|Owner|Private/)
+      return { value: [extra], '@odata.nextLink': next }
+    }),
+    /offline/,
+  )
+  assert.equal(currentRefresh(db), undefined)
+  assert.equal(currentListings(db).length, 0)
+  const resumed = await fillWebDetails(db, async (url) => {
+    assert.equal(url.searchParams.get('$skip'), '50')
+    return {
+      value: [
+        { ...two, MlgCanView: false },
+        { ...three, Latitude: 37.2, Longitude: -93.1, ModificationTimestamp: later },
+      ],
+    }
+  })
+  assert.deepEqual(resumed, { pages: 1, updated: 0, removed: 1 })
+  assert.deepEqual(checkpoint(db), before)
+  assert.equal(currentRefresh(db).readable, true)
+  assert.equal(currentRefresh(db, before.started + 12 * hour), undefined)
+  assert.equal(currentListings(db).length, 2)
+  assert.deepEqual(currentListings(db)[0].point, [-93.27, 37.21])
+  assert.equal(currentListings(db)[1].point, undefined)
+  assert.deepEqual(await fillWebDetails(db, shouldNotCall), { pages: 0, updated: 0, removed: 0 })
+})
+
 test('only explicit listing facts and permitted addresses are retained for home search', async (t) => {
   const db = gridStore(':memory:')
   t.after(() => db.close())
@@ -1446,10 +1718,14 @@ test('a long or resumed import cannot extend IDX visibility beyond 12 hours from
   let now = Date.now()
   t.mock.method(Date, 'now', () => now)
   const started = now
-  await sync(db, async () => {
-    now += 12 * hour
-    return { value: [home] }
-  }, withCover)
+  await sync(
+    db,
+    async () => {
+      now += 12 * hour
+      return { value: [home] }
+    },
+    withCover,
+  )
   assert.equal(checkpoint(db).started, started)
   assert.equal(checkpoint(db).completed, now)
   assert.deepEqual(currentListings(db), [])
@@ -1465,7 +1741,9 @@ test('opening old stores strips unapproved unsolicited fields without resetting 
   let db = gridStore(file)
   await sync(db, page(home), withCover)
   const before = checkpoint(db)
-  db.exec(`PRAGMA user_version=0; UPDATE listings SET data=json_set(data,'$.areaUnits','Square Feet','$.newConstruction',0)`)
+  db.exec(
+    `PRAGMA user_version=0; UPDATE listings SET data=json_set(data,'$.areaUnits','Square Feet','$.newConstruction',0)`,
+  )
   db.close()
   db = gridStore(file)
   t.after(() => db.close())
@@ -1478,7 +1756,11 @@ test('opening old stores strips unapproved unsolicited fields without resetting 
 test('active-only IDX rejects withdrawn, expired, pending and compensation fields; existing rows are removed by delta', async (t) => {
   const db = gridStore(':memory:')
   t.after(() => db.close())
-  await sync(db, page({ ...home, BuyerAgencyCompensation: 10, ListAgentEmail: 'private@example.invalid' }), withCover)
+  await sync(
+    db,
+    page({ ...home, BuyerAgencyCompensation: 10, ListAgentEmail: 'private@example.invalid' }),
+    withCover,
+  )
   const entry = currentListings(db)[0]
   assert.ok(entry)
   assert.doesNotMatch(JSON.stringify(entry), /compensation|private@example/i)
@@ -1488,4 +1770,104 @@ test('active-only IDX rejects withdrawn, expired, pending and compensation field
     assert.equal(currentCover(db, home.ListingKey), null)
     await sync(db, page(home), withCover)
   }
+})
+
+test('one-shot gallery drain resumes existing work, prioritizes covers and refreshes while processing', async (t) => {
+  const db = gridStore(':memory:')
+  t.after(() => db.close())
+  await assert.rejects(finishQueued(db, shouldNotCall, shouldNotCall), /different photo setting/)
+  const one = { ...home, Media: [media('first'), { ...media('extra'), Order: 2 }] }
+  const two = { ...home, ListingId: 'SOM456', ListingKey: 'KEY2', Media: [media('second')] }
+  await sync(db, page(one, two), { queuePhotos: true })
+  const got = [],
+    logs = []
+  const query = async (url) => {
+    const f = url.searchParams.get('$filter')
+    if (f.includes('ModificationTimestamp gt')) {
+      assert.ok(!f.includes('MlgCanView'))
+      return { value: [{ ...one, MlgCanView: false, ModificationTimestamp: later }] }
+    }
+    return { value: [one, two].filter((r) => f.includes("'" + r.ListingId + "'")) }
+  }
+  const result = await finishQueued(
+    db,
+    query,
+    async (_, key) => {
+      got.push(key)
+      return image
+    },
+    {
+      batchSize: 2,
+      progress: (r) => logs.push(r),
+      now: () => Date.now() + (got.length ? 901000 : 0),
+    },
+  )
+  assert.deepEqual(got.sort(), ['first', 'second'])
+  assert.deepEqual(result, { batches: 1, updates: 1, downloaded: 2, removed: 0, pending: false })
+  assert.deepEqual(
+    logs.map((r) => r.step),
+    ['gallery', 'refresh'],
+  )
+  assert.equal(currentCover(db, one.ListingKey), null)
+  assert.deepEqual(currentCover(db, two.ListingKey), image)
+  assert.equal((await finishQueued(db, shouldNotCall, shouldNotCall)).batches, 0)
+})
+
+test('one-shot drain never keeps asking for deferred media or retries a provider error', async (t) => {
+  const db = gridStore(':memory:')
+  t.after(() => db.close())
+  const one = { ...home, Media: [media('first'), { ...media('extra'), Order: 2 }] }
+  await sync(db, page(one), { queuePhotos: true })
+  let pages = 0
+  const changed = await finishQueued(
+    db,
+    async () => {
+      pages++
+      return { value: [{ ...one, ModificationTimestamp: later }] }
+    },
+    shouldNotCall,
+  )
+  assert.equal(pages, 1)
+  assert.equal(changed.pending, true)
+  assert.equal(changed.downloaded, 0)
+  let calls = 0
+  await assert.rejects(
+    finishQueued(
+      db,
+      page(one),
+      async () => {
+        calls++
+        if (calls === 2) throw Error('MLS Grid returned status 429')
+        return image
+      },
+      { batchSize: 1 },
+    ),
+    /429/,
+  )
+  assert.equal(calls, 2)
+  assert.deepEqual(currentCover(db, home.ListingKey), image)
+  const keys = []
+  const done = await finishQueued(
+    db,
+    page(one),
+    async (_, key) => {
+      keys.push(key)
+      return image
+    },
+    { batchSize: 1 },
+  )
+  assert.deepEqual(keys, ['extra'])
+  assert.equal(done.pending, false)
+  db.exec("INSERT INTO web_backfill VALUES(1,'in progress',1)")
+  await assert.rejects(finishQueued(db, shouldNotCall, shouldNotCall), /pending field update/)
+})
+
+test('one-shot photo resume after the seven-day removal horizon requires a clean reseed', async (t) => {
+  const db = gridStore(':memory:')
+  t.after(() => db.close())
+  await sync(db, page(home), { queuePhotos: true })
+  db.exec('UPDATE replication SET started=started-691200000,completed=completed-691200000')
+  await assert.rejects(finishQueued(db, shouldNotCall, shouldNotCall), /reseed/)
+  assert.equal(db.prepare('SELECT state FROM replication').get().state, 'reseed')
+  assert.equal(currentRefresh(db), undefined)
 })

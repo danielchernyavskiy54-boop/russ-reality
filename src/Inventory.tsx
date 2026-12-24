@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { homes as samples } from './data'
-import { staging } from './staging'
+import { staging, licensed } from './staging'
 const original = { homes: samples, featured: samples.slice(0, 3) }
-const Inventory = createContext(original)
+const Inventory = createContext<typeof original>(licensed ? { homes: [], featured: [] } : original)
 export const useInventory = () => useContext(Inventory)
 export type PreviewRow = {
   id: string

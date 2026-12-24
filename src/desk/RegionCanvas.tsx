@@ -4,6 +4,7 @@ import { PbfReader } from 'pbf'
 import { bounds, markerPin, type MapLayers, type Pin } from './region'
 import { photoTiles, projectPoint, unprojectPoint, worldSize, type CameraView } from './mapMotion'
 import { tilePath } from './mapStyle'
+import { missouriBounds } from '../idxSearch'
 
 type Tile = { x: number; y: number; z: number; data: VectorTile; source: 'base' | 'region' }
 export type HitTest = (x: number, y: number) => Pin | CameraView | undefined
@@ -21,7 +22,9 @@ export default function RegionCanvas({
   pins,
   warn,
   streets,
+  publicStreets = false,
 }: {
+  publicStreets?: boolean
   visible: boolean
   screen: number[]
   view: CameraView
@@ -41,8 +44,13 @@ export default function RegionCanvas({
     if (!visible || !w || !h) return
     const stop = new AbortController()
     const cache = remaining.current
-    const coords = photoTiles({ ...settled, zoom: Math.min(15, settled.zoom) }, w, h, bounds)
-    const sources: Tile['source'][] = streets ? ['base', 'region'] : ['region']
+    const coords = photoTiles(
+      { ...settled, zoom: Math.min(15, settled.zoom) },
+      w,
+      h,
+      publicStreets ? missouriBounds : bounds,
+    )
+    const sources: Tile['source'][] = publicStreets ? ['base'] : streets ? ['base', 'region'] : ['region']
     const wanted = coords.flatMap((c) => sources.map((source) => ({ ...c, source })))
     const visibleTiles: Tile[] = []
     const needed = new Set(wanted.map((t) => [t.source, t.z, t.x, t.y].join('/')))
@@ -52,7 +60,8 @@ export default function RegionCanvas({
         const url = [source, z, x, y].join('/')
         let tile = cache.get(url)
         if (!tile) {
-          const r = await fetch(tilePath + url, { signal: stop.signal, cache: 'no-store' })
+          const path = publicStreets ? '/api/idx/streets/' + [z, x, y].join('/') : tilePath + url
+          const r = await fetch(path, { signal: stop.signal, cache: 'no-store' })
           if (!r.ok) throw Error()
           const bytes = new Uint8Array(await r.arrayBuffer())
           if (stop.signal.aborted) return
