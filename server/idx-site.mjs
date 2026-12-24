@@ -301,15 +301,23 @@ function filter(rows, params) {
   const available = Math.min(items.length, resultLimit)
   const page = Math.max(1, Math.min(requestedPage, Math.ceil(available / perPage)))
   const start = (page - 1) * perPage
+  const cards = items.slice(start, Math.min(start + perPage, available))
   return {
     page,
-    items: items.slice(start, Math.min(start + perPage, available)),
+    items: cards,
     available,
     count: items.length,
     withLocation: inView.length,
     distant: inView.length - nearby.length,
     box: bounds,
-    pins: bounds ? cluster(mapped, box || bounds, str('compact') === '1') : [],
+    pins: bounds
+      ? cluster(
+          mapped,
+          box || bounds,
+          str('compact') === '1',
+          cards.map((c) => c.id),
+        )
+      : [],
   }
 }
 

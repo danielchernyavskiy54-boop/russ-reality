@@ -23,8 +23,10 @@ export default function RegionCanvas({
   warn,
   streets,
   publicStreets = false,
+  daylight = false,
 }: {
   publicStreets?: boolean
+  daylight?: boolean
   visible: boolean
   screen: number[]
   view: CameraView
@@ -106,11 +108,20 @@ export default function RegionCanvas({
     }
     const labels: { text: string; x: number; y: number; priority: number }[] = []
     if (streets) {
-      ctx.fillStyle = '#263832'
+      ctx.fillStyle = daylight ? '#f2f3ed' : '#263832'
       ctx.fillRect(0, 0, w, h)
     }
-    for (const name of ['water', 'roads', 'places', 'buildings', 'lots', 'districts', 'sites']) {
-      const base = ['water', 'roads', 'places'].includes(name)
+    for (const name of [
+      ...(daylight ? ['landcover', 'landuse'] : []),
+      'water',
+      'roads',
+      'places',
+      'buildings',
+      'lots',
+      'districts',
+      'sites',
+    ]) {
+      const base = ['water', 'roads', 'places', 'landuse', 'landcover'].includes(name)
       if (
         base
           ? !streets
@@ -140,6 +151,20 @@ export default function RegionCanvas({
           )
             continue
           if (name === 'water' && f.type !== 3) continue
+          if (
+            name.startsWith('land') &&
+            (f.type !== 3 ||
+              ![
+                'wood',
+                'forest',
+                'park',
+                'nature_reserve',
+                'recreation_ground',
+                'grass',
+                'golf_course',
+              ].includes(String(kind)))
+          )
+            continue
           const shape = f.loadGeometry()
           if (f.type === 1) {
             const p = shape[0][0]
@@ -187,15 +212,20 @@ export default function RegionCanvas({
                 else ctx.lineTo(x, y)
               }
             }
+            if (name.startsWith('land')) {
+              ctx.fillStyle = '#d6e8cf'
+              ctx.fill('evenodd')
+              continue
+            }
             if (name === 'water') {
-              ctx.fillStyle = '#22465e'
+              ctx.fillStyle = daylight ? '#a8d4e8' : '#22465e'
               ctx.fill('evenodd')
               continue
             }
             if (name === 'roads') {
               const major = kind === 'highway' || kind === 'major_road'
               ctx.lineWidth = major ? 1.7 : view.zoom > 14 ? 2.4 : 0.9
-              ctx.strokeStyle = major ? '#a49369' : '#66747c'
+              ctx.strokeStyle = daylight ? (major ? '#dfbb78' : '#d6d8cd') : major ? '#a49369' : '#66747c'
               ctx.stroke()
               continue
             }
@@ -214,9 +244,9 @@ export default function RegionCanvas({
     // it if the same city appears in adjacent vector tiles.
     if (streets && view.zoom < 15) {
       const written: { x: number; y: number; text: string }[] = []
-      ctx.strokeStyle = '#122425'
+      ctx.strokeStyle = daylight ? '#ffffff' : '#122425'
       ctx.lineWidth = 3
-      ctx.fillStyle = '#f3f5f4'
+      ctx.fillStyle = daylight ? '#34433f' : '#f3f5f4'
       for (const label of labels.sort((a, b) => a.priority - b.priority)) {
         const { x, text } = label
         if (written.some((p) => p.text === text) || x < 20 || x > w - 20) continue
@@ -265,7 +295,7 @@ export default function RegionCanvas({
     return () => {
       pick.current = null
     }
-  }, [w, h, tiles, view, visible, layers, pick, pin, pins, streets])
+  }, [w, h, tiles, view, visible, layers, pick, pin, pins, streets, daylight])
   return (
     <canvas
       aria-hidden="true"
