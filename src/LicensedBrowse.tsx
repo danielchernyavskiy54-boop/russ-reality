@@ -21,6 +21,7 @@ import { useJourney } from './Journey'
 import { Modal, Save, savedContext } from './ui'
 import { IdxDisclosure, IdxListingSource } from './ListingSource'
 import { useIdx } from './useIdx'
+import { areaBox, parseArea } from './idxArea'
 import { displayedLocation, monthlyDues, planSearch } from './idxFlow'
 import {
   displayAddress,
@@ -564,7 +565,8 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
   const [initialBox, setInitialBox] = useState<Box | null>(null)
   const plan = active && params.get('plan') === '1' ? active : null
   const showAll = params.get('fit') === 'all'
-  const local = map && !plan && !invest && !params.get('q') && !view && !showAll
+  const outline = useMemo(() => (!saved ? parseArea(params.get('area')) : null), [params, saved])
+  const local = map && !plan && !invest && !params.get('q') && !view && !showAll && !outline
   useEffect(() => {
     if (!local || !slot.current) return
     const observer = new ResizeObserver(
@@ -588,6 +590,11 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
     else
       for (const key of ['q', 'sort', 'box', 'homeOnly', 'fit', ...fields])
         if (params.get(key)) p.set(key, params.get(key)!)
+    if (!saved && params.has('area')) {
+      p.set('area', params.get('area')!)
+      p.delete('city')
+      p.delete('q')
+    }
     if (local && initialBox) p.set('box', initialBox.join(','))
     if (params.get('page')) p.set('page', params.get('page')!)
     if (small) p.set('compact', '1')
@@ -596,7 +603,7 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
   const path = local && !initialBox ? '' : 'search?' + effective.toString()
   const { data, error, retry } = useIdx<Results>(path)
   const matches = data?.items || []
-  const geoKey = [params.get('q'), params.get('plan'), invest, saved].join('|')
+  const [above, raise] = useState(false)
   const { data: preview, error: previewError } = useIdx<ListingResult>(picked ? 'listing/' + picked : '')
   const chosen = preview?.item
   const colocated = useMemo(() => {
@@ -649,6 +656,7 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
     if (reset || key === 'box') next.delete('fit')
     if (key === 'view' && value === 'list' && local && initialBox) next.set('box', initialBox.join(','))
     if (reset) {
+      next.delete('area')
       next.delete('box')
       next.delete('plan')
     }
@@ -663,6 +671,14 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
   const setView = (box: Box) => {
     const v = box.map((n) => n.toFixed(6)).join(',')
     if (v !== params.get('box')) set('box', v)
+  }
+  const setOutline = (area: string) => {
+    const next = new URLSearchParams(params)
+    for (const key of ['page', 'q', 'fit', 'box', 'area']) next.delete(key)
+    if (area) next.set('area', area)
+    else if (outline && !plan) next.set('box', view?.join(',') || areaBox(outline).join(','))
+    go(next, false)
+    container.current?.scrollTo(0, 0)
   }
   const allAreas = () => {
     const next = new URLSearchParams(params)
@@ -742,7 +758,11 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
             <a href="tel:+14175072877">417-507-2877</a>
           </div>
         </div>
-        {(plan || filterCount > 0 || (view && (!map || params.get('q'))) || (active && !saved)) && (
+        {(plan ||
+          filterCount > 0 ||
+          (outline && !map) ||
+          (view && (!map || params.get('q'))) ||
+          (active && !saved)) && (
           <div className="idxChips">
             {active && !saved && (
               <button
@@ -776,6 +796,11 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
                     {shortLabel(k, effective.get(k)!)} <X size={13} />
                   </button>
                 ),
+            )}
+            {outline && !map && (
+              <button onClick={() => setOutline('')}>
+                Drawn area <X size={13} />
+              </button>
             )}
             {view && (!map || params.get('q') || plan) && (
               <button onClick={() => set('box', '')}>
@@ -818,21 +843,30 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
             <div className="idxMapSlot" ref={slot} aria-busy={!data}>
               <Suspense fallback={<div className="idxMapWait">Opening map…</div>}>
                 <SearchMap
-                  key={geoKey}
                   viewport={viewport}
                   emphasis={picked || card}
                   hover={point}
-                  bounds={data?.box}
+                  bounds={outline ? areaBox(outline) : data?.box}
+                  outline={outline}
+                  onOutline={setOutline}
                   pins={data?.pins ?? []}
-                  onSelect={select}
+                  onSelect={(id, upper = false) => {
+                    select(id)
+                    raise(upper)
+                  }}
                   onBounds={setView}
                   onList={() => set('view', 'list')}
                 />
               </Suspense>
               <div className="idxMapCount" role="status">
-                {data ? number(onMap) + (viewport ? ' in view' : ' on map') : 'Searching…'}
-                {!plan && !params.get('q') && viewport && <button onClick={allAreas}>All areas</button>}
-                {showAll && !plan && !params.get('q') && !invest && (
+                {data
+                  ? number(onMap) + (viewport ? ' in view' : outline ? ' in area' : ' on map')
+                  : 'Searching…'}
+                {outline && <button onClick={() => setOutline('')}>Clear area</button>}
+                {!outline && !plan && !params.get('q') && viewport && (
+                  <button onClick={allAreas}>All areas</button>
+                )}
+                {showAll && !outline && !plan && !params.get('q') && !invest && (
                   <button onClick={() => set('fit', '')}>Springfield area</button>
                 )}
                 {data && data.distant > 0 && (
@@ -851,11 +885,21 @@ function Collection({ saved, invest }: { saved: boolean; invest: boolean }) {
               {data && !data.withLocation && (
                 <div className="idxNoMap">
                   {total ? 'These listings have no map location.' : 'No properties here.'}{' '}
-                  <button onClick={() => set('view', 'list')}>View list</button> {reset}
+                  {outline ? (
+                    view ? (
+                      <button onClick={() => set('box', '')}>Zoom to outline</button>
+                    ) : (
+                      <>Try a wider outline.</>
+                    )
+                  ) : (
+                    <>
+                      <button onClick={() => set('view', 'list')}>View list</button> {reset}
+                    </>
+                  )}
                 </div>
               )}
               {picked && data && (
-                <div className="idxSelected">
+                <div className={'idxSelected' + (above ? ' idxUpper' : '')}>
                   {chosen ? (
                     <Link
                       to={detailLink(chosen.id)}

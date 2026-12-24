@@ -12,6 +12,7 @@ import {
   type Located,
   type Listing,
 } from '../src/idxSearch.ts'
+import { areaBox, areaFilter, parseArea, traceArea } from '../src/idxArea.ts'
 import { monthlyDues, planSearch } from '../src/idxFlow.ts'
 import { kinds, priorities, newBuyer } from '../src/buyer.ts'
 
@@ -117,6 +118,65 @@ test('price tags give way to dots near other homes, with clear controls and town
   assert.equal(visible[0].stack, 3)
 })
 
+test('a drawn boundary uses the streets projection, including the outline and excluding the notch', () => {
+  const shape = parseArea('-93.4,37;-93.2,37;-93.2,37.2;-93.3,37.2;-93.3,37.1;-93.4,37.1')!
+  assert.deepEqual(areaBox(shape), [-93.4, 37, -93.2, 37.2])
+  for (const vertices of [shape, shape.slice().reverse()]) {
+    const inside = areaFilter(vertices)
+    assert.ok(inside([-93.25, 37.15]))
+    assert.ok(inside([-93.3, 37.15]))
+    assert.ok(inside([-93.4, 37]))
+    assert.ok(!inside([-93.300001, 37.15]))
+    assert.ok(!inside([-93.35, 37.15]))
+    assert.ok(!inside([-93.25, 37.25]))
+  }
+  for (const s of [
+    '',
+    '-93,37',
+    '-93,37;-94,37;-95,37',
+    '-99,37;-94,37;-94,38',
+    '-93,37;-94,37;NaN,38',
+    '-93,37;-93,38;-94,37,38',
+    Array(42).fill('-93,37').join(';'),
+  ])
+    assert.equal(parseArea(s), null)
+})
+test('a long stroke keeps street corners with bounded URL size and taps do not submit', () => {
+  const raw: Point[] = Array.from({ length: 1150 }, (_, i) => {
+    const a = (i * Math.PI) / 575
+    return [100 + 90 * Math.cos(a), 100 + 90 * Math.sin(a)]
+  })
+  const toLocation = ([x, y]: Point): Point => [-93.4 + x * 0.001, 37 + y * 0.001]
+  const s = traceArea(raw, toLocation)!
+  const points = parseArea(s)!
+  assert.ok(points.length <= 40 && points.length >= 8)
+  assert.ok(new URLSearchParams({ area: s }).toString().length < 1100)
+  const matches = areaFilter(points)
+  assert.ok(matches([-93.3, 37.1]))
+  assert.ok(!matches([-93.22, 37.18]))
+  assert.equal(
+    traceArea(
+      [
+        [10, 10],
+        [11, 10],
+        [10, 11],
+      ],
+      toLocation,
+    ),
+    null,
+  )
+  assert.equal(
+    traceArea(
+      [
+        [10, 10],
+        [10, 45],
+        [10, 80],
+      ],
+      toLocation,
+    ),
+    null,
+  )
+})
 test('plans send only property filters to the local search and HOA estimates require known frequencies', () => {
   const buyer = { ...newBuyer(), city: 'Nixa', kind: kinds[3], wants: [priorities[0]] }
   const params = planSearch(buyer)

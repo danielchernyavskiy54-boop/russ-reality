@@ -14,7 +14,8 @@ import {
 } from './desk/mapMotion'
 import { useMapDrag } from './desk/useMapDrag'
 import { packPrices, mapHomes, missouriBounds, type Box } from './idxSearch'
-import { area, pinHint, pinLabel, type MapProps } from './SearchMap'
+import MapOutline from './MapOutline'
+import { area, pinHint, pinLabel, upperPreview, type MapProps } from './SearchMap'
 const layers = { addresses: false, parcels: false, noOutline: false, buildings: false }
 function fit([w, s, e, n]: Box, width: number, height: number, pad = 68): CameraView {
   const [a, b] = projectPoint([w, s]),
@@ -24,7 +25,7 @@ function fit([w, s, e, n]: Box, width: number, height: number, pad = 68): Camera
     zoom: clamp(
       Math.log2(
         Math.min(
-          (width - 2 * pad) / Math.max(0.000001, c - a),
+          (width - 2 * Math.min(51, pad)) / Math.max(0.000001, c - a),
           (height - 2 * pad) / Math.max(0.000001, b - d),
         ) / 512,
       ),
@@ -39,6 +40,8 @@ export default function StreetCanvas({
   pins,
   onSelect,
   onBounds,
+  outline,
+  onOutline,
   hover,
   emphasis,
   dark,
@@ -80,7 +83,7 @@ export default function StreetCanvas({
     const key = viewport?.map((n) => n.toFixed(6)).join(',') || 'all/' + (bounds || area).join(',')
     if (key === fitted.current) return
     fitted.current = key
-    const next = fit(viewport || bounds || area, w, h, viewport ? 0 : 50)
+    const next = fit(viewport || bounds || area, w, h, viewport ? 0 : 85)
     draw(next)
     settle(next)
   }, [viewport, bounds, w, h])
@@ -145,7 +148,7 @@ export default function StreetCanvas({
               data-map-marker=""
               onMouseEnter={() => hover(p.id)}
               onMouseLeave={() => hover('')}
-              onClick={() => onSelect(p.id)}
+              onClick={(e) => onSelect(p.id, upperPreview(e.currentTarget))}
               style={{
                 left: w / 2 + (x - cx) * scale + p.offset[0],
                 top: h / 2 + (y - cy) * scale + p.offset[1],
@@ -156,6 +159,18 @@ export default function StreetCanvas({
           )
         })}
       </div>
+      {w > 0 && h > 0 && el.current && (
+        <MapOutline
+          outline={outline}
+          onOutline={onOutline}
+          attachedTo={el.current}
+          project={(p) => {
+            const [x, y] = projectPoint(p)
+            return [w / 2 + (x - cx) * scale, h / 2 + (y - cy) * scale]
+          }}
+          locate={([x, y]) => pointAt(view, x - w / 2, y - h / 2)}
+        />
+      )}
       <div className="idxMapButtons">
         <button aria-label="Zoom in" onClick={() => move(1)}>
           <Plus size={20} />

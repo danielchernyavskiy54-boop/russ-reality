@@ -3,6 +3,7 @@ import { Map as LibreMap, Marker, setWorkerUrl, setWorkerCount, ScaleControl } f
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { Minus, Plus, Maximize2, Minimize2, Moon, Sun } from 'lucide-react'
+import MapOutline from './MapOutline'
 import { buyerMapStyle } from './buyerMapStyle'
 import {
   mapHomes,
@@ -10,6 +11,7 @@ import {
   missouriBounds,
   type Box,
   type Pin,
+  type Point,
   type LabelBox,
   type Located,
 } from './idxSearch'
@@ -19,9 +21,11 @@ export type MapProps = {
   viewport: Box | null
   bounds: Box | null | undefined
   pins: Pin[]
+  outline: Point[] | null
+  onOutline: (area: string) => void
   emphasis: string
   hover: (id: string) => void
-  onSelect: (id: string) => void
+  onSelect: (id: string, above?: boolean) => void
   onBounds: (box: Box) => void
   onList: () => void
 }
@@ -34,6 +38,11 @@ const label = new Intl.NumberFormat('en-US', {
 })
 export const pinLabel = (p: Located) => label.format(p.price)
 export const pinHint = (p: Located) => money(p.price) + ', preview property'
+export function upperPreview(button: HTMLButtonElement) {
+  const frame = button.closest('.idxMapSlot')?.getBoundingClientRect()
+  if (!frame) return false
+  return button.getBoundingClientRect().top - frame.top > Math.max(frame.height * 0.49, frame.height - 212)
+}
 export const area: Box = [-93.487, 36.992, -93.119, 37.302]
 let lastDark = false
 export default function SearchMap(props: MapProps) {
@@ -51,7 +60,7 @@ export default function SearchMap(props: MapProps) {
   const sent = useRef('')
   const [layout, reflow] = useState(0)
   const [names, protect] = useState<LabelBox[]>([])
-  const fit = (map: LibreMap, box: Box, margin = 50) => {
+  const fit = (map: LibreMap, box: Box, margin = 85) => {
     const [w, s, e, n] = box
     if (e === w && s === n) map.jumpTo({ center: [w, s], zoom: 15 })
     else
@@ -60,7 +69,12 @@ export default function SearchMap(props: MapProps) {
           [w, s],
           [e, n],
         ],
-        { padding: margin, maxZoom: 17, duration: 0, linear: true },
+        {
+          padding: margin ? { left: 51, right: 51, top: margin, bottom: margin } : 0,
+          maxZoom: 17,
+          duration: 0,
+          linear: true,
+        },
       )
   }
   useEffect(() => {
@@ -186,7 +200,7 @@ export default function SearchMap(props: MapProps) {
       btn.onmouseleave = () => live.current.hover('')
       btn.onclick = (e) => {
         e.stopPropagation()
-        live.current.onSelect(p.id)
+        live.current.onSelect(p.id, upperPreview(btn))
       }
       markers.push(
         new Marker({ element: btn, anchor: 'center', offset: p.offset, subpixelPositioning: true })
@@ -220,6 +234,27 @@ export default function SearchMap(props: MapProps) {
       ) : (
         <>
           <div ref={el} className="idxCanvas" role="region" aria-label="Map of properties for sale" />
+          {ready && (
+            <MapOutline
+              outline={props.outline}
+              onOutline={props.onOutline}
+              attachedTo={ready.getCanvasContainer()}
+              project={(p) => {
+                const { x, y } = ready.project(p)
+                return [x, y]
+              }}
+              locate={(p) => {
+                const { lng, lat } = ready.unproject(p)
+                return [lng, lat]
+              }}
+              onMove={(paint) => {
+                ready.on('move', paint)
+                return () => {
+                  ready.off('move', paint)
+                }
+              }}
+            />
+          )}
           <div className="idxMapButtons">
             <button aria-label="Zoom in" onClick={() => zoom(1)}>
               <Plus size={20} />

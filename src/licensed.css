@@ -506,7 +506,97 @@
   border-radius: 50%;
   box-shadow: 0 1px 6px #17251e38;
 }
-.idxMapSlot:has(.idxSelected, .idxNoMap, .idxMapFail) .idxViewTools {
+.idxDraw {
+  position: absolute;
+  bottom: 44px;
+  left: 65px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  gap: 7px;
+  padding: 0 15px;
+  border-radius: 23px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 650;
+  background: white;
+  box-shadow: 0 1px 6px #17251e38;
+}
+.idxOutline,
+.idxSketch,
+.idxSketch > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.idxSketch {
+  touch-action: none;
+  cursor: crosshair;
+  z-index: 8;
+  user-select: none;
+}
+.idxOutline {
+  pointer-events: none;
+  z-index: 0;
+}
+.idxOutline polygon,
+.idxSketch polygon {
+  fill: rgb(25 115 107/0.12);
+  stroke: #167066;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 1px #fff);
+}
+.idxMapSlot:has([aria-pressed='true'][aria-label='Dark map']) polygon {
+  stroke: #f8d598;
+  fill: rgb(245 208 144/0.14);
+  filter: drop-shadow(0 1px 2px #111);
+}
+.idxMapSlot:has(.idxSketch) .idxPin {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.idxDot {
+  z-index: 1;
+}
+.idxDrawHint {
+  position: absolute;
+  bottom: 36px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 12px;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  background: white;
+  font-size: 14px;
+  line-height: 1.3;
+  font-weight: 550;
+  padding-left: 14px;
+  box-shadow: 0 2px 10px #0a261a2a;
+  pointer-events: none;
+}
+.idxDrawHint button {
+  border-left: 1px solid var(--rule);
+  margin-left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  min-height: 46px;
+  padding: 0 12px;
+  color: #145b4e;
+  pointer-events: auto;
+}
+.idxMapSlot:has(.idxSketch) :is(.idxViewTools, .idxDraw, .idxMapCount, .idxMapButtons, .idxNoMap) {
+  visibility: hidden;
+}
+.idxMapSlot:has(.idxSelected, .idxMapFail) :is(.idxViewTools, .idxDraw) {
   display: none;
 }
 
@@ -598,6 +688,13 @@ body:has(.idxScaleMap[aria-expanded='true']) {
   left: 50%;
   transform: translateX(-50%);
   width: min(390px, 100% - 28px);
+}
+.idxSelected.idxUpper {
+  top: 14px;
+  bottom: auto;
+}
+.idxMapSlot:has(.idxUpper) :is(.idxMapCount, .idxMapButtons) {
+  visibility: hidden;
 }
 .idxSelected > a {
   flex: 1;
@@ -1058,6 +1155,17 @@ body:has(.idxScaleMap[aria-expanded='true']) {
     gap: 10px;
   }
 }
+@media (max-width: 354px) {
+  .idxTool .idxQuery input::placeholder {
+    font-size: 13px;
+  }
+  .idxTool .idxQuery {
+    padding-left: 4px;
+  }
+  .idxTool .idxTools button {
+    padding-inline: 8px;
+  }
+}
 @media (max-width: 390px) {
   .idxTools button:last-child span {
     display: none;
@@ -1103,6 +1211,9 @@ body:has(.idxScaleMap[aria-expanded='true']) {
   text-decoration: none;
   font-weight: 700;
   color: #215240;
+}
+.idxMapSlot .idxNoMap {
+  bottom: 98px;
 }
 .idxMapSlot .idxMapButtons {
   background: white;
