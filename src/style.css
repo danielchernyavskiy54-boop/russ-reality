@@ -1955,3 +1955,18 @@ progress::-webkit-progress-value {
   display: inline-block;
   vertical-align: middle;
 }
+
+/* Licensed attribution must not be muted or smaller than listing facts.
+   Confirm actual median/body type sizes in the isolated live IDX view. */
+.idxAttribution, .property .idxAttribution {
+  color: inherit;
+  font-size: max(1rem, 1em);
+  line-height: 1.5;
+}
+.idxAttribution img {
+  width: 36px;
+  height: 25px;
+  object-fit: contain;
+  min-width: 29px;
+  min-height: 20px;
+}

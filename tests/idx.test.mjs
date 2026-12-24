@@ -1197,7 +1197,7 @@ test('only explicit listing facts and permitted addresses are retained for home 
       assert.match(selected, /UnparsedAddress/)
       assert.match(selected, /BedroomsTotal/)
       assert.match(selected, /PhotosCount/)
-      assert.doesNotMatch(selected, /OwnerName|PrivateRemarks|Latitude/)
+      assert.doesNotMatch(selected, /OwnerName|PrivateRemarks|Latitude|LivingAreaUnits|NewConstructionYN/)
       return { value: [item, { ...item, ListingKey: 'hidden', InternetAddressDisplayYN: false }] }
     },
     withGallery,
@@ -1215,9 +1215,7 @@ test('only explicit listing facts and permitted addresses are retained for home 
     fullBaths: 2,
     halfBaths: 1,
     livingArea: 1200,
-    areaUnits: 'Square Feet',
     garageSpaces: 0,
-    newConstruction: false,
     status: 'Active',
     price: home.ListPrice,
     timestamp: home.ModificationTimestamp,
@@ -1440,4 +1438,54 @@ test('street parts only fill missing authorized addresses, preserving units and 
   assert.equal((await data({ StreetNumber: '0' })).address, undefined)
   assert.equal((await data({ StreetNumber: undefined })).street, 'N Test St NW')
   assert.equal(await data({ InternetAddressDisplayYN: false }), undefined)
+})
+
+test('a long or resumed import cannot extend IDX visibility beyond 12 hours from its start', async (t) => {
+  const db = gridStore(':memory:')
+  t.after(() => db.close())
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  const started = now
+  await sync(db, async () => {
+    now += 12 * hour
+    return { value: [home] }
+  }, withCover)
+  assert.equal(checkpoint(db).started, started)
+  assert.equal(checkpoint(db).completed, now)
+  assert.deepEqual(currentListings(db), [])
+  assert.equal(currentCover(db, home.ListingKey), null)
+  await sync(db, page(), withCover)
+  assert.equal(currentListings(db).length, 1)
+  assert.ok(currentCover(db, home.ListingKey))
+})
+
+test('opening old stores strips unapproved unsolicited fields without resetting sync history', async (t) => {
+  const dir = temp(t)
+  const file = join(dir, 'idx.sqlite')
+  let db = gridStore(file)
+  await sync(db, page(home), withCover)
+  const before = checkpoint(db)
+  db.exec(`PRAGMA user_version=0; UPDATE listings SET data=json_set(data,'$.areaUnits','Square Feet','$.newConstruction',0)`)
+  db.close()
+  db = gridStore(file)
+  t.after(() => db.close())
+  assert.deepEqual(checkpoint(db), before)
+  assert.equal(currentListings(db).length, 1)
+  assert.equal('areaUnits' in currentListings(db)[0], false)
+  assert.equal('newConstruction' in currentListings(db)[0], false)
+})
+
+test('active-only IDX rejects withdrawn, expired, pending and compensation fields; existing rows are removed by delta', async (t) => {
+  const db = gridStore(':memory:')
+  t.after(() => db.close())
+  await sync(db, page({ ...home, BuyerAgencyCompensation: 10, ListAgentEmail: 'private@example.invalid' }), withCover)
+  const entry = currentListings(db)[0]
+  assert.ok(entry)
+  assert.doesNotMatch(JSON.stringify(entry), /compensation|private@example/i)
+  for (const status of ['Expired', 'Withdrawn', 'Pending', 'Closed', 'Coming Soon']) {
+    await sync(db, page({ ...home, StandardStatus: status, ModificationTimestamp: later }), withCover)
+    assert.deepEqual(currentListings(db), [])
+    assert.equal(currentCover(db, home.ListingKey), null)
+    await sync(db, page(home), withCover)
+  }
 })

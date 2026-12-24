@@ -113,8 +113,10 @@ On the existing preview host, set `CADDY_BIN` and `RUSS_ROOT` and run `bash depl
 
 ## Content and production readiness
 
-Search homes, locations on the diagram and prices are illustrative. Public sales require a separate approved story. The hero uses generated architectural imagery. Stock photo sources are listed in [image credits](src/credits.json). The mark is a vector interpretation of supplied signage. Keep the Russ Realty Group logo intact. Show “Powered by The Agency Real Estate” as a separate line underneath. The site uses no invented awards, testimonials or sales history. Confirm the brand artwork, contact details, service area, brokerage disclosures, image rights, MLS/IDX terms and any verified transactions with Russ before production.
+Search homes, locations on the diagram and prices are illustrative. Public sales require a separate approved story. The hero uses generated architectural imagery. Stock photo sources are listed in [image credits](src/credits.json). The mark is a vector interpretation of supplied signage. Keep the Russ Realty Group logo intact. Clearly identify “Brokerage: The Agency Real Estate” as a separate line underneath, subject to the designated broker’s approval. The site uses no invented awards, testimonials or sales history. Confirm the brand artwork, contact details, service area, brokerage disclosures, image rights, MLS/IDX terms and any verified transactions with Russ before production.
 
 The mortgage calculator uses fixed-rate amortization. Interest totals assume all scheduled payments. The comparison holds taxes and home insurance flat and uses illustrative mortgage insurance. An actual loan estimate should come from a lender. Educational articles and programs have linked sources.
 
 See the [MLS application and release checklist](MLS-READINESS.md) and [buyer paths](ROADMAP.md). Live listings, direct ad-platform reporting and self-service appointment booking remain separate work.
+
+For the supplied SOMO rules and launch controls, see [the section-by-section IDX compliance review](SOMO-COMPLIANCE.md) and [MLS readiness](MLS-READINESS.md).

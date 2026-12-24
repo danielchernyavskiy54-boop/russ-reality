@@ -1,5 +1,7 @@
 # SOMO launch review
 
+See [SOMO compliance review](SOMO-COMPLIANCE.md) for the supplied 30-page rules, version discrepancy, specific rule-to-code mapping, and blocking display checklist.
+
 The public [preview](https://russrealty417.com/) uses fictional homes. Keep the launch review in this document, outside the [office](https://russrealty417.com/admin).
 
 ## Before filing
@@ -38,7 +40,7 @@ node --experimental-strip-types --test tests/idx.test.mjs tests/idx-verify.test.
 
 The server imports **eligible active SOMO listings and all permitted listing photos** in separate passes. MLS Grid confirmed that its data grace period excludes media. Keep photo downloads under normal limits. The [private import command](#first-import-with-galleries) does not publish anything. Even a successful import leaves both websites and the dashboard unchanged.
 
-The importer requires explicit IDX, listing and address display permissions, a positive price and attribution. It keeps permitted search facts such as address, ZIP code, property type, beds, full and half baths, and living area. Use the supplied address when present. Otherwise combine the authorized street components and unit, keeping only a street name when there is no usable number. SOMO omits living-area units and the new-construction flag. Do not infer either. Private remarks, owners, raw records, coordinates and signed media links stay out of the database.
+The importer requires explicit IDX, listing and address display permissions, a positive price and attribution. It keeps permitted search facts such as address, ZIP code, property type, beds, full and half baths, and living area. Use the supplied address when present. Otherwise combine the authorized street components and unit, keeping only a street name when there is no usable number. SOMO omits living-area units and the new-construction flag. Do not infer or retain either, even if unsolicited; old staged copies are scrubbed on migration. Private remarks, owners, raw records, coordinates and signed media links stay out of the database.
 
 | Setting after the operation | Property page | Photo requests |
 | --- | --- | --- |
@@ -58,7 +60,7 @@ SQLite stores each file once by MediaKey. The ordered gallery, listing changes, 
 Run `IDX_PRIVATE_DIR="$PRIVATE_DIR" node server/idx.mjs --prepare` as the owner with the **absolute path to the correct private directory**. This local operation opens or creates `idx.sqlite`, migrates the schema and records any required reseed. It needs no credential or network. Check the path first so a newly created empty store cannot be mistaken for the old one.
 
 - **`lastComplete`** records the last verified completion. It survives a failed attempt. The provider cursor tracks the newest listing change and can stay the same through many successful polls.
-- **`readable`** is false during a run, after a failure and at 12 hours since the last completion. With verified history still inside the removal window, retry the interrupted import or run a normal delta. A successful empty delta can restore visibility in this case.
+- **`readable`** is false during a run, after a failure and at 12 hours since the start of the last completed run (a long import must catch up before becoming readable). With verified history still inside the removal window, retry the interrupted import or run a normal delta. A successful empty delta can restore visibility in this case.
 - **`requiresReseed`** is a permanent stop for this database. MLS Grid removes withdrawal notices after seven days. The importer counts conservatively from the start of the last verified run, including time spent paging and retrying. At seven days, or if a populated store has no trustworthy checkpoint, it refuses to fetch or resume. A pending first import also expires after seven days. Row counts can remain nonzero while all listings and photos are hidden.
 
 If `requiresReseed` is true, recovery is manual.
@@ -119,14 +121,14 @@ After SOMO approval and payment, verify the selected fields and permissions agai
 
 The disabled [service](deploy/idx/russ-idx-stage.service) is a **system** unit. Install the two server modules as root-owned files in `/usr/local/lib/russ-idx-stage/` and verify the Node 24 executable path. The service uses a dedicated dynamic identity and its own state directory, separate from the rehearsal file. Use a root-only directory `/etc/russ-idx-stage/` (0700). Write the token with a hidden local prompt to `mls-grid-token` (0600), loaded by systemd as a credential. The adjacent `approved.env` (0600) contains `SOMO_IDX_APPROVED=yes` only after approval. If using this unit instead of the user launcher, supply the confirmed window variables for the initial import, `IDX_IMPORT_ACTION="--initial --queue-photos"` and subsequently `IDX_IMPORT_ACTION="--delta --queue-photos"` for ordinary authorized updates. Set the verified `SOMO_IDX_MEDIA_HOST` when a storage redirect is required. Remove expired window settings after the coordinated import. Keep the timer disabled.
 
-Check attribution, removals, any authorized media and error handling privately and configure failure alerts before any scheduling or display.
+Check attribution, removals, any authorized media and error handling privately and configure failure alerts before any scheduling or display. Confirm §13.3 distribution limits before exposing any public inquiry (supplied edition: at most 100 current and 50 sold/pending listings); no pending/sold data under the current sync scope.
 
 Under [the vendor agreement, §VII](https://www.mlsgrid.com/resources), report the actual domains and subdomains displaying licensed data monthly and on request. Confirm the submission method and usage fields with MLS Grid. Never include a private invitation, credential or customer data in a domain report.
 
 ## Before showing licensed inventory
 
 - Keep the licensed view separate from every demo path, including maps, suggested homes, saved homes and pre-rendered pages. Enforce opt-outs on the server. Remove stale pages, files and cached copies when display permission ends.
-- Review the attribution template on cards and details. Supply the actual listing ID, status, authorized firm and contact, approved marks, source, full timestamp, required copyright, exclusion and consumer disclosures. Include current infringement instructions and the designated contact. Obtain wording and artwork from [MLS Grid](https://www.mlsgrid.com/resources) and SOMO. The existing preview notices do not replace these.
+- The separate IDX attribution and full consumer disclosure templates are not wired to the fictional inventory. Review on real licensed cards and details; supply the actual listing ID, status, authorized firm and contact, approved marks, source, full timestamp, required copyright, exclusion and consumer disclosures. Include current infringement instructions and the designated contact. Obtain wording and artwork from [MLS Grid](https://www.mlsgrid.com/resources) and SOMO. The existing preview notices do not replace these.
 - Keep estimates separate from the MLS information. Verify permissions for every marketing placement, sold result and AI use. Keep advertising and co-branding off IDX pages. Retain clear broker control and a way to correct inaccuracies.
 - Arrange monitoring for scraping and stale feeds, annual audits, incident response, DMCA escalation, handling of changes in brokerage or provider and termination cleanup under the current agreements.
 - The preview has real inquiry intake in its own database. Before advertising, confirm privacy and retention, notification routing, backup restoration, access revocation and spam controls. Test authorized delivery on the intended devices. The [selective search release](SEO-RELEASE.md) excludes the homepage and inventory. Review MLS display permissions and the live listing lifecycle before expanding indexing or advertising.

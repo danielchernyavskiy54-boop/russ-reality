@@ -302,6 +302,13 @@ export function Contact() {
                 {home.name} is a sample home. Russ can help you look for similar homes in {home.city}.
               </p>
             )}
+            {(topic === 'Showing' || topic === 'Buying' || intent === 'Both') && (
+              <p>
+                Before touring a home with Russ as your buyer’s agent, you’ll need a written buyer
+                agreement. Brokerage fees and commissions are not set by law and are fully negotiable.
+                Sending this inquiry does not sign an agreement or book a tour.
+              </p>
+            )}
             {!hasContext && (
               <label>
                 What do you need help with?

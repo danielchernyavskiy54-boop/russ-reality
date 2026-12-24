@@ -50,7 +50,7 @@ export function Brand() {
     <div className="brandBlock">
       <Logo />
       <span className="brokerCredit">
-        Powered by <strong>The Agency Real Estate</strong>
+        Brokerage: <strong>The Agency Real Estate</strong>
       </span>
     </div>
   )
@@ -283,7 +283,7 @@ export function Cards({ items, explain }: { items?: Home[]; explain?: (home: Hom
             </div>
             <Stats h={h} />
             {explain?.(h)}
-            <ListingSource home={h} compact />
+            <ListingSource compact />
           </Link>
           <Save h={h} />
         </article>

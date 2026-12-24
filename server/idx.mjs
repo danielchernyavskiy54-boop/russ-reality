@@ -63,7 +63,6 @@ const detailFields = {
   CountyOrParish: 'county',
   PropertyType: 'type',
   PropertySubType: 'subtype',
-  LivingAreaUnits: 'areaUnits',
   ListAgentFullName: 'listingAgent',
 }
 const numericFields = {
@@ -97,7 +96,7 @@ const selectedFields = [
   'StreetDirSuffix',
   'UnitNumber',
   // SOMO omits LivingAreaUnits and NewConstructionYN from its metadata.
-  ...Object.keys(detailFields).filter((name) => name !== 'LivingAreaUnits'),
+  ...Object.keys(detailFields),
   ...Object.keys(numericFields),
 ].join(',')
 const text = (v) => (typeof v === 'string' ? v.trim() : '')
@@ -155,7 +154,6 @@ export function candidate(row) {
   }
   for (const [source, name] of Object.entries(numericFields))
     if (Number.isFinite(row[source]) && row[source] >= 0) fields[name] = row[source]
-  if (typeof row.NewConstructionYN === 'boolean') fields.newConstruction = row.NewConstructionYN
   return {
     ...fields,
     status: row.StandardStatus,
@@ -225,6 +223,16 @@ export function gridStore(path) {
     // contain only an opaque skip token, so the URL alone cannot prove mode.
     if (!db.prepare("SELECT 1 FROM pragma_table_info('transfer') WHERE name='media'").get())
       db.exec('ALTER TABLE transfer ADD COLUMN media INTEGER NOT NULL DEFAULT 1')
+    // SOMO omits these two fields from the approved metadata. Older importer
+    // versions could retain them if the provider returned unsolicited extras.
+    // Sanitize existing and resumable rows without changing sync history.
+    if (db.prepare('PRAGMA user_version').get().user_version === 0) {
+      for (const table of ['listings', 'incoming']) {
+        db.exec(`UPDATE ${table} SET data=json_remove(data,'$.areaUnits','$.newConstruction')
+          WHERE json_type(data,'$.areaUnits') IS NOT NULL OR json_type(data,'$.newConstruction') IS NOT NULL`)
+      }
+      db.exec('PRAGMA user_version=1')
+    }
     if (!safeCheckpoint(db, Date.now())) markReseedRequired(db)
     db.exec('COMMIT')
     return db
@@ -297,7 +305,9 @@ function safeCheckpoint(db, now) {
 const readable = `EXISTS(SELECT 1 FROM replication WHERE id=1 AND state='ready'
   AND completed BETWEEN ? AND ? AND started BETWEEN ? AND completed
   AND (length(cursor)>0 OR NOT EXISTS(SELECT 1 FROM listings)))`
-const readWindow = (when) => [when - freshFor + 1, when, when - removalWindow + 1]
+// The first page may have been read long before the last page completed.
+// Do not grant a new 12-hour display window to a long or resumed import.
+const readWindow = (when) => [when - freshFor + 1, when, when - freshFor + 1]
 export function currentListings(db, when = Date.now()) {
   return db
     .prepare('SELECT data FROM listings WHERE ' + readable)

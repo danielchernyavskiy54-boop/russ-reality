@@ -525,7 +525,7 @@ export function Detail() {
           )}
           <Stats h={h} />
           <p>{h.copy}</p>
-          <ListingSource home={h} />
+          <ListingSource />
           <details>
             <summary>
               What to check on a tour <ChevronDown size={18} />

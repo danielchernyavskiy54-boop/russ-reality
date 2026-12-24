@@ -64,6 +64,12 @@ export function Terms() {
         The homes and prices in search are examples. Photos may show different properties. This preview has no
         live listings. Sending a question does not book a tour or establish an agent–client relationship.
       </p>
+      <h2>Buyer agreements and brokerage fees</h2>
+      <p>
+        Before touring a home with Russ as your buyer’s agent, you’ll need a written agreement
+        describing the services and how compensation is determined. Brokerage fees and commissions
+        are not set by law and are fully negotiable.
+      </p>
       <h2>Estimates and local data</h2>
       <p>
         Payment estimates change with the loan terms and costs you enter. Ask a lender to confirm rates, fees
