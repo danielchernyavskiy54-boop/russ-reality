@@ -133,6 +133,10 @@ test('public search shows approved facts only and preserves filters, map bounds,
     'saved=bad',
     'min=-100',
     'box=0,0,1',
+    'area=',
+    'area=bad',
+    'area=-93,37;-94,37;-95,37',
+    'area=-96,37;-93,37;-93,38&area=-94,37;-93,37;-93,38',
     'sort=broker',
     'max=2&max=3',
     'firm=company',
@@ -145,6 +149,39 @@ test('public search shows approved facts only and preserves filters, map bounds,
   assert.equal((await f.get('streets/owners')).status, 404)
   assert.equal((await f.get('font/license')).status, 200)
   assert.equal((await f.get('search?type=Farm')).status, 200)
+})
+test('outlines filter the entire active set before cards, price samples, paging or viewport cropping', async (t) => {
+  const rows = Array.from({ length: 176 }, (_, i) => ({
+    ...sample(i),
+    Latitude: 37.01 + i / 10000,
+    Longitude: -93.31 + i / 1e5,
+  }))
+  rows[0].Latitude = 37.08
+  rows[1].Longitude = -93.315
+  rows[2].InternetAddressDisplayYN = false
+  const f = await fixture(rows, { photos: false })
+  t.after(f.close)
+  const search = async (extra = '') =>
+    (
+      await f.get(
+        'search?area=' +
+          encodeURIComponent('-93.32,37;-93.29,37;-93.29,37.1;-93.305,37.1;-93.305,37.05;-93.32,37.05') +
+          extra,
+      )
+    ).json()
+  const first = await search()
+  assert.equal(first.count, 174)
+  assert.equal(first.withLocation, 174)
+  assert.equal(first.items.length, 12)
+  assert.equal(
+    first.pins.reduce((n, p) => n + p.count, 0),
+    174,
+  )
+  assert.ok(mapHomes(first.pins).length <= 81)
+  assert.equal((await search('&page=15')).items.length, 6)
+  assert.equal((await search('&box=-93.32,37,-93.313,37.1')).count, 1)
+  assert.equal((await search('&max=191500')).count, 2)
+  assert.equal((await search('&box=-93.32,37.06,-93.29,37.1')).count, 0)
 })
 test('per-search cap, stable pages and bounded map summaries on large inventories', async (t) => {
   const f = await fixture(

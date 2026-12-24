@@ -21,11 +21,13 @@ import {
   saveLimit,
   sorts,
 } from '../src/idxSearch.ts'
+import { areaFilter, parseArea } from '../src/idxArea.ts'
 
 const opaque = (value) => createHash('sha256').update(value).digest('hex').slice(0, 24)
 const unavailable = () => new Problem(503, 'Listings are being updated. Please try again shortly.')
 const missing = () => new Problem(404, 'This property is no longer available here.')
 const allowed = new Set([
+  'area',
   'q',
   'type',
   'min',
@@ -249,6 +251,9 @@ function filter(rows, params) {
   if (saved) check(saved.length <= saveLimit && saved.every(getId))
   const box = parseBox(str('box'))
   check(!params.has('box') || box)
+  const outline = parseArea(str('area'))
+  check(!params.has('area') || !!outline)
+  const within = outline && areaFilter(outline)
   const matches = rows.filter(({ entry: r, city: c, kind, id, place }) => {
     if (saved && !saved.includes(id)) return false
     if ((type && kind !== type) || (city && c !== city)) return false
@@ -273,9 +278,12 @@ function filter(rows, params) {
     )
   })
   const located = matches.filter((r) => r.point)
-  const inView = box ? located.filter((r) => inside(r.point, box)) : located
-  const all = box ? inView : matches
-  const nearby = !box && !saved && (byCity || byZip || city) ? townView(inView) : inView
+  const inView =
+    box || within
+      ? located.filter((r) => (!box || inside(r.point, box)) && (!within || within(r.point)))
+      : located
+  const all = box || within ? inView : matches
+  const nearby = !box && !within && !saved && (byCity || byZip || city) ? townView(inView) : inView
   const mapped = str('fit') === 'all' ? inView : nearby
   const bounds = extent(mapped)
   const items = all.sort((a, b) => {

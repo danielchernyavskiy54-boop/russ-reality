@@ -17,8 +17,6 @@ export function buyerMapStyle(dark: boolean): StyleSpecification {
       delete layer.layout['text-variable-anchor']
       delete layer.layout['text-radial-offset']
       layer.layout['text-anchor'] = 'center'
-      // At a regional zoom let the price sit directly over its town name.
-      layer.layout['text-offset'] = ['step', ['zoom'], ['literal', [0, 2]], 9, ['literal', [0, 0]]]
     }
     if (dark) {
       layers.push(layer)
@@ -139,6 +137,20 @@ export function buyerMapStyle(dark: boolean): StyleSpecification {
     },
   }
   layers.push(roads)
+  // City names take precedence over route numbers. At a regional zoom put
+  // the text below its point so a price fits above the town.
+  const index = layers.findIndex((l) => l.id === 'towns')
+  if (index >= 0) {
+    const [towns] = layers.splice(index, 1)
+    if (towns.type === 'symbol') {
+      towns.paint = {
+        ...towns.paint,
+        'text-translate': ['step', ['zoom'], ['literal', [0, 26]], 9, ['literal', [0, 0]]],
+        'text-translate-anchor': 'viewport',
+      }
+    }
+    layers.push(towns)
+  }
   return {
     version: 8,
     glyphs: root + 'font/{fontstack}/{range}',
