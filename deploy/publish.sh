@@ -18,7 +18,17 @@ test -s dist/admin/index.html
 test -s dist/privacy/index.html
 test -s dist/terms/index.html
 test -z "$(find dist -type l -print -quit)"
-node scripts/check-index.mjs
+if test -s "$RUSS_ROOT/private/idx-site.json" || grep -q 'name="russ-catalog" content="idx"' dist/index.html; then
+  node scripts/check-index.mjs --idx
+  for mark in idx-somo.png idx-grid.png; do
+    if test -s "$RUSS_ROOT/private/idx-art/$mark"; then
+      install -m 600 "$RUSS_ROOT/private/idx-art/$mark" "dist/assets/$mark"
+    fi
+    test -s "dist/assets/$mark"
+  done
+else
+  node scripts/check-index.mjs
+fi
 umask 077
 mkdir -p "$RUSS_ROOT/releases"
 release=$(mktemp -d "$RUSS_ROOT/releases/$(date -u +%Y%m%dT%H%M%SZ)-XXXX")

@@ -5,7 +5,8 @@ process.env.NODE_ENV = 'production'
 const staging = process.argv.includes('--staging')
 const dist = staging ? '.deployment/staging/site' : 'dist'
 const renderDir = staging ? '.deployment/staging/render' : '.deployment/render'
-const mode = staging ? 'staging' : 'production'
+const licensed = !staging && process.argv.includes('--idx')
+const mode = staging ? 'staging' : licensed ? 'idx' : 'production'
 if (staging) {
   await build({ mode, build: { outDir: dist, copyPublicDir: false, emptyOutDir: true } })
   for (const item of ['assets', 'robots.txt', 'favicon.svg'])
@@ -29,9 +30,10 @@ const preloads = assets
 const escape = (v) => v.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
 await copyFile('src/market.json', dist + '/market.json')
 for (const path of paths) {
-  if (staging && path === '/admin') continue
-  const { url, title, description, image, article, robots, json } = metadata(path, staging)
+  if ((staging && path === '/admin') || (licensed && path.startsWith('/homes/'))) continue
+  const { url, title, description, image, article, robots, json } = metadata(path, staging, '', licensed)
   const head = [
+    ...(licensed ? ['<meta name="russ-catalog" content="idx"/>'] : []),
     ...(!staging && path === '/'
       ? ['<meta name="google-site-verification" content="J29JR4KkQyAqzSOmLekEEnKdElJdN8o3g9euUqbatkE"/>']
       : []),

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 8791",
     "build": "tsc -b && vite build && node scripts/metadata.mjs",
+    "build:idx": "tsc -b && vite build --mode idx && node scripts/metadata.mjs --idx",
     "preview": "vite preview --host 127.0.0.1 --port 8791",
     "test": "node --experimental-strip-types --test tests/*.test.ts tests/*.test.mjs"
   },

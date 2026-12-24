@@ -30,4 +30,7 @@ exports/
 *.ndjson
 *.parquet
 *.pmtiles
+idx-site.json
+idx-site.candidate.json
+idx-art/
 server/scout-data/*.gz

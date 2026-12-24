@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, ChevronDown, Compass, Pencil, Check } from 'lucide-react'
 import { CheckLabel, Cards } from './ui'
 import { useJourney } from './Journey'
+import { licensed } from './staging'
 import { useInventory } from './Inventory'
 import { cities, money } from './data'
 import { UnitAmount } from './UnitAmount'
@@ -114,7 +115,10 @@ export function BuyingPlan() {
           <br />
           <em>you buy?</em>
         </h1>
-        <p>See what you could spend on a home, what you’d need upfront and which sample homes fit.</p>
+        <p>
+          See what you could spend on a home, what you’d need upfront and which {licensed ? '' : 'sample '}
+          homes fit.
+        </p>
         {a.city && <p className="prefillCity">We’ll start in {a.city}. You can change it.</p>}
         <button className="btn ink" onClick={() => go(1)}>
           Build my plan <ArrowRight size={19} />
@@ -423,11 +427,17 @@ function Results() {
         {a.timing} · {a.wants.join(', ')}
       </PrintFacts>
       <div className="outcomeNav">
-        <a className="lineLink" href="#matches">
-          {items.length
-            ? 'See ' + all.length + ' matching ' + (all.length === 1 ? 'home' : 'homes')
-            : 'Adjust my search'}
-        </a>
+        {licensed && cap > 0 ? (
+          <Link className="lineLink" to="/buy?plan=1">
+            See homes on the map
+          </Link>
+        ) : (
+          <a className="lineLink" href="#matches">
+            {items.length
+              ? 'See ' + all.length + ' matching ' + (all.length === 1 ? 'home' : 'homes')
+              : 'Adjust my search'}
+          </a>
+        )}
         <a className="lineLink" href="#steps">
           My next steps
         </a>
@@ -461,50 +471,86 @@ function Results() {
         </button>
       </details>
       <PlanNumbers />
-      <section id="matches">
-        <h2>{items.length ? 'Homes that fit' : 'No matching sample homes'}</h2>
-        {items.length ? (
-          <>
-            <p>Your priorities set the order. We use each sample home’s own HOA dues.</p>
-            <Cards
-              items={items}
-              explain={(h) => {
-                const cost = paymentForHome(h, a)
-                return (
-                  <span className="matchNote">
-                    <Check size={16} /> {cap === Infinity ? 'Example costs' : 'Within your limits'} ·{' '}
-                    {money(cost.monthly)}/mo · {money(cost.cash)} upfront
-                  </span>
-                )
-              }}
-            />
-          </>
-        ) : (
-          <>
-            <p>
-              {a.city === 'Another area'
-                ? 'We only have sample homes in the towns listed.'
-                : 'Try changing one preference.'}{' '}
-              Russ can also check what’s available beyond these examples.
-            </p>
-            <div className="actions">
-              <button className="lineLink" onClick={() => go(1)}>
-                Change area
-              </button>
-              <button className="lineLink" onClick={() => go(2)}>
-                Change property type
-              </button>
-              <button className="lineLink" onClick={() => go(3)}>
-                Review budget
-              </button>
-            </div>
-          </>
-        )}
-      </section>
-      {all.length > items.length && (
-        <Link id="moreMatches" to="/buy?plan=1" className="btn outline">
-          See all {all.length} matches
-        </Link>
+      {licensed ? (
+        <section id="matches">
+          {cap > 0 ? (
+            <>
+              <h2>Find homes on the map</h2>
+              <p>
+                Start with your area, property type
+                {Number.isFinite(cap) ? ' and price limit of ' + money(Math.floor(cap)) : ''}. Check each
+                home’s taxes, insurance and dues before you decide.
+              </p>
+              <Link className="btn ink" to="/buy?plan=1">
+                Search with my plan <ArrowRight size={17} />
+              </Link>
+            </>
+          ) : (
+            <>
+              <h2>Check your budget</h2>
+              <p>
+                There’s no room for a home purchase with these amounts. Check your budget and savings, or
+                browse without a price limit.
+              </p>
+              <div className="actions">
+                <button className="lineLink" onClick={() => go(3)}>
+                  Adjust my budget
+                </button>
+                <Link className="lineLink" to="/buy">
+                  See all properties
+                </Link>
+              </div>
+            </>
+          )}
+        </section>
+      ) : (
+        <>
+          <section id="matches">
+            <h2>{items.length ? 'Homes that fit' : 'No matching sample homes'}</h2>
+            {items.length ? (
+              <>
+                <p>Your priorities set the order. We use each sample home’s own HOA dues.</p>
+                <Cards
+                  items={items}
+                  explain={(h) => {
+                    const cost = paymentForHome(h, a)
+                    return (
+                      <span className="matchNote">
+                        <Check size={16} /> {cap === Infinity ? 'Example costs' : 'Within your limits'} ·{' '}
+                        {money(cost.monthly)}/mo · {money(cost.cash)} upfront
+                      </span>
+                    )
+                  }}
+                />
+              </>
+            ) : (
+              <>
+                <p>
+                  {a.city === 'Another area'
+                    ? 'We only have sample homes in the towns listed.'
+                    : 'Try changing one preference.'}{' '}
+                  Russ can also check what’s available beyond these examples.
+                </p>
+                <div className="actions">
+                  <button className="lineLink" onClick={() => go(1)}>
+                    Change area
+                  </button>
+                  <button className="lineLink" onClick={() => go(2)}>
+                    Change property type
+                  </button>
+                  <button className="lineLink" onClick={() => go(3)}>
+                    Review budget
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
+          {all.length > items.length && (
+            <Link id="moreMatches" to="/buy?plan=1" className="btn outline">
+              See all {all.length} matches
+            </Link>
+          )}
+        </>
       )}
       <section className="nextPlan" id="steps">
         <div>

@@ -14,11 +14,18 @@ import { useJourney } from './Journey'
 import { paymentForHome, fitsLimits } from './buyer'
 import { useInventory } from './Inventory'
 import { ListingSource } from './ListingSource'
+import { licensed } from './staging'
+import { saveLimit } from './idxSearch'
 import { type Home, photo, number, money } from './data'
 
-export const savedContext = createContext<{ ids: string[]; toggle: (id: string) => void }>({
+export const savedContext = createContext<{
+  ids: string[]
+  toggle: (id: string) => void
+  forget: (ids: string[]) => void
+}>({
   ids: [],
   toggle: () => {},
+  forget: () => {},
 })
 function Logo() {
   return (
@@ -191,7 +198,11 @@ export function Footer() {
           </div>
         </div>
         <div className="legal">
-          <span data-nosnippet="">Website preview · Search results show sample homes.</span>
+          {licensed ? (
+            <span>Ruslan Prisyazhnyuk · The Agency Real Estate</span>
+          ) : (
+            <span data-nosnippet="">Website preview · Search results show sample homes.</span>
+          )}
           <nav aria-label="Website information">
             <Link to="/privacy">Privacy</Link>
             <Link to="/terms">Terms &amp; copyright</Link>
@@ -202,13 +213,15 @@ export function Footer() {
     </footer>
   )
 }
-export function Save({ h, full = false }: { h: Home; full?: boolean }) {
+export function Save({ h, full = false }: { h: Pick<Home, 'id' | 'name'>; full?: boolean }) {
   const { ids, toggle } = useContext(savedContext),
     on = ids.includes(h.id)
   return (
     <button
       type="button"
       aria-pressed={on}
+      disabled={licensed && !on && ids.length >= saveLimit}
+      title={licensed && !on && ids.length >= saveLimit ? 'Remove a saved home to save another.' : undefined}
       className={full ? 'btn outline' : 'fav icon'}
       aria-label={
         full
@@ -283,7 +296,7 @@ export function Cards({ items, explain }: { items?: Home[]; explain?: (home: Hom
             </div>
             <Stats h={h} />
             {explain?.(h)}
-            <ListingSource home={h} compact />
+            <ListingSource compact />
           </Link>
           <Save h={h} />
         </article>

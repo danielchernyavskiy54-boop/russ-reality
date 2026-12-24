@@ -35,12 +35,18 @@ options=()
 case "$operation" in
     --preflight) args+=(--preflight) ;;
     --verify) args=("$dir/verify.mjs") ;;
-    --initial|--delta|--rebuild|--photos)
+    --initial|--delta|--rebuild|--photos|--fill-details|--finish-photos)
         if [[ "${SOMO_IDX_APPROVED:-}" != yes ]]; then
             echo 'Confirm the approved import before running a sync.' >&2
             exit 1
         fi
         options+=(--setenv=SOMO_IDX_APPROVED=yes)
+        if [[ "${SOMO_IDX_DATA_GRACE:-}" == yes ]]; then
+            options+=(--setenv=SOMO_IDX_DATA_GRACE=yes)
+        fi
+        if [[ "${SOMO_IDX_SEPARATE_MEDIA:-}" == yes ]]; then
+            options+=(--setenv=SOMO_IDX_SEPARATE_MEDIA=yes)
+        fi
         media_host="$HOME/.config/russ-idx-stage/media-host"
         if [[ -e "$media_host" || -L "$media_host" ]]; then
             [[ -f "$media_host" && ! -L "$media_host" && -O "$media_host" && "$(stat -c %a -- "$media_host")" == 600 ]] || exit 1
@@ -58,7 +64,17 @@ esac
 
 # A fixed unit name prevents overlapping invocations. No token value enters
 # the service arguments, output, environment or a plaintext setup file.
-exec /usr/bin/systemd-run --user --wait --quiet --collect --pipe \
+output=(--wait --pipe)
+# A single long transfer must survive the launching terminal. Only aggregate
+# batch results reach the journal. No timer, repeated launch or automatic restart.
+if [[ "$operation" == --finish-photos ]]; then
+    if /usr/bin/systemctl --user is-active --quiet russ-somo-private-once.service; then
+        echo "A private transfer is already running."
+        exit 0
+    fi
+    output=(--service-type=exec --property=StandardOutput=journal --property=StandardError=journal)
+fi
+exec /usr/bin/systemd-run --user --quiet --collect "${output[@]}" \
     --unit=russ-somo-private-once \
     --property=NoNewPrivileges=yes --property=LimitCORE=0 --property=UMask=0077 \
     --property=MemoryMax=512M --property=LoadCredentialEncrypted="mls-grid-token:$credential" \

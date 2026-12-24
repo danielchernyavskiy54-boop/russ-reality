@@ -4,6 +4,9 @@ import { Mail, Phone, Copy } from 'lucide-react'
 import { useJourney } from './Journey'
 import { sellerSummary, proceedsSummary } from './proceeds'
 import { useInventory } from './Inventory'
+import { publicId } from './idxSearch'
+import { licensed } from './staging'
+import { base as siteRoot } from './data'
 import { campaign } from './entry'
 import { articles } from './editorial'
 import { needs } from './funding'
@@ -73,7 +76,9 @@ export function Contact() {
     plan?.general ?? sale ?? saved ?? (article ? { Guide: article.title } : need ? { Interest: need } : null)
   const showAddress =
     !home && !saved && !plan && !article && ['Valuation', 'Property', 'Showing'].includes(topic)
-  const [address, setAddress] = useState('')
+  const listing = params.get('listing') || ''
+  const listingUrl = licensed && publicId.test(listing) ? '/buy?listing=' + listing : ''
+  const [address, setAddress] = useState(listingUrl && topic === 'Showing' ? siteRoot + listingUrl : '')
   const [message, write] = useState(
     plan
       ? buyer.mode === 'Cash purchase'
@@ -302,6 +307,13 @@ export function Contact() {
                 {home.name} is a sample home. Russ can help you look for similar homes in {home.city}.
               </p>
             )}
+            {(topic === 'Showing' || intent === 'Buyer' || intent === 'Both') && (
+              <p>
+                Sending a message won’t book a tour or create an agreement. Before touring a home with Russ as
+                your buyer’s agent, you’ll need a written agreement. Brokerage fees and commissions are fully
+                negotiable and aren’t set by law.
+              </p>
+            )}
             {!hasContext && (
               <label>
                 What do you need help with?
@@ -373,6 +385,11 @@ export function Contact() {
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="Type or paste here"
                 />
+                {listingUrl && (
+                  <Link className="lineLink" to={listingUrl}>
+                    Back to property
+                  </Link>
+                )}
               </label>
             )}
             <label>

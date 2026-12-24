@@ -31,7 +31,8 @@ FIELDS = frozenset(
     "UnparsedAddress StateOrProvince PostalCode CountyOrParish PropertyType PropertySubType "
     "StreetNumber StreetDirPrefix StreetName StreetSuffix StreetDirSuffix UnitNumber "
     "ListAgentFullName BedroomsTotal BathroomsFull BathroomsHalf LivingArea "
-    "LotSizeAcres GarageSpaces YearBuilt PhotosCount".split()
+    "LotSizeAcres GarageSpaces YearBuilt PhotosCount Latitude Longitude PublicRemarks "
+    "OriginalEntryTimestamp AssociationFee AssociationFeeFrequency SubdivisionName TaxAnnualAmount".split()
 )
 
 

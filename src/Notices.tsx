@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { licensed } from './staging'
 import { Intro } from './ui'
 
 function Office() {
@@ -12,7 +13,7 @@ function Office() {
 export function Privacy() {
   return (
     <article className="wrap page notice">
-      <Intro tag="Website preview" title="Privacy" />
+      <Intro tag={licensed ? 'Russ Realty Group' : 'Website preview'} title="Privacy" />
       <h2>What stays on your device</h2>
       <p>
         This browser remembers the homes you save. To remove one, tap its heart on{' '}
@@ -58,11 +59,31 @@ export function Privacy() {
 export function Terms() {
   return (
     <article className="wrap page notice">
-      <Intro tag="Website preview" title="Terms & copyright" />
-      <h2>Property examples</h2>
+      <Intro tag={licensed ? 'Russ Realty Group' : 'Website preview'} title="Terms & copyright" />
+      {licensed ? (
+        <>
+          <h2>Property search</h2>
+          <p>
+            Use the search for your personal home search. Confirm availability, details and boundaries with
+            the listing office. Map pins are approximate. Sending a question does not book a tour or establish
+            an agent–client relationship.
+          </p>
+        </>
+      ) : (
+        <>
+          <h2>Property examples</h2>
+          <p>
+            The homes and prices in search are examples. Photos may show different properties. This preview
+            has no live listings. Sending a question does not book a tour or establish an agent–client
+            relationship.
+          </p>
+        </>
+      )}
+      <h2>Buyer agreements and brokerage fees</h2>
       <p>
-        The homes and prices in search are examples. Photos may show different properties. This preview has no
-        live listings. Sending a question does not book a tour or establish an agent–client relationship.
+        Before touring a home with Russ as your buyer’s agent, you’ll need a written agreement describing the
+        services and how compensation is determined. Brokerage fees and commissions are not set by law and are
+        fully negotiable.
       </p>
       <h2>Estimates and local data</h2>
       <p>

@@ -1,8 +1,10 @@
 # SOMO launch review
 
-The public [preview](https://russrealty417.com/) uses fictional homes. Keep the launch review in this document, outside the [office](https://russrealty417.com/admin).
+See [SOMO compliance review](SOMO-COMPLIANCE.md) for the supplied 30-page rules, version discrepancy, specific rule-to-code mapping, and the original release review.
 
-## Before filing
+The licensed build uses an approved read-only catalog on the public site. The private review build and the default development build continue to use examples. The technical registration history below is retained for reference.
+
+## Original filing and future provider changes
 
 1. Russ confirms his active SOMO membership, name and email exactly as recorded, brokerage name, designated broker and the broker's signing email. Confirm the agent and broker can approve this particular website. Do not request an MLS password.
 2. Review the proposed team name, monogram, phone numbers, advertising and brokerage prominence with the designated broker. The current public wording is provisional. Check the [Missouri advertising rule, 20 CSR 2250-8.070](https://www.sos.mo.gov/cmsimages/adrules/csr/current/20csr/20c2250-8.pdf#page=4) and [RSMo 339.100](https://www.revisor.mo.gov/main/OneSection.aspx?section=339.100).
@@ -28,17 +30,54 @@ The deployed review copy has static sample homes, an empty sales portfolio and a
 
 The existing Cloudflare tunnel routes the staging hostname to a dedicated loopback Caddy service on port 18792. On this host, run `STAGING_ROOT=/mnt/media-ssd/user-data/russ-staging bash deploy/staging/publish.sh` to update only the review build. Keep the release root separate from production. The launch configuration is in [the staging Caddyfile](deploy/staging/Caddyfile). The owner-only `review.env` in the staging root supplies `REVIEW_LINK` (the invitation path component) and `REVIEW_COOKIE` (server-only). To revoke the invitation and existing sessions, replace both with fresh random hex values and restart `russ-realty-staging.service`. Reissue the new link to reviewers as needed.
 
-## Staging importer
+## Licensed search on the approved site
 
-The [importer](server/idx.mjs) and [download client](server/idx-transport.mjs) are independent of both sites and the office. The private review link still shows examples. No website or admin endpoint reads the database. Run the offline tests from the repo with Node 24. They use fictional records, simulated responses and temporary SQLite databases.
+Use `pnpm run build:idx` for the public release. `pnpm run build` remains the sample build. The private review site stays separate. Public search, feature filters, saved homes, the map and details all use the same [read-only service](server/idx-site.mjs). No data, image bytes, credentials, personal information or temporary links belong in static HTML, Git, a search sitemap or third-party analytics.
+
+**Where to check progress.** Sign into the [office](https://russrealty417.com/admin), open Listings → For sale, and select Check status. This reads a local snapshot, including how many photos remain. It makes no provider request. Open map leads to [buyer search](https://russrealty417.com/buy). Make listing corrections in the MLS. The dashboard never rewrites a broker’s listing.
+
+### Prepare the server
+
+1. Verify the approved source, site, participants, contacts, rules and artwork. Keep the official local and Grid marks on the server under `$RUSS_ROOT/private/idx-art/` as `idx-somo.png` and `idx-grid.png`. Use a 0700 directory and 0600 files. Never place the rules PDF or settings in the document root.
+2. Build the isolated street layer once from a verified regional Protomaps PMTiles archive covering the map boundary (zoom 5 through 15) and the dashboard’s licensed glyph directory. Run `python3 deploy/idx/streets.py "$ARCHIVE" "$FONTS" "$STREETS"` with the pmtiles Python library. Give it a new private SQLite path. Serve only base street tiles, Noto glyphs and font license. Keep the visible OpenStreetMap and Protomaps credits. No Scout lookups or external geocoder are involved.
+3. For a **pre-map queued** database only, stop at a completed photo batch. Run the authorized `--fill-details` pass once on that database. It requests only identity, permissions, timestamps and supplementary public fields. It follows stored pages and matches timestamps without fetching any media, resetting the cursor or changing the verified sync time. Finish with `--delta --queue-photos`. New queued imports already select these fields. Never substitute a new seed.
+4. Use `pdftotext -layout` on the September 17, 2026 Grid IDX rules. Review the extracted text and verify the brokerage’s designated address. Generate a private candidate, inspect both notices and confirm the paths. The extraction intentionally stops on unrecognized text. The optional `--refresh-on-search` setting is for this host’s approved private writer only.
 
 ```sh
-node --experimental-strip-types --test tests/idx.test.mjs tests/idx-verify.test.mjs tests/office.test.mjs
+python3 deploy/idx/display.py --rules "$RULES_TEXT" --root "$RUSS_ROOT" \
+  --database "$PRIVATE_DIR/idx.sqlite" --streets "$STREETS" --email "$COPYRIGHT_EMAIL" \
+  --refresh-on-search --output "$RUSS_ROOT/private/idx-site.candidate.json"
+bash deploy/idx/install-writer.sh
+pnpm run build:idx
+```
+
+5. Deploy the tested office bundle and the licensed site using the existing host procedures. Preserve the previous release, the previous office bundle and any previous private settings. `bash deploy/publish.sh` refuses a sample build when the site is configured. Check that the private candidate refers to the current release directory. Activate by renaming the candidate to `$RUSS_ROOT/private/idx-site.json` on the same filesystem. Check listing search, zoom, a detail, the local image response, suppressions and anonymous denial of office status. Use only aggregate results when reporting.
+6. **Disable immediately** by moving `idx-site.json` to another owner-only name outside the web root. All subsequent search, map, detail and image requests then fail closed. Confirm HTTP 503 on search. The public app never substitutes demo homes. Pause the separate private writer for license suspension or termination and follow the provider’s retention and deletion instructions. A front-end rollback must not re-expose stale inventory. The stale recovery steps below still apply.
+
+### Finish the authorized gallery transfer
+
+```sh
+SOMO_IDX_APPROVED=yes SOMO_IDX_SEPARATE_MEDIA=yes bash deploy/idx/private-stage.sh --finish-photos
+```
+
+The launcher returns once a single private process starts. To see its aggregate checkpoints use `journalctl --user -u russ-somo-private-once.service -o cat -n 8`. This command requires a previously seeded queued store. It prioritizes covers, commits files individually, and checks for a due incremental refresh between batches of up to 1,600 files. The run ends on exhaustion, deferred links, errors or a finite transfer ceiling. A current verified data window reverts to ordinary limits before its end. Signed file transfers never inherit the data exception.
+
+With refresh on search enabled, the first search or detail request when the stored update is at least 15 minutes old can ask the same isolated writer to catch up. It receives no URL, visitor identity, budget, search or session data. The web service has no feed token. The fixed service name prevents overlaps. This is request-driven and does not run on idle sites. The timer stays disabled. During long idle periods the 12-hour display cutoff still applies. Check a hidden site and perform a verified delta if still inside the removal horizon. Never reset a cursor or resume a marked reseed store. Provider refusals, partial imports and aged-out stores need operator review.
+
+The online search provides 12 cards at a time and access to up to 500 results per search. Wider views use aggregate map counts and at most 81 markers. Narrow the search to view individual properties. Properties without reliable in-area coordinates stay list-only. City and ZIP suggestions come from eligible local records. A town with distant coordinates opens around the main group only if at least 95% of its mapped results fall there and the range would otherwise more than double. Show all restores the full extent. This affects only the initial view, never the matching list or source coordinates. There is no bulk export or email delivery. Ask SOMO to confirm its treatment of interactive pagination versus direct distribution before adding new delivery methods.
+
+
+## Private importer
+
+The [importer](server/idx.mjs) and [download client](server/idx-transport.mjs) run separately from the website. The website opens the private database read-only. Run the offline tests with Node 24 using synthetic records, simulated responses and temporary SQLite databases.
+
+```sh
+node --experimental-strip-types --test tests/idx.test.mjs tests/idx-verify.test.mjs tests/idx-disclosure.test.ts tests/office.test.mjs
 ```
 
 The server imports **eligible active SOMO listings and all permitted listing photos** in separate passes. MLS Grid confirmed that its data grace period excludes media. Keep photo downloads under normal limits. The [private import command](#first-import-with-galleries) does not publish anything. Even a successful import leaves both websites and the dashboard unchanged.
 
-The importer requires explicit IDX, listing and address display permissions, a positive price and attribution. It keeps permitted search facts such as address, ZIP code, property type, beds, full and half baths, and living area. Use the supplied address when present. Otherwise combine the authorized street components and unit, keeping only a street name when there is no usable number. SOMO omits living-area units and the new-construction flag. Do not infer either. Private remarks, owners, raw records, coordinates and signed media links stay out of the database.
+The importer requires explicit IDX, listing and address display permissions, a positive price and attribution. It keeps permitted search facts such as address, ZIP code, property type, beds, full and half baths, and living area. Use the supplied address when present. Otherwise combine the authorized street components and unit, keeping only a street name when there is no usable number. SOMO omits living-area units and the new-construction flag. Do not infer or retain either, even if unsolicited; old staged copies are scrubbed on migration. Private remarks, owners, raw records, coordinates and signed media links stay out of the database.
 
 | Setting after the operation | Property page | Photo requests |
 | --- | --- | --- |
@@ -58,7 +97,7 @@ SQLite stores each file once by MediaKey. The ordered gallery, listing changes, 
 Run `IDX_PRIVATE_DIR="$PRIVATE_DIR" node server/idx.mjs --prepare` as the owner with the **absolute path to the correct private directory**. This local operation opens or creates `idx.sqlite`, migrates the schema and records any required reseed. It needs no credential or network. Check the path first so a newly created empty store cannot be mistaken for the old one.
 
 - **`lastComplete`** records the last verified completion. It survives a failed attempt. The provider cursor tracks the newest listing change and can stay the same through many successful polls.
-- **`readable`** is false during a run, after a failure and at 12 hours since the last completion. With verified history still inside the removal window, retry the interrupted import or run a normal delta. A successful empty delta can restore visibility in this case.
+- **`readable`** is false during a run, after a failure and at 12 hours since the start of the last completed run (a long import must catch up before becoming readable). With verified history still inside the removal window, retry the interrupted import or run a normal delta. A successful empty delta can restore visibility in this case.
 - **`requiresReseed`** is a permanent stop for this database. MLS Grid removes withdrawal notices after seven days. The importer counts conservatively from the start of the last verified run, including time spent paging and retrying. At seven days, or if a populated store has no trustworthy checkpoint, it refuses to fetch or resume. A pending first import also expires after seven days. Row counts can remain nonzero while all listings and photos are hidden.
 
 If `requiresReseed` is true, recovery is manual.
@@ -105,7 +144,17 @@ SOMO_IDX_APPROVED=yes bash deploy/idx/private-stage.sh --photos 100
 
 Each batch prioritizes missing covers, then fills the remaining galleries. It rechecks the prefixed listing IDs in groups with fresh Media links, skips changed listings until a delta, removes revoked listings, and commits one verified file and its position at a time. Photo passes never extend listing freshness. Run another delta for deferred records, after large batches and before the 12-hour cutoff. A subsequent data sync reuses unchanged files and purges removed photos. Use the original sync mode throughout. The older inline gallery mode uses `--all-photos` for both initial import and deltas on its own store.
 
-The [hourly data limit](https://docs.mlsgrid.com/#rate-limits) exempts completed photo bytes. Locally, count every Property and Media request, all daily bytes and failed attempts. Keep headroom for listing updates. The disk reserve is 5% up to 20 GiB. For a budget stop, low space or HTTP 429, check the cause before resuming. Failed image attempts have a one-hour cooldown. Repeat a recoverable job in its original mode. Never erase a cursor or use `--rebuild` to bypass a mismatch. If `requiresReseed` is true, follow [stale listing recovery](#stale-listings-and-recovery).
+The [Best Practices Guide, p. 3](https://www.mlsgrid.com/s/MLS-Grid-Best-Practices-Guide-2.pdf#page=3) sets normal ceilings of two requests per second, 7,200 requests and 4 GB per hour, and 40,000 requests and 60 GB per rolling day. [MLS Grid explicitly exempts media from hourly bytes](https://docs.mlsgrid.com/#rate-limits). Do not infer a 40,000-photo limit from the API request count.
+
+Use `SOMO_IDX_SEPARATE_MEDIA=yes` only for the confirmed signed-file accounting model on this subscription. Signed download traffic is metered separately from the Property API, and still obeys serial pacing, one download per file, link expiry and provider stops. The default combines usage conservatively. Property lookups for fresh links count as API calls.
+
+Only while support has enabled a **data** exception, set `SOMO_IDX_DATA_GRACE=yes` together with the confirmed UTC start and end (no more than 48 hours). This allows Property pages over the usual API caps. A media request never inherits the exception. The launcher checks the time before every request and still stops on HTTP 429. Unset all three window settings for normal operation. No grace request is needed to finish outstanding photos under the normal rules.
+
+The private preflight reports `localUsage` and `refreshBefore` in UTC. `firstRelease` is when the oldest counted minute expires in that window. Capacity returns gradually. These local estimates exclude activity outside this importer. A bounded queued photo pass uses the remaining allowance without a fixed holdback. If a local limit is reached, the process releases its database lock and waits for capacity without polling MLS Grid. It stops if the wait would outlast the signed link or verified refresh. A provider refusal never triggers an automatic retry.
+
+For an individual `--photos N` batch, keep the next delta within the display cutoff. That individual command never refreshes listings. Use `--finish-photos` for the existing authorized backlog.
+
+The disk reserve is 5% up to 20 GiB. For a budget stop, low space or HTTP 429, check the cause before resuming. Failed image attempts have a one-hour cooldown. Repeat a recoverable job in its original mode. Never erase a cursor or use `--rebuild` to bypass a mismatch. If `requiresReseed` is true, follow [stale listing recovery](#stale-listings-and-recovery).
 
 ### First import without photos
 
@@ -117,16 +166,8 @@ The launcher runs a single job with a user-scoped encrypted credential and owner
 
 After SOMO approval and payment, verify the selected fields and permissions against SOMO metadata and [API v2](https://docs.mlsgrid.com/api-documentation/api-version-2.0). Coordinate the initial import window with support@mlsgrid.com per the [developer guide](https://www.mlsgrid.com/resources). Do not send the token or real listing records to chat, analytics or logs.
 
-The disabled [service](deploy/idx/russ-idx-stage.service) is a **system** unit. Install the two server modules as root-owned files in `/usr/local/lib/russ-idx-stage/` and verify the Node 24 executable path. The service uses a dedicated dynamic identity and its own state directory, separate from the rehearsal file. Use a root-only directory `/etc/russ-idx-stage/` (0700). Write the token with a hidden local prompt to `mls-grid-token` (0600), loaded by systemd as a credential. The adjacent `approved.env` (0600) contains `SOMO_IDX_APPROVED=yes` only after approval. If using this unit instead of the user launcher, supply the confirmed window variables for the initial import, `IDX_IMPORT_ACTION="--initial --queue-photos"` and subsequently `IDX_IMPORT_ACTION="--delta --queue-photos"` for ordinary authorized updates. Set the verified `SOMO_IDX_MEDIA_HOST` when a storage redirect is required. Remove expired window settings after the coordinated import. Keep the timer disabled.
+The disabled [service](deploy/idx/russ-idx-stage.service) is a **system** unit. Install the three server modules (`idx.mjs`, `idx-transport.mjs` and `idx-read.mjs`) as root-owned files in `/usr/local/lib/russ-idx-stage/` and verify the Node 24 executable path. The service uses a dedicated dynamic identity and its own state directory, separate from the rehearsal file. Use a root-only directory `/etc/russ-idx-stage/` (0700). Write the token with a hidden local prompt to `mls-grid-token` (0600), loaded by systemd as a credential. The adjacent `approved.env` (0600) contains `SOMO_IDX_APPROVED=yes` only after approval. If using this unit instead of the user launcher, supply the confirmed window variables for the initial import, `IDX_IMPORT_ACTION="--initial --queue-photos"` and subsequently `IDX_IMPORT_ACTION="--delta --queue-photos"` for ordinary authorized updates. Set the verified `SOMO_IDX_MEDIA_HOST` when a storage redirect is required. Remove expired window settings after the coordinated import. Keep the timer disabled.
 
-Check attribution, removals, any authorized media and error handling privately and configure failure alerts before any scheduling or display.
+Check the [display and distribution review](SOMO-COMPLIANCE.md) when changing licensed uses. The system timer and its separate credential scope are outside the current user-service deployment.
 
 Under [the vendor agreement, §VII](https://www.mlsgrid.com/resources), report the actual domains and subdomains displaying licensed data monthly and on request. Confirm the submission method and usage fields with MLS Grid. Never include a private invitation, credential or customer data in a domain report.
-
-## Before showing licensed inventory
-
-- Keep the licensed view separate from every demo path, including maps, suggested homes, saved homes and pre-rendered pages. Enforce opt-outs on the server. Remove stale pages, files and cached copies when display permission ends.
-- Review the attribution template on cards and details. Supply the actual listing ID, status, authorized firm and contact, approved marks, source, full timestamp, required copyright, exclusion and consumer disclosures. Include current infringement instructions and the designated contact. Obtain wording and artwork from [MLS Grid](https://www.mlsgrid.com/resources) and SOMO. The existing preview notices do not replace these.
-- Keep estimates separate from the MLS information. Verify permissions for every marketing placement, sold result and AI use. Keep advertising and co-branding off IDX pages. Retain clear broker control and a way to correct inaccuracies.
-- Arrange monitoring for scraping and stale feeds, annual audits, incident response, DMCA escalation, handling of changes in brokerage or provider and termination cleanup under the current agreements.
-- The preview has real inquiry intake in its own database. Before advertising, confirm privacy and retention, notification routing, backup restoration, access revocation and spam controls. Test authorized delivery on the intended devices. The [selective search release](SEO-RELEASE.md) excludes the homepage and inventory. Review MLS display permissions and the live listing lifecycle before expanding indexing or advertising.

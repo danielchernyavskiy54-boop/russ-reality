@@ -2,7 +2,7 @@ import { createRoot, hydrateRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { App } from './App'
 import { rememberCampaign } from './entry'
-import { staging } from './staging'
+import { staging, licensed } from './staging'
 import '@fontsource-variable/dm-sans/index.css'
 import '@fontsource/cormorant-garamond/latin-500.css'
 import '@fontsource/cormorant-garamond/latin-500-italic.css'
@@ -26,10 +26,18 @@ const app = (
 rememberCampaign(location.search)
 let local = false
 try {
-  local = !!localStorage.getItem('russ.saved')
+  local = !!localStorage.getItem(licensed ? 'russ.idx.saved' : 'russ.saved')
 } catch {
   /* private browsing */
 }
-if (root.hasChildNodes() && !location.search && !location.hash && !local && !window.history.state?.usr)
+const dynamicSearch = licensed && /^\/(buy|invest|saved)\/?$/.test(location.pathname)
+if (
+  root.hasChildNodes() &&
+  !dynamicSearch &&
+  !location.search &&
+  !location.hash &&
+  !local &&
+  !window.history.state?.usr
+)
   hydrateRoot(root, app)
 else createRoot(root).render(app)
