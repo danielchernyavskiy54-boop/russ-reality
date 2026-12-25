@@ -60,6 +60,8 @@ export default function SearchMap(props: MapProps) {
   const sent = useRef('')
   const [layout, reflow] = useState(0)
   const [names, protect] = useState<LabelBox[]>([])
+  const markers = useRef(new Map<string, Marker>())
+  const pressed = useRef<{ pointer: number; pins: Pin[]; deferred: boolean } | null>(null)
   const fit = (map: LibreMap, box: Box, margin = 85) => {
     const [w, s, e, n] = box
     if (e === w && s === n) map.jumpTo({ center: [w, s], zoom: 15 })
@@ -108,6 +110,21 @@ export default function SearchMap(props: MapProps) {
       fallback(true)
       return
     }
+    // An idle event can arrive between pointerdown and click as the last
+    // town names load. Finish the gesture before moving its target.
+    let release: number | undefined
+    const finishPress = (e: PointerEvent) => {
+      const press = pressed.current
+      if (!press || press.pointer !== e.pointerId) return
+      window.clearTimeout(release)
+      release = window.setTimeout(() => {
+        if (press !== pressed.current) return
+        pressed.current = null
+        if (press.deferred) reflow((n) => n + 1)
+      }, 100)
+    }
+    window.addEventListener('pointerup', finishPress, true)
+    window.addEventListener('pointercancel', finishPress, true)
     map.touchZoomRotate.disableRotation()
     map.addControl(new ScaleControl({ unit: 'imperial', maxWidth: 70 }), 'bottom-left')
     map.on('error', () => warn(true))
@@ -156,6 +173,12 @@ export default function SearchMap(props: MapProps) {
     set(map)
     return () => {
       observer.disconnect()
+      window.removeEventListener('pointerup', finishPress, true)
+      window.removeEventListener('pointercancel', finishPress, true)
+      window.clearTimeout(release)
+      pressed.current = null
+      for (const marker of markers.current.values()) marker.remove()
+      markers.current.clear()
       map.remove()
     }
   }, [lite])
@@ -177,7 +200,13 @@ export default function SearchMap(props: MapProps) {
   }, [ready, key, props.bounds, lite])
   useEffect(() => {
     if (!ready || lite) return
-    const markers: Marker[] = []
+    // Search changes and expiry must always remove unavailable homes immediately.
+    const press = pressed.current
+    if (press && press.pins === props.pins) {
+      press.deferred = true
+      return
+    }
+    pressed.current = null
     const node = ready.getContainer()
     const shown = packPrices(
       mapHomes(props.pins),
@@ -189,27 +218,44 @@ export default function SearchMap(props: MapProps) {
       props.emphasis,
       names,
     )
-    for (const p of shown) {
-      const btn = document.createElement('button')
-      btn.type = 'button'
-      btn.className = 'idxPin ' + (p.tag ? 'idxAmount' : 'idxDot')
-      btn.setAttribute('aria-label', pinHint(p))
-      if (p.id === props.emphasis) btn.classList.add('idxHot')
-      if (p.tag) btn.textContent = pinLabel(p)
-      btn.onmouseenter = () => live.current.hover(p.id)
-      btn.onmouseleave = () => live.current.hover('')
-      btn.onclick = (e) => {
-        e.stopPropagation()
-        live.current.onSelect(p.id, upperPreview(btn))
-      }
-      markers.push(
-        new Marker({ element: btn, anchor: 'center', offset: p.offset, subpixelPositioning: true })
-          .setLngLat(p.point)
-          .addTo(ready),
-      )
+    const keep = new Set(shown.map((p) => p.id))
+    for (const [id, marker] of markers.current) {
+      if (keep.has(id)) continue
+      marker.remove()
+      markers.current.delete(id)
     }
-    return () => {
-      for (const marker of markers) marker.remove()
+    for (const p of shown) {
+      let marker = markers.current.get(p.id)
+      if (!marker) {
+        const btn = document.createElement('button')
+        btn.type = 'button'
+        btn.className = 'idxPin'
+        btn.onmouseenter = () => live.current.hover(p.id)
+        btn.onmouseleave = () => live.current.hover('')
+        btn.onpointerdown = (e) => {
+          if (e.isPrimary && e.button === 0)
+            pressed.current = { pointer: e.pointerId, pins: live.current.pins, deferred: false }
+        }
+        btn.onclick = (e) => {
+          e.stopPropagation()
+          live.current.onSelect(p.id, upperPreview(btn))
+        }
+        marker = new Marker({ element: btn, anchor: 'center', offset: p.offset, subpixelPositioning: true })
+          .setLngLat(p.point)
+          .addTo(ready)
+        markers.current.set(p.id, marker)
+      } else {
+        const current = marker.getLngLat()
+        if (current.lng !== p.point[0] || current.lat !== p.point[1]) marker.setLngLat(p.point)
+        if (marker.getOffset().y !== p.offset[1]) marker.setOffset(p.offset)
+      }
+      const button = marker.getElement()
+      button.classList.toggle('idxAmount', p.tag)
+      button.classList.toggle('idxDot', !p.tag)
+      button.classList.toggle('idxHot', p.id === props.emphasis)
+      button.setAttribute('aria-label', pinHint(p))
+      const text = p.tag ? pinLabel(p) : ''
+      if (text !== button.textContent) button.textContent = text
     }
   }, [ready, props.pins, lite, layout, props.emphasis, names])
   useEffect(() => {
