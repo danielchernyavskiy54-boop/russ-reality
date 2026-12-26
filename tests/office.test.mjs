@@ -5,7 +5,42 @@ import { tmpdir } from 'node:os'
 import { DatabaseSync } from 'node:sqlite'
 import { openStore, change, overview, inventory } from '../server/store.mjs'
 import { officeServer } from '../server/office.mjs'
+import { saveFeatured, visibleFeatured } from '../server/idx-featured.mjs'
 import { approvedImport, gridStore, sync, currentListings, candidate } from '../server/idx.mjs'
+
+test('featured order survives an office upgrade and restart without retaining retired listing details', (t) => {
+  const dir = mkdtempSync(tmpdir() + '/office-featured-')
+  const path = dir + '/office.sqlite'
+  let db = openStore(path)
+  t.after(() => {
+    db.close()
+    rmSync(dir, { recursive: true, force: true })
+  })
+  // Simulate the existing version-one office with no featured preferences.
+  const original = inventory(db)
+  db.exec('DROP TABLE idx_featured')
+  db.close()
+  db = openStore(path)
+  const [a, b, c] = ['a', 'b', 'c'].map((letter) => ({ id: letter.repeat(24) }))
+  const items = [a, b, c]
+  assert.deepEqual(visibleFeatured(db, items), items)
+  saveFeatured(db, 'Russ', items, { revision: 0, order: [c.id, a.id, b.id], hidden: [a.id] })
+  db.close()
+  db = openStore(path)
+  assert.deepEqual(inventory(db), original)
+  assert.deepEqual(visibleFeatured(db, items), [c, b])
+  assert.deepEqual(visibleFeatured(db, [a, b]), [b])
+  assert.deepEqual(visibleFeatured(db, []), [])
+  // A failure writing office activity must also roll back the settings write.
+  db.exec(
+    "CREATE TRIGGER test_abort BEFORE INSERT ON activity BEGIN SELECT RAISE(ABORT, 'test failure'); END",
+  )
+  assert.throws(
+    () => saveFeatured(db, 'Russ', items, { revision: 1, order: [a.id, b.id, c.id], hidden: [] }),
+    /test failure/,
+  )
+  assert.deepEqual(visibleFeatured(db, items), [c, b])
+})
 
 test('office roles, separate fields, stale edits, rollback and persistence', () => {
   const path = mkdtempSync(tmpdir() + '/office-test-') + '/office.sqlite'

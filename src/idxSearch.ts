@@ -72,6 +72,7 @@ export type Listing = {
 }
 export type DisplaySettings = GridDisplay & { officialIcon: string }
 export type ResponseMeta = { config: DisplaySettings; refresh: VerifiedRefresh; serverTime: number }
+export type FeaturedResult = ResponseMeta & { items: Listing[] }
 export type Results = ResponseMeta & {
   items: Listing[]
   count: number

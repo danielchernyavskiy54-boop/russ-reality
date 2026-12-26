@@ -130,7 +130,10 @@ export function Dashboard(props: Controls) {
   const [params, setParams] = useSearchParams()
   const scoutLink = params.get('tab') === 'scout'
   const testimonialLink = params.get('tab') === 'testimonials'
-  const [tab, select] = useState<Tab>(scoutLink ? 'Scout' : testimonialLink ? 'Testimonials' : 'Today')
+  const listingsLink = params.get('tab') === 'listings'
+  const [tab, select] = useState<Tab>(
+    scoutLink ? 'Scout' : testimonialLink ? 'Testimonials' : listingsLink ? 'Listings' : 'Today',
+  )
   const [filter, choose] = useState<Filter>('All')
   const [focus, highlight] = useState(
     scoutLink
@@ -162,9 +165,16 @@ export function Dashboard(props: Controls) {
   }
   const go = (where: Tab, filter: Filter = 'All', focus = '') => {
     if (where === 'Scout') revisit((n) => n + 1)
-    if ((scoutLink && where !== 'Scout') || testimonialLink || where === 'Testimonials') {
+    if (
+      (scoutLink && where !== 'Scout') ||
+      testimonialLink ||
+      listingsLink ||
+      where === 'Testimonials' ||
+      where === 'Listings'
+    ) {
       const next = new URLSearchParams(params)
-      if (where === 'Testimonials') next.set('tab', 'testimonials')
+      if (where === 'Listings') next.set('tab', 'listings')
+      else if (where === 'Testimonials') next.set('tab', 'testimonials')
       else next.delete('tab')
       if (scoutLink && ['map', 'trace', 'owners', 'next', 'find', 'saved'].includes(next.get('view') || ''))
         next.delete('view')

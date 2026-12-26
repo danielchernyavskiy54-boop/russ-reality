@@ -62,6 +62,8 @@ export function openStore(path) {
  CREATE TABLE activity(id INTEGER PRIMARY KEY, actor TEXT NOT NULL, action TEXT NOT NULL, at TEXT NOT NULL) STRICT;
  PRAGMA user_version=1;`),
     )
+  db.exec(`CREATE TABLE IF NOT EXISTS idx_featured(
+    id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, preferences TEXT NOT NULL) STRICT`)
   const seed = db.prepare('INSERT OR IGNORE INTO preview_properties(id,price,slot,visible) VALUES(?,?,?,1)')
   transact(db, () => homes.forEach((h, i) => seed.run(h.id, h.price, i < 3 ? i + 1 : null)))
   return db

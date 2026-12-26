@@ -24,7 +24,9 @@ import { useIdx } from './useIdx'
 import { areaBox, parseArea } from './idxArea'
 import { displayedLocation, monthlyDues, planSearch } from './idxFlow'
 import {
+  category,
   displayAddress,
+  type FeaturedResult,
   perPage,
   propertyTypes,
   publicId,
@@ -62,7 +64,7 @@ function Credit({ data }: { data: ResponseMeta }) {
     </aside>
   )
 }
-function Disclosure({ data }: { data: ResponseMeta }) {
+export function Disclosure({ data }: { data: ResponseMeta }) {
   return (
     <div className="idxLegal">
       <IdxDisclosure config={data.config} serverTime={data.serverTime} refresh={data.refresh} />
@@ -127,9 +129,14 @@ function Cover({ item, position = 0, eager = false }: { item: Listing; position?
 }
 const detailLink = (id: string) => '/buy?listing=' + id
 // Keep only the last scroll offsets in this tab, without storing listing data.
-let lastPosition: { key: string; top: number; list: number } | undefined
+let lastPosition: { key: string; top: number; list: number; featured?: number } | undefined
 function rememberPosition(key: string) {
-  lastPosition = { key, top: window.scrollY, list: document.querySelector('.idxResults')?.scrollTop ?? 0 }
+  lastPosition = {
+    key,
+    top: window.scrollY,
+    list: document.querySelector('.idxResults')?.scrollTop ?? 0,
+    featured: document.querySelector('.idxFeaturedRail')?.scrollLeft,
+  }
 }
 function Card({
   item,
@@ -147,6 +154,8 @@ function Card({
   const loc = useLocation()
   const name = displayAddress(item)
   const rows = facts(item)
+  const featured = loc.pathname === '/'
+  if (featured && category(item) === 'Land') rows.unshift('Land')
   return (
     <article
       className={'idxCard' + (lit ? ' idxCardLit' : '')}
@@ -160,7 +169,7 @@ function Card({
         className="idxOpen"
         to={detailLink(item.id)}
         onClick={() => rememberPosition(loc.key)}
-        state={{ back: loc.pathname + loc.search, originKey: loc.key }}
+        state={{ back: featured ? '/#featured' : loc.pathname + loc.search, originKey: loc.key }}
       >
         <div className="idxPhoto">
           <Cover item={item} eager={eager} />
@@ -179,6 +188,76 @@ function Card({
     </article>
   )
 }
+export function FeaturedListings({ data }: { data: FeaturedResult }) {
+  const loc = useLocation()
+  const rail = useRef<HTMLDivElement>(null)
+  const [edges, setEdges] = useState({ prev: false, next: false })
+  useEffect(() => {
+    const el = rail.current!
+    const measure = () => {
+      const prev = el.scrollLeft > 1
+      const next = el.scrollWidth - el.clientWidth - el.scrollLeft > 1
+      setEdges((old) => (old.prev === prev && old.next === next ? old : { prev, next }))
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    el.addEventListener('scroll', measure, { passive: true })
+    if (lastPosition?.key === loc.key && lastPosition.featured !== undefined) {
+      el.scrollTo({ left: lastPosition.featured, behavior: 'instant' })
+      window.scrollTo({ top: lastPosition.top, behavior: 'instant' })
+    } else if (loc.hash === '#featured') el.closest('section')?.scrollIntoView({ behavior: 'instant' })
+    measure()
+    return () => {
+      observer.disconnect()
+      el.removeEventListener('scroll', measure)
+    }
+  }, [loc.key, loc.hash])
+  const move = (direction: number) => {
+    const el = rail.current!
+    const first = el.children[0],
+      second = el.children[1]
+    if (!second) return
+    const step = second.getBoundingClientRect().left - first.getBoundingClientRect().left
+    el.scrollBy({
+      left: step * direction,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    })
+  }
+  return (
+    <section className="wrap idxPage idxFeatured" id="featured" aria-labelledby="featured-title">
+      <div className="row">
+        <h2 id="featured-title">Featured listings</h2>
+        {(edges.prev || edges.next) && (
+          <div className="idxFeaturedNav">
+            <button
+              type="button"
+              aria-label="Previous featured listing"
+              disabled={!edges.prev}
+              onClick={() => move(-1)}
+            >
+              <ArrowLeft size={18} />
+            </button>
+            <button
+              type="button"
+              aria-label="Next featured listing"
+              disabled={!edges.next}
+              onClick={() => move(1)}
+            >
+              <ArrowRight size={18} />
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="idxFeaturedRail" ref={rail}>
+        {data.items.map((item) => (
+          <Card key={item.id} item={item} icon={data.config.officialIcon} />
+        ))}
+      </div>
+      <Credit data={data} />
+    </section>
+  )
+}
+
 function Gallery({ item }: { item: Listing }) {
   const [position, show] = useState(0),
     [expanded, expand] = useState(false)
@@ -259,7 +338,11 @@ function Detail({ id }: { id: string }) {
   const { state } = useLocation()
   const navigate = useNavigate()
   const back =
-    typeof state?.back === 'string' && /^\/(buy|invest|saved)(\?|$)/.test(state.back) ? state.back : '/buy'
+    state?.back === '/#featured'
+      ? state.back
+      : typeof state?.back === 'string' && /^\/(buy|invest|saved)(\?|$)/.test(state.back)
+        ? state.back
+        : '/buy'
   const { data, error, retry } = useIdx<ListingResult>('listing/' + id)
   const [copied, copy] = useState('')
   useEffect(() => {
@@ -299,7 +382,11 @@ function Detail({ id }: { id: string }) {
           }}
         >
           <ArrowLeft size={17} />
-          {back.startsWith('/saved') ? 'Saved homes' : 'Back to search'}
+          {back === '/#featured'
+            ? 'Featured listings'
+            : back.startsWith('/saved')
+              ? 'Saved homes'
+              : 'Back to search'}
         </Link>
         {item && (
           <>

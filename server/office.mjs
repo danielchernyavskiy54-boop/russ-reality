@@ -23,6 +23,7 @@ import { openStore, inventory, overview, change, Problem, check } from './store.
 import { base as siteOrigin } from '../src/data.ts'
 import { passkeyService, readCookie, setCookie } from './passkeys.mjs'
 import { idxSite } from './idx-site.mjs'
+import { featuredListings, visibleFeatured, saveFeatured } from './idx-featured.mjs'
 import { demandRefresh } from './idx-demand.mjs'
 
 const ttl = 60 * 60 * 1000
@@ -159,7 +160,8 @@ export function officeServer(
         const ip = String(req.headers['cf-connecting-ip'] || 'local').slice(0, 48)
         const path = req.url
         check(req.method === 'GET' || req.method === 'POST', 'Unsupported method.', 405)
-        if (path.startsWith('/api/idx/')) return idx.handle(req, res, allow, ip, send, origin)
+        if (path.startsWith('/api/idx/'))
+          return idx.handle(req, res, allow, ip, send, origin, (items) => visibleFeatured(db, items))
         if (req.method === 'GET' && path === '/api/preview') {
           allow('p' + ip, 180)
           return send(200, inventory(db))
@@ -205,6 +207,11 @@ export function officeServer(
                 : undefined,
             })
           check(actor, 'Sign in to open the office.', 401)
+          if (path === '/api/office/idx-featured') {
+            allow('idx-featured:' + actor, 24)
+            const data = idx.featured()
+            return send(200, { ...data, ...featuredListings(db, data.items) })
+          }
           if (path === '/api/office/idx-status') {
             allow('idx-status:' + actor, 12)
             return send(200, idx.status())
@@ -319,6 +326,11 @@ export function officeServer(
         }
         const input = await body(req)
         check(sessions.get(key)?.until > Date.now(), 'Session expired.', 401)
+        if (path === '/api/office/idx-featured') {
+          allow('idx-featured:' + actor, 24)
+          const data = idx.featured()
+          return send(200, { ...data, ...saveFeatured(db, actor, data.items, input) })
+        }
         if (path === '/api/office/scout/trace') {
           allow('trace:' + actor, 24)
           const result = await officeTrace(clientDb, traces, actor, input)
