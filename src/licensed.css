@@ -799,8 +799,8 @@ body:has(.idxScaleMap[aria-expanded='true']) {
   padding: 7px 16px;
   min-height: 40px;
 }
-.idxDetail .idxCredit {
-  margin-block: 16px 24px;
+.idxDetail .idxBack {
+  padding-bottom: 24px;
 }
 .idxListing {
   display: grid;
@@ -827,11 +827,10 @@ body:has(.idxScaleMap[aria-expanded='true']) {
 .idxSummary .eyebrow {
   margin-bottom: 14px;
 }
-.idxSummary .idxAttribution {
-  padding-block: 17px;
-  border-block: 1px solid var(--rule);
-}
 .idxNext {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
   display: grid;
   gap: 15px;
   justify-items: start;
@@ -1069,11 +1068,8 @@ body:has(.idxScaleMap[aria-expanded='true']) {
     grid-row: auto;
     grid-column: auto;
   }
-  .idxDetail .idxCredit {
-    margin: 14px 0;
-  }
   .idxDetail .idxBack {
-    padding-top: 14px;
+    padding-block: 14px 18px;
     gap: 12px;
     font-size: 14px;
   }

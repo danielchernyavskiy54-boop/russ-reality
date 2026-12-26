@@ -1,5 +1,6 @@
 import { budget, kinds, priorities, type Buyer } from './buyer.ts'
-import type { Listing } from './idxSearch.ts'
+import { category, type Listing } from './idxSearch.ts'
+import { money, number } from './data.ts'
 
 // Send only search criteria to this site. Income, savings, rates and private answers stay in the tab.
 export function planSearch(buyer: Buyer) {
@@ -32,4 +33,31 @@ export function displayedLocation(h: Listing) {
   const where = [h.city, h.state].filter(Boolean).join(', ') + (h.zip ? ' ' + h.zip : '')
   const name = h.address || h.street
   return name && !name.toLowerCase().includes(h.city.toLowerCase()) ? name + ', ' + where : name || where
+}
+
+export function facts(h: Listing) {
+  const parts: string[] = []
+  if (h.beds) parts.push(h.beds + (h.beds === 1 ? ' bed' : ' beds'))
+  if (h.fullBaths) parts.push(h.fullBaths + (h.fullBaths === 1 ? ' full bath' : ' full baths'))
+  if (h.halfBaths) parts.push(h.halfBaths + (h.halfBaths === 1 ? ' half bath' : ' half baths'))
+  if (h.acres) parts.push(number(h.acres) + (h.acres === 1 ? ' acre' : ' acres'))
+  return parts
+}
+
+export function cardSummary(item: Listing, featured: boolean) {
+  const price = money(item.price)
+  const location = displayedLocation(item)
+  const rows = facts(item)
+  if (featured && category(item) === 'Land') rows.unshift('Land')
+  const details = rows.slice(0, 3).join(' · ')
+  if (!featured) return { price, location, details }
+
+  // Grid rules 10 and 22–24 and SOMO §18.3: minimal linked previews only.
+  // Leave room for the missing-photo label and drop whole fields instead of
+  // clipping a street name or altering a price. Details keep every field.
+  const fits = (where: string, info: string) =>
+    ['Photo unavailable', price, where, info].join(' ').length <= 200
+  const where = fits(location, '') ? location : fits(item.city, '') ? item.city : 'View property'
+  if (!fits(where, '')) return { price: '', location: 'View property', details: '' }
+  return { price, location: where, details: fits(where, details) ? details : '' }
 }

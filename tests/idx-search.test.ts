@@ -13,8 +13,44 @@ import {
   type Listing,
 } from '../src/idxSearch.ts'
 import { areaBox, areaFilter, parseArea, traceArea } from '../src/idxArea.ts'
-import { monthlyDues, planSearch } from '../src/idxFlow.ts'
+import { cardSummary, monthlyDues, planSearch } from '../src/idxFlow.ts'
 import { kinds, priorities, newBuyer } from '../src/buyer.ts'
+
+test('homepage thumbnails keep only short, complete listing facts and the price', () => {
+  const home = {
+    price: 275000,
+    city: 'Ozark',
+    address: '123 Example Ln',
+    state: 'MO',
+    zip: '65721',
+    type: 'Residential',
+    beds: 3,
+    fullBaths: 2,
+    halfBaths: 1,
+    acres: 0.25,
+  } as Listing
+  assert.deepEqual(cardSummary(home, true), {
+    price: '$275,000',
+    location: '123 Example Ln, Ozark, MO 65721',
+    details: '3 beds · 2 full baths · 1 half bath',
+  })
+  const lot = { price: 45000, city: 'Nixa', type: 'Land', acres: 1 } as Listing
+  assert.equal(cardSummary(lot, true).details, 'Land · 1 acre')
+  assert.equal(cardSummary(lot, false).details, '1 acre')
+  const long = { ...home, address: '123 ' + 'Example '.repeat(26) + 'Rd' }
+  assert.equal(cardSummary(long, true).location, home.city)
+  assert.ok(cardSummary(long, false).location.includes(long.address))
+  assert.equal(cardSummary({ ...home, address: 'A'.repeat(130) }, true).details, '')
+  for (const address of ['A'.repeat(131), 'X'.repeat(201), '🏡'.repeat(120)]) {
+    for (const city of [home.city, 'Y'.repeat(220)]) {
+      const preview = cardSummary({ ...home, address, city }, true)
+      assert.ok(
+        ['Photo unavailable', preview.price, preview.location, preview.details].join(' ').length <= 200,
+      )
+      assert.equal(preview.price, '$275,000')
+    }
+  }
+})
 
 test('default map fits Springfield and its neighbors at phone and desktop ratios', () => {
   for (const [w, h] of [
