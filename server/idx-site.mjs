@@ -23,6 +23,7 @@ import {
 } from '../src/idxSearch.ts'
 import { areaFilter, parseArea } from '../src/idxArea.ts'
 
+const featuredPath = '/api/idx/featured'
 const opaque = (value) => createHash('sha256').update(value).digest('hex').slice(0, 24)
 const unavailable = () => new Problem(503, 'Listings are being updated. Please try again shortly.')
 const missing = () => new Problem(404, 'This property is no longer available here.')
@@ -142,6 +143,12 @@ function project({ key, data }) {
   return {
     id,
     key,
+    // The local feed retains the primary agent's name, not an agent ID.
+    // Match both fields exactly and keep the identity out of public records.
+    isRuss:
+      validText(v.listingAgent) &&
+      v.listingAgent.trim().toLowerCase() === 'ruslan prisyazhnyuk' &&
+      v.firm.trim().toLowerCase() === 'the agency real estate',
     entry,
     extra,
     kind,
@@ -463,6 +470,13 @@ export function idxSite(file, requestRefresh) {
       const path = url.pathname
       const meta = { refresh, config: display, serverTime: Date.now() }
       const q = url.searchParams
+      if (path === featuredPath && !url.search) {
+        const items = cached.rows
+          .filter((r) => r.isRuss)
+          .sort((a, b) => b.date - a.date || a.id.localeCompare(b.id))
+          .map((r) => home(db, r))
+        return { json: { ...meta, items } }
+      }
       if (path === '/api/idx/locations') {
         return { json: { ...meta, choices: locations(cached.rows, q) } }
       }
@@ -490,7 +504,29 @@ export function idxSite(file, requestRefresh) {
       db.exec('ROLLBACK')
     }
   }
-  function handle(req, res, allow, ip, send, origin) {
+  function verifyCurrent() {
+    // A revoked record or cutoff wins even if the previous read ran long.
+    if (
+      !currentRefresh(catalog) ||
+      cached.revision !== catalog.prepare('SELECT revision FROM display_version WHERE id=1').get().revision
+    )
+      throw unavailable()
+  }
+  // The authenticated editor also starts from the live display projection.
+  // Reading preferences in the office must not trigger a provider refresh.
+  function featured() {
+    try {
+      open()
+      const { json } = read({ pathname: featuredPath })
+      verifyCurrent()
+      return json
+    } catch (error) {
+      if (error instanceof Problem) throw error
+      reset()
+      throw unavailable()
+    }
+  }
+  function handle(req, res, allow, ip, send, origin, selectFeatured) {
     res.setHeader('Cloudflare-CDN-Cache-Control', 'no-store')
     res.setHeader('Cache-Control', 'private, no-store, max-age=0')
     res.setHeader('X-Robots-Tag', 'noindex, noarchive, nosnippet, noimageindex')
@@ -519,16 +555,14 @@ export function idxSite(file, requestRefresh) {
       if (
         onDemand &&
         requestRefresh &&
-        (url.pathname === '/api/idx/search' || /^\/api\/idx\/listing\/[a-f0-9]{24}$/.test(url.pathname))
+        (url.pathname === '/api/idx/search' ||
+          (url.pathname === featuredPath && !url.search) ||
+          /^\/api\/idx\/listing\/[a-f0-9]{24}$/.test(url.pathname))
       )
         requestRefresh(catalog)
       const result = read(url)
-      // A revoked record or cutoff wins even if the previous read ran long.
-      if (
-        !currentRefresh(catalog) ||
-        cached.revision !== catalog.prepare('SELECT revision FROM display_version WHERE id=1').get().revision
-      )
-        throw unavailable()
+      if (url.pathname === featuredPath) result.json.items = selectFeatured(result.json.items)
+      verifyCurrent()
       if (result.photo) return sendFile(res, result.photo.bytes, result.photo.contentType)
       return send(200, result.json)
     } catch (e) {
@@ -559,5 +593,5 @@ export function idxSite(file, requestRefresh) {
       return { state: 'unavailable' }
     }
   }
-  return { handle, status, close: reset }
+  return { handle, status, featured, close: reset }
 }

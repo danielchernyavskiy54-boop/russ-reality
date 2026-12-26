@@ -1,5 +1,6 @@
 import { licensed } from '../staging'
 import { IdxStatus } from './IdxStatus'
+import { IdxFeatured } from './IdxFeatured'
 import { prepareJpeg } from './prepareJpeg'
 import { useEffect, useState, type FormEvent } from 'react'
 import {
@@ -256,7 +257,10 @@ export function Listings({ focus }: { focus: string }) {
         </div>
       </div>
       {mode === 'For sale' ? (
-        <IdxStatus />
+        <>
+          <IdxFeatured />
+          <IdxStatus />
+        </>
       ) : mode === 'Featured homes' ? (
         <>
           <section className="rr-card">

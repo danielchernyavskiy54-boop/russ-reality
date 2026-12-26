@@ -5,6 +5,45 @@ import { sample, fixture } from './fixtures/idx-site.mjs'
 import { sync } from '../server/idx.mjs'
 import { mapHomes } from '../src/idxSearch.ts'
 
+test('featured records use the exact primary agent and firm and the same visibility and photo gates as search', async (t) => {
+  const russ = (n) => ({
+    ...sample(n),
+    ListAgentFullName: 'Ruslan Prisyazhnyuk',
+    ListOfficeName: 'The Agency Real Estate',
+  })
+  const f = await fixture([
+    russ(5),
+    { ...russ(0), ListOfficeName: 'the agency real estate', ListAgentFullName: 'RUSLAN PRISYAZHNYUK' },
+    { ...russ(1), ListAgentFullName: 'Ruslan Prisyazhnyuk Jr' },
+    { ...russ(2), ListOfficeName: 'The Agency Real Estate West' },
+    { ...russ(3), ListAgentFullName: '' },
+    { ...russ(4), PropertyType: 'Residential Lease' },
+    { ...russ(6), MlgCanView: false },
+    { ...russ(7), InternetEntireListingDisplayYN: false },
+    { ...russ(8), StandardStatus: 'Pending' },
+    { ...russ(9), MlgCanUse: ['VOW'] },
+  ])
+  t.after(f.close)
+  assert.equal((await fetch(f.base + '/api/idx/featured')).status, 403)
+  assert.equal((await f.get('featured?staff=1')).status, 404)
+  const response = await f.get('featured')
+  assert.match(response.headers.get('cache-control'), /no-store/)
+  const page = await response.json()
+  assert.deepEqual(
+    page.items.map((h) => h.number),
+    ['10000', '10005'],
+  )
+  assert.doesNotMatch(JSON.stringify(page), /prisyazhnyuk|listingAgent|isRuss|DO-NOT-PUBLISH|media\.mlsgrid/i)
+  const pic = page.items[0].photos[0]
+  assert.equal((await fetch(f.base + pic)).status, 200)
+  f.db.exec('DELETE FROM gallery')
+  assert.deepEqual((await (await f.get('featured')).json()).items[0].photos, [])
+  f.db.exec('UPDATE replication SET started=started-43200000')
+  assert.equal((await f.get('featured')).status, 503)
+  writeFileSync(f.file, JSON.stringify({ ...f.config, enabled: false }))
+  assert.equal((await f.get('featured')).status, 503)
+})
+
 test('local suggestions include only public sale towns and ZIPs and respect withdrawal and shutdown', async (t) => {
   const rows = [
     sample(0),
@@ -282,7 +321,7 @@ test('only an opted-in search or detail can wake the independent writer, once in
   await f.get(data.items[0].photos[0].slice('/api/idx/'.length))
   assert.equal((await f.get('search', { origin: 'https://bad.invalid' })).status, 403)
   assert.equal(calls, 0)
-  await Promise.all([query(), query(), query(), f.get('listing/' + data.items[0].id)])
+  await Promise.all([f.get('featured'), query(), query(), f.get('listing/' + data.items[0].id)])
   assert.equal(calls, 1)
   when += 15 * 60000
   await f.get('listing/' + data.items[0].id)

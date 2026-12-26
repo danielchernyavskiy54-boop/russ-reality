@@ -7,6 +7,9 @@ import { tmpdir } from 'node:os'
 import { resetAccount } from '../scripts/reset-office.mjs'
 import { openStore } from '../server/store.mjs'
 import { officeServer } from '../server/office.mjs'
+import { idxSite } from '../server/idx-site.mjs'
+import { sample, fixture } from './fixtures/idx-site.mjs'
+import { sync } from '../server/idx.mjs'
 
 const origin = 'https://russrealty417.com'
 const rpID = new URL(origin).hostname
@@ -69,13 +72,22 @@ function device() {
     },
   }
 }
-async function setup(t, path = ':memory:') {
+async function setup(t, path = ':memory:', idxFile) {
   const db = openStore(path)
   const servers = []
   let base
   async function start(activeCodes = codes) {
     servers.at(-1)?.close()
-    const server = officeServer(db, origin, activeCodes)
+    const server = officeServer(
+      db,
+      origin,
+      activeCodes,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      idxSite(idxFile),
+    )
     servers.push(server)
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
     base = 'http://127.0.0.1:' + server.address().port + '/api/office'
@@ -149,6 +161,77 @@ async function setup(t, path = ':memory:') {
   }
   return { browser, start, db, endpoint: base }
 }
+test('featured preferences are office-only, reject conflicting edits and never alter search or MLS facts', async (t) => {
+  const russ = (n) => ({
+    ...sample(n),
+    ListAgentFullName: 'Ruslan Prisyazhnyuk',
+    ListOfficeName: 'The Agency Real Estate',
+  })
+  const f = await fixture([russ(0), russ(1), russ(5), sample(2)])
+  t.after(f.close)
+  const { browser, endpoint, db } = await setup(t, undefined, f.file)
+  const staff = browser()
+  const path = 'idx-featured'
+  const publicGet = async (route = 'featured') => {
+    const res = await fetch(endpoint.replace('/office', '/idx/') + route, {
+      headers: { 'X-Russ-Search': '1' },
+    })
+    assert.equal(res.status, 200)
+    return res.json()
+  }
+  await staff.get('/' + path, 401)
+  await staff.post(path, {}, 401)
+  await staff.login(await staff.enroll('Russ'))
+  const original = await staff.get('/' + path)
+  const ids = (data) => data.items.map((h) => h.id)
+  const [a, b, c] = ids(original)
+  assert.equal(original.items.length, 3)
+  const other = ids(await publicGet('search')).find((id) => !ids(original).includes(id))
+  assert.ok(other)
+  const edit = { revision: 0, order: [c, a, b], hidden: [a] }
+  await staff.post(path, edit, 403, 'https://example.invalid')
+  await staff.post(path, { ...edit, price: 1 }, 400)
+  await staff.post(path, { ...edit, order: [a, a, b] }, 400)
+  await staff.post(path, { ...edit, order: [c, other, b] }, 409)
+  await staff.post(path, { ...edit, hidden: [other] }, 400)
+  const saved = await staff.post(path, edit)
+  assert.equal(saved.revision, 1)
+  assert.deepEqual(ids(saved), edit.order)
+  await staff.post(path, edit, 409)
+  const visible = await publicGet()
+  assert.deepEqual(ids(visible), [c, b])
+  assert.ok(!('hidden' in visible || 'revision' in visible))
+  assert.deepEqual((await staff.get('/' + path)).hidden, [a])
+  assert.equal((await publicGet('search')).items.length, 4)
+  assert.equal((await publicGet('listing/' + a)).item.price, russ(0).ListPrice)
+  const prefs = db.prepare('SELECT preferences FROM idx_featured').get().preferences
+  assert.deepEqual(JSON.parse(prefs), { order: edit.order, hidden: [a] })
+  await staff.post(path, { ...edit, revision: 1, hidden: [a, b, c] })
+  assert.deepEqual(ids(await publicGet()), [])
+  await staff.post(path, { ...edit, revision: 2, hidden: [] })
+  const changes = [{ ...russ(5), MlgCanView: false }, { ...russ(0), ListPrice: 240000 }, russ(8)]
+  await sync(
+    f.db,
+    async () => ({
+      value: changes.map((item, i) => ({
+        ...item,
+        ModificationTimestamp: new Date(Date.UTC(2025, 2, 1) + i * 1000).toISOString(),
+      })),
+    }),
+    { queuePhotos: true },
+  )
+  const updated = await publicGet()
+  assert.deepEqual(ids(updated).slice(0, 2), [a, b])
+  assert.equal(updated.items[0].price, 240000)
+  assert.equal(updated.items.length, 3)
+  assert.ok(!ids(updated).includes(c))
+  await staff.post(path, { ...edit, revision: 3 }, 409)
+  f.db.exec("UPDATE replication SET state='reseed'")
+  await staff.get('/' + path, 503)
+  await staff.post(path, { ...edit, revision: 3 }, 503)
+  assert.equal(db.prepare('SELECT revision FROM idx_featured').get().revision, 3)
+})
+
 test('testimonial writes require the office session and origin, public reads omit drafts and approval details', async (t) => {
   const { browser, endpoint } = await setup(t)
   const guest = browser()

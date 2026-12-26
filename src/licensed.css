@@ -1240,6 +1240,68 @@ body:has(.idxScaleMap[aria-expanded='true']) {
     padding: 0 8px;
   }
 }
+.idxFeatured {
+  padding-top: clamp(38px, 4.5vw, 82px);
+  scroll-margin-top: var(--bar);
+}
+.idxFeatured .row {
+  gap: 8px;
+  margin-bottom: clamp(18px, 2vw, 32px);
+}
+.idxFeaturedNav {
+  display: flex;
+  gap: 6px;
+}
+.idxFeaturedNav button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+}
+.idxFeaturedNav button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.idxFeaturedNav button:not(:disabled):hover {
+  border-color: currentColor;
+}
+.idxFeaturedRail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 48px) / 3);
+  gap: 24px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding-block: 4px;
+}
+.idxFeaturedRail::-webkit-scrollbar {
+  display: none;
+}
+.idxFeaturedRail .idxCard {
+  scroll-snap-align: start;
+}
+.idxFeaturedRail .idxOpen:focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 1020px) {
+  .idxFeaturedRail {
+    grid-auto-columns: calc((100% - 20px) / 2);
+    gap: 20px;
+  }
+}
+@media (max-width: 700px) {
+  .idxFeatured .row h2 {
+    font-size: clamp(24px, 7.2vw, 38px);
+  }
+  .idxFeaturedRail {
+    grid-auto-columns: 100%;
+    gap: 14px;
+  }
+}
 .idxShortcuts {
   padding-block: clamp(36px, 5vw, 72px);
 }

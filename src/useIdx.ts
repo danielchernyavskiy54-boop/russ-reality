@@ -2,6 +2,14 @@ import { useEffect, useState } from 'react'
 import { gridDisclosure, localMark } from './idxDisclosure'
 import type { ResponseMeta } from './idxSearch'
 
+export function remainingDisplayTime(data: ResponseMeta, start: number) {
+  const elapsed = Math.max(0, Date.now() - start)
+  const left = Date.parse(data.refresh.refreshBefore || '') - data.serverTime - elapsed
+  if (!(left > 0 && left <= 43200000) || !localMark(data.config.officialIcon)) throw Error()
+  gridDisclosure(data.config, data.refresh, data.serverTime)
+  return left
+}
+
 type State<T> = { path: string; data?: T; error?: number }
 export function useIdx<T extends ResponseMeta>(path: string) {
   const [state, set] = useState<State<T>>({ path: '' })
@@ -29,10 +37,7 @@ export function useIdx<T extends ResponseMeta>(path: string) {
           return
         }
         const data: T = await response.json()
-        const elapsed = Math.max(0, Date.now() - start)
-        const left = Date.parse(data.refresh.refreshBefore || '') - data.serverTime - elapsed
-        if (!(left > 0 && left <= 43200000) || !localMark(data.config.officialIcon)) throw Error()
-        gridDisclosure(data.config, data.refresh, data.serverTime)
+        const left = remainingDisplayTime(data, start)
         if (controller.signal.aborted) return
         loadedAt = Date.now()
         set({ path, data })
