@@ -23,7 +23,7 @@ import { RateNote, PaymentSources } from './CostSources'
 import { citiesForGuides } from './guides'
 import { ClientVoices } from './ClientVoices'
 import { LocationInput } from './LocationInput'
-import { FeaturedListings, Disclosure } from './LicensedBrowse'
+import { FeaturedListings } from './LicensedBrowse'
 import { useIdx } from './useIdx'
 import type { FeaturedResult } from './idxSearch'
 export function LocationList() {
@@ -407,11 +407,6 @@ export function HomePage() {
           </Link>
         </div>
       </section>
-      {featured && (
-        <div className="idxPage">
-          <Disclosure data={featured} />
-        </div>
-      )}
     </>
   )
 }

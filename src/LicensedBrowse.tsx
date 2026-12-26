@@ -22,9 +22,8 @@ import { Modal, Save, savedContext } from './ui'
 import { IdxDisclosure, IdxListingSource } from './ListingSource'
 import { useIdx } from './useIdx'
 import { areaBox, parseArea } from './idxArea'
-import { displayedLocation, monthlyDues, planSearch } from './idxFlow'
+import { cardSummary, displayedLocation, facts, monthlyDues, planSearch } from './idxFlow'
 import {
-  category,
   displayAddress,
   type FeaturedResult,
   perPage,
@@ -64,7 +63,7 @@ function Credit({ data }: { data: ResponseMeta }) {
     </aside>
   )
 }
-export function Disclosure({ data }: { data: ResponseMeta }) {
+function Disclosure({ data }: { data: ResponseMeta }) {
   return (
     <div className="idxLegal">
       <IdxDisclosure config={data.config} serverTime={data.serverTime} refresh={data.refresh} />
@@ -101,15 +100,17 @@ function Status({ code, retry }: { code?: number; retry: () => void }) {
     </div>
   )
 }
-function facts(h: Listing) {
-  const parts: string[] = []
-  if (h.beds) parts.push(h.beds + (h.beds === 1 ? ' bed' : ' beds'))
-  if (h.fullBaths) parts.push(h.fullBaths + (h.fullBaths === 1 ? ' full bath' : ' full baths'))
-  if (h.halfBaths) parts.push(h.halfBaths + (h.halfBaths === 1 ? ' half bath' : ' half baths'))
-  if (h.acres) parts.push(number(h.acres) + (h.acres === 1 ? ' acre' : ' acres'))
-  return parts
-}
-function Cover({ item, position = 0, eager = false }: { item: Listing; position?: number; eager?: boolean }) {
+function Cover({
+  item,
+  position = 0,
+  eager = false,
+  decorative = false,
+}: {
+  item: Listing
+  position?: number
+  eager?: boolean
+  decorative?: boolean
+}) {
   const url = item.photos[position]
   const [bad, failed] = useState('')
   return !url || url === bad ? (
@@ -119,7 +120,7 @@ function Cover({ item, position = 0, eager = false }: { item: Listing; position?
     </div>
   ) : (
     <img
-      alt={displayAddress(item) + ' · Photo ' + (position + 1)}
+      alt={decorative ? '' : displayAddress(item) + ' · Photo ' + (position + 1)}
       src={url}
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
@@ -152,10 +153,9 @@ function Card({
   hover?: (id: string) => void
 }) {
   const loc = useLocation()
-  const name = displayAddress(item)
-  const rows = facts(item)
   const featured = loc.pathname === '/'
-  if (featured && category(item) === 'Land') rows.unshift('Land')
+  const { price, location, details } = cardSummary(item, featured)
+  const name = featured ? location : displayAddress(item)
   return (
     <article
       className={'idxCard' + (lit ? ' idxCardLit' : '')}
@@ -172,19 +172,19 @@ function Card({
         state={{ back: featured ? '/#featured' : loc.pathname + loc.search, originKey: loc.key }}
       >
         <div className="idxPhoto">
-          <Cover item={item} eager={eager} />
+          <Cover item={item} eager={eager} decorative={featured} />
         </div>
         <div className="idxCardBody">
           <div className="idxPrice">
-            {money(item.price)}
+            {price}
             <ArrowRight size={19} />
           </div>
-          <h3>{displayedLocation(item)}</h3>
-          {rows.length > 0 && <div className="idxFacts">{rows.slice(0, 3).join(' · ')}</div>}
+          <h3>{location}</h3>
+          {details && <div className="idxFacts">{details}</div>}
         </div>
       </Link>
       <Save h={{ id: item.id, name }} />
-      <IdxListingSource attribution={item} officialIcon={icon} />
+      {!featured && <IdxListingSource attribution={item} officialIcon={icon} />}
     </article>
   )
 }
@@ -253,7 +253,6 @@ export function FeaturedListings({ data }: { data: FeaturedResult }) {
           <Card key={item.id} item={item} icon={data.config.officialIcon} />
         ))}
       </div>
-      <Credit data={data} />
     </section>
   )
 }
@@ -402,7 +401,6 @@ function Detail({ id }: { id: string }) {
         <Status code={error} retry={retry} />
       ) : (
         <>
-          <Credit data={data} />
           <div className="idxListing">
             <div className="idxVisual">
               <Gallery item={item} />
@@ -412,7 +410,6 @@ function Detail({ id }: { id: string }) {
               <h1>{money(item.price)}</h1>
               <h2>{displayedLocation(item)}</h2>
               {facts(item).length > 0 && <p className="idxFacts">{facts(item).join(' · ')}</p>}
-              <IdxListingSource attribution={item} officialIcon={data.config.officialIcon} />
               <div className="idxNext">
                 <strong>Questions about this property?</strong>
                 <Link className="btn ink" to={'/contact?topic=Showing&listing=' + item.id}>
