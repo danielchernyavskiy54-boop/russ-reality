@@ -10,11 +10,13 @@ import {
   BriefcaseBusiness,
   Plus,
   MapPin,
+  Handshake,
 } from 'lucide-react'
 import { licensed } from '../staging'
 import { money, photo, homes } from '../data'
 import { useDesk, Avatar, Quick, NoRows, type Filter } from './shared'
 import { dueSites } from './scouting'
+import { dueNow } from './partners'
 import { agenda, moneyMonths, usd, stamp, when, shortDate, isActive, type Activity, type Lead } from './model'
 
 function Attention({ p, item }: { p: Lead; item?: Activity }) {
@@ -166,6 +168,31 @@ export function Today() {
   const rows = [
     ...replies.map((p) => <Attention key={'p' + p.id} p={p} />),
     ...tasks.map(({ item, p }) => <Attention key={'a' + item.id} p={p} item={item} />),
+    ...(data.partners || [])
+      .filter((p) => p.replyDue || dueNow(p, today) || p.delivery === 'Uncertain')
+      .map((p) => (
+        <button
+          className="rr-event"
+          key={'partner' + p.id}
+          onClick={() => go('Partners', 'All', String(p.id))}
+        >
+          <span className="rr-datebox">
+            <Handshake />
+          </span>
+          <span>
+            <b>{p.name}</b>
+            <small>
+              Partner ·{' '}
+              {p.delivery === 'Uncertain'
+                ? 'Check sent email'
+                : p.replyDue
+                  ? 'Needs reply'
+                  : 'Follow up ' + when(p.due, today)}
+            </small>
+          </span>
+          <ChevronRight />
+        </button>
+      )),
     ...dueSites(data.sites || [], today).map((s) => (
       <button key={'s' + s.id} className="rr-event" onClick={() => open({ kind: 'site', draft: s })}>
         <span className="rr-datebox">

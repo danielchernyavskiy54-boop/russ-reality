@@ -13,11 +13,13 @@ import type { CountyIndex } from './county'
 import type { Home } from '../data'
 import type { Testimonial } from '../testimonials'
 import type { ScoutDraft, Site } from './scouting'
-export const tabs = ['Today', 'Leads', 'Listings', 'Scout', 'Reports', 'Testimonials'] as const
+import type { Partner } from './partners'
+export const tabs = ['Today', 'Leads', 'Listings', 'Scout', 'Partners', 'Reports', 'Testimonials'] as const
 export type Tab = (typeof tabs)[number]
 export type Filter = 'All' | 'Replies' | 'Due' | 'Appointments' | 'Active' | 'Closed' | 'Lost' | 'Archived'
 export type Panel =
-  | { kind: 'account' | 'search' | 'new' }
+  | { kind: 'account' | 'search' }
+  | { kind: 'new'; referral?: Partner }
   | { kind: 'spend'; source?: string; campaign?: string }
   | { kind: 'lead'; id: number; edit?: Deal }
   | {
@@ -29,6 +31,7 @@ export type Panel =
     }
   | { kind: 'story'; deal: number }
   | { kind: 'testimonial'; entry: Testimonial }
+  | { kind: 'partner'; entry?: Partner }
   | { kind: 'feature' }
 export type Controls = {
   data: Workspace

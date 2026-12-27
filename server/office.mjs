@@ -25,6 +25,9 @@ import { passkeyService, readCookie, setCookie } from './passkeys.mjs'
 import { idxSite } from './idx-site.mjs'
 import { featuredListings, visibleFeatured, saveFeatured } from './idx-featured.mjs'
 import { demandRefresh } from './idx-demand.mjs'
+import { changePartner, partnerDetail } from './partners.mjs'
+import { mailStatus, partnerMailActions, recoverInterrupted } from './partner-mail.mjs'
+import { connectMail, partnerClient } from './partner-client.mjs'
 
 const ttl = 60 * 60 * 1000
 const aerials = new Map(
@@ -95,7 +98,10 @@ export function officeServer(
   maps = mapClient(),
   traces = traceClient(),
   idx = idxSite(),
+  mail = partnerClient(),
 ) {
+  recoverInterrupted(clientDb)
+  const partnerMail = partnerMailActions(clientDb, mail)
   const sessions = new Map()
   const rates = new Map()
   function allow(id, limit) {
@@ -113,6 +119,7 @@ export function officeServer(
   const workspace = (session, result = overview(db, session.actor)) => ({
     ...result,
     ...deskData(clientDb, session.actor),
+    partnerMailbox: mailStatus(clientDb, mail, session.actor),
     canReviewPhoto: photos.available(),
     expires: session.until,
     security: keys.view(session),
@@ -207,6 +214,11 @@ export function officeServer(
                 : undefined,
             })
           check(actor, 'Sign in to open the office.', 401)
+          const partner = path.match(/^\/api\/office\/partners\/(\d{1,12})$/)
+          if (partner) {
+            allow('partner-read:' + actor, 100)
+            return send(200, partnerDetail(clientDb, actor, Number(partner[1])))
+          }
           if (path === '/api/office/idx-featured') {
             allow('idx-featured:' + actor, 24)
             const data = idx.featured()
@@ -326,6 +338,22 @@ export function officeServer(
         }
         const input = await body(req)
         check(sessions.get(key)?.until > Date.now(), 'Session expired.', 401)
+        if (path.startsWith('/api/office/partners/')) {
+          const action = path.slice('/api/office/partners/'.length)
+          const active = () => sessions.get(key)?.until > Date.now()
+          if (['connect', 'authorize', 'disconnect'].includes(action)) {
+            allow('partner-connect:' + actor, 6)
+            const result = await connectMail(session, mail, action, input)
+            check(active(), 'Session expired.', 401)
+            if (action === 'connect') return send(200, result)
+          } else if (['check', 'review', 'send', 'reconcile'].includes(action)) {
+            allow('partner-mail:' + actor + action, action === 'check' ? 6 : 12)
+            const result = await partnerMail(session, action, input, active)
+            check(active(), 'Session expired.', 401)
+            if (action === 'review') return send(200, result)
+          } else changePartner(clientDb, actor, action, input)
+          return send(200, workspace(session))
+        }
         if (path === '/api/office/idx-featured') {
           allow('idx-featured:' + actor, 24)
           const data = idx.featured()

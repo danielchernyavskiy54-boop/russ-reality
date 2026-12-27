@@ -8,7 +8,13 @@ export async function officeRequest<T>(action: string, body?: object): Promise<T
     cache: 'no-store',
     credentials: 'same-origin',
     signal: AbortSignal.timeout(
-      modelRequest ? 105000 : body instanceof Blob || action === 'scout/map' ? 45000 : 12000,
+      modelRequest
+        ? 105000
+        : action.startsWith('partners/')
+          ? 69000
+          : body instanceof Blob || action === 'scout/map'
+            ? 45000
+            : 12000,
     ),
     ...(body === undefined
       ? {}

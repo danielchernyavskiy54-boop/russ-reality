@@ -19,6 +19,7 @@
     "@simplewebauthn/server": "14.2.1",
     "@turf/bbox-clip": "^7.5.1",
     "@turf/boolean-point-in-polygon": "^7.5.1",
+    "html-to-text": "10.0.1",
     "jpeg-js": "0.4.4",
     "lucide-react": "^0.468.0",
     "maplibre-gl": "6.23.0",

@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { randomUUID, createHash, ECDH } from 'node:crypto'
 import { check, transact, topics } from './store.mjs'
+import { installPartners, partnerList } from './partners.mjs'
 import { stages, intents, sides, sources, tasks, touches, dayOf, dotloopUrl } from '../src/desk/model.ts'
 import { steps, sameView } from '../src/desk/scouting.ts'
 import { forgetScoutContact, installResearch, savedSites, saveResearch } from './scout.mjs'
@@ -67,6 +68,7 @@ export function clients(path = ':memory:') {
            (position IS NOT NULL AND position > 0 AND approvedBy IS NOT NULL AND approvedAt IS NOT NULL))
   ) STRICT`)
   installResearch(db)
+  installPartners(db)
   return db
 }
 const id = (db, table, i) => {
@@ -276,6 +278,7 @@ export function deskData(db, actor) {
   const emailOn = !!db.prepare('SELECT emailOn FROM alerts WHERE actor=?').get(actor)?.emailOn
   return {
     sites: savedSites(db),
+    partners: partnerList(db, actor),
     people: db.prepare('SELECT * FROM people ORDER BY id DESC').all(),
     deals: db
       .prepare(

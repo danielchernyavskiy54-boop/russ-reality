@@ -13,6 +13,7 @@ import {
   Settings2,
   MapPinned,
   MessageSquareQuote,
+  Handshake,
 } from 'lucide-react'
 import { Brand } from '../ui'
 import { homes, type Home } from '../data'
@@ -43,13 +44,15 @@ import { Reports, SpendSheet } from './Reports'
 import { Scout, SiteSheet } from './Scout'
 import { matchesSite } from './scouting'
 import { Testimonials, TestimonialSheet } from './Testimonials'
-const icons = [PanelsTopLeft, Users, House, MapPinned, ChartNoAxesCombined, MessageSquareQuote]
+import { Partners, PartnerEditor, matchesPartner } from './Partners'
+const icons = [PanelsTopLeft, Users, House, MapPinned, Handshake, ChartNoAxesCombined, MessageSquareQuote]
 
 function Find() {
   const [q, set] = useState('')
   const { people, show, go, open, data } = useDesk()
   const sites = q.trim() ? (data.sites || []).filter((s) => matchesSite(s, q)).slice(0, 8) : []
   const matched = people.filter((p) => matchesContact(p, q)).slice(0, 12)
+  const partners = q.trim() ? (data.partners || []).filter((p) => matchesPartner(p, q)).slice(0, 8) : []
   const properties =
     !licensed && q.trim()
       ? homes.filter((h) => [h.city, h.zip, h.name].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
@@ -59,8 +62,8 @@ function Find() {
       <input
         data-start
         type="search"
-        aria-label="Search leads, homes or sites"
-        placeholder="Name, phone, email, property or site"
+        aria-label="Search leads, partners, homes or sites"
+        placeholder="Name, business, email, phone or property"
         value={q}
         onChange={(e) => set(e.target.value)}
       />
@@ -118,7 +121,22 @@ function Find() {
           ))}
         </div>
       )}
-      {!matched.length && !properties.length && !sites.length && (
+      {partners.length > 0 && (
+        <div>
+          <h3>Partners</h3>
+          {partners.map((p) => (
+            <button key={p.id} className="rr-hit" onClick={() => go('Partners', 'All', String(p.id))}>
+              <Handshake />
+              <span>
+                {p.name}
+                <small>{p.email}</small>
+              </span>
+              <ChevronRight />
+            </button>
+          ))}
+        </div>
+      )}
+      {!matched.length && !properties.length && !sites.length && !partners.length && (
         <NoRows title={q ? 'No matches' : 'No leads yet'} />
       )}
     </Sheet>
@@ -131,8 +149,17 @@ export function Dashboard(props: Controls) {
   const scoutLink = params.get('tab') === 'scout'
   const testimonialLink = params.get('tab') === 'testimonials'
   const listingsLink = params.get('tab') === 'listings'
+  const partnerLink = params.get('tab') === 'partners' || params.get('state')?.startsWith('partners-')
   const [tab, select] = useState<Tab>(
-    scoutLink ? 'Scout' : testimonialLink ? 'Testimonials' : listingsLink ? 'Listings' : 'Today',
+    partnerLink
+      ? 'Partners'
+      : scoutLink
+        ? 'Scout'
+        : testimonialLink
+          ? 'Testimonials'
+          : listingsLink
+            ? 'Listings'
+            : 'Today',
   )
   const [filter, choose] = useState<Filter>('All')
   const [focus, highlight] = useState(
@@ -159,6 +186,7 @@ export function Dashboard(props: Controls) {
   const people = useMemo(() => peopleView(data), [data])
   const byId = useMemo(() => new Map(people.map((p) => [p.id, p])), [people])
   const replies = people.filter((p) => p.unanswered).length
+  const partnerReplies = data.partners?.filter((p) => p.replyDue).length || 0
   const open = (p: Panel | null) => {
     dismiss()
     display(p)
@@ -169,11 +197,14 @@ export function Dashboard(props: Controls) {
       (scoutLink && where !== 'Scout') ||
       testimonialLink ||
       listingsLink ||
+      partnerLink ||
+      where === 'Partners' ||
       where === 'Testimonials' ||
       where === 'Listings'
     ) {
       const next = new URLSearchParams(params)
       if (where === 'Listings') next.set('tab', 'listings')
+      else if (where === 'Partners') next.set('tab', 'partners')
       else if (where === 'Testimonials') next.set('tab', 'testimonials')
       else next.delete('tab')
       if (scoutLink && ['map', 'trace', 'owners', 'next', 'find', 'saved'].includes(next.get('view') || ''))
@@ -203,7 +234,13 @@ export function Dashboard(props: Controls) {
   }, [notice])
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (!tool && !panel && e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey)) {
+      if (
+        !tool &&
+        !panel &&
+        !document.querySelector('dialog[open]') &&
+        e.key.toLowerCase() === 'k' &&
+        (e.metaKey || e.ctrlKey)
+      ) {
         e.preventDefault()
         open({ kind: 'search' })
       }
@@ -245,6 +282,9 @@ export function Dashboard(props: Controls) {
                     t
                   )}
                   {t === 'Leads' && replies > 0 && <span className="rr-replies">{replies}</span>}
+                  {t === 'Partners' && partnerReplies > 0 && (
+                    <span className="rr-replies">{partnerReplies}</span>
+                  )}
                 </button>
               )
             })}
@@ -270,18 +310,22 @@ export function Dashboard(props: Controls) {
           <div className="rr-toolbar">
             <button
               className="rr-find"
-              aria-label="Search leads, homes or sites"
+              aria-label="Search leads, partners, homes or sites"
               onClick={() => open({ kind: 'search' })}
             >
               <Search />
-              <span>Search leads, homes or sites</span>
+              <span>Search the office</span>
               <kbd>{/Mac|iPad|iPhone/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd>
             </button>
             <button className="rr-btn rr-calc" aria-label="Calculator" onClick={() => tools()}>
               <Calculator />
               <span>Calculator</span>
             </button>
-            {tab === 'Testimonials' ? (
+            {tab === 'Partners' ? (
+              <button className="rr-btn gold" onClick={() => open({ kind: 'partner' })}>
+                <Plus /> Add partner
+              </button>
+            ) : tab === 'Testimonials' ? (
               data.testimonials.some((t) => t.position !== null) && (
                 <a className="rr-btn" href="/#testimonials" target="_blank" rel="noreferrer">
                   View on site <ArrowUpRight aria-hidden />
@@ -316,6 +360,8 @@ export function Dashboard(props: Controls) {
               <Scout key={scoutView} focus={focus} />
             ) : tab === 'Testimonials' ? (
               <Testimonials />
+            ) : tab === 'Partners' ? (
+              <Partners key={focus} focus={focus} />
             ) : (
               <Reports />
             )}
@@ -332,6 +378,7 @@ export function Dashboard(props: Controls) {
         {panel?.kind === 'feature' && <FeatureSheet />}
         {panel?.kind === 'story' && <StorySheet id={panel.deal} />}
         {panel?.kind === 'testimonial' && <TestimonialSheet entry={panel.entry} />}
+        {panel?.kind === 'partner' && <PartnerEditor entry={panel.entry} />}
         {panel?.kind === 'spend' && <SpendSheet source={panel.source} campaign={panel.campaign} />}
         {(panel?.kind === 'new' || panel?.kind === 'lead') && (
           <PersonSheet
@@ -339,6 +386,7 @@ export function Dashboard(props: Controls) {
             person={panel.kind === 'lead' ? byId.get(panel.id) : undefined}
             initial={panel.kind === 'lead' ? panel.edit : undefined}
             adding={panel.kind === 'new'}
+            referral={panel.kind === 'new' ? panel.referral : undefined}
           />
         )}
         {notice && !panel && (

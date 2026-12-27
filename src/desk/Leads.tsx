@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import type { Partner } from './partners'
 import {
   Plus,
   GripVertical,
@@ -259,7 +260,7 @@ export function Leads({ filter, choose }: { filter: Filter; choose: (f: Filter) 
   )
 }
 
-function DetailsForm({ person, back }: { person?: Lead; back: () => void }) {
+function DetailsForm({ person, back, referral }: { person?: Lead; back: () => void; referral?: Partner }) {
   const { busy, save, show, open } = useDesk()
   // Freeze the revision with the form. A refresh in another tab must not rebase an old edit.
   const [prior] = useState(person)
@@ -279,6 +280,7 @@ function DetailsForm({ person, back }: { person?: Lead; back: () => void }) {
   return (
     <form onSubmit={submit}>
       <fieldset disabled={busy}>
+        {referral && <p>Referred by {referral.name}</p>}
         <label>
           Full name
           <input
@@ -328,7 +330,13 @@ function DetailsForm({ person, back }: { person?: Lead; back: () => void }) {
           </label>
           <label>
             Campaign
-            <input name="campaign" placeholder="Optional" maxLength={60} defaultValue={prior?.campaign} />
+            <input
+              name="campaign"
+              placeholder="Optional"
+              maxLength={60}
+              defaultValue={prior?.campaign ?? referral?.campaign}
+              readOnly={!!referral}
+            />
           </label>
         </div>
         {!prior && (
@@ -563,10 +571,12 @@ export function PersonSheet({
   person: p,
   initial,
   adding,
+  referral,
 }: {
   person?: Lead
   initial?: Deal
   adding: boolean
+  referral?: Partner
 }) {
   const { open, dismiss } = useDesk()
   const [edit, set] = useState<Deal | 'new' | 'profile' | null>(initial ?? null)
@@ -578,7 +588,7 @@ export function PersonSheet({
   if (adding)
     return (
       <Sheet title="Add lead">
-        <DetailsForm back={() => open(null)} />
+        <DetailsForm back={() => open(null)} referral={referral} />
       </Sheet>
     )
   if (!p)

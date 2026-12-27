@@ -666,3 +666,37 @@ test('map records, aerials and saved sites require a valid office session', asyn
   await russ.get('/scout', 401)
   await russ.get('/scout/turtle-2020.jpg', 401)
 })
+
+test('Partners requires a passkey, keeps drafts per writer and cannot send through the alert channel', async (t) => {
+  const { browser } = await setup(t)
+  const danny = browser(),
+    russ = browser()
+  const action = 'partners/add'
+  const entry = { name: 'Fixture office', email: 'example@example.invalid', guide: 'buy-and-sell' }
+  await danny.post(action, entry, 401)
+  await danny.get('/partners/1', 401)
+  await danny.post('partners/send', { id: 1 }, 401)
+  const key = await danny.enroll('Danny')
+  await danny.login(key)
+  await danny.post(action, entry, 403, 'https://other.invalid')
+  const created = await danny.post(action, entry)
+  assert.equal(created.partnerMailbox.enabled, false)
+  assert.equal(created.people.length, 0)
+  const first = created.partners[0]
+  const draft = await danny.post('partners/draft', {
+    id: first.id,
+    revision: first.revision,
+    subject: 'For review',
+    body: 'Draft body',
+  })
+  const current = { id: first.id, revision: draft.partners[0].revision }
+  assert.equal((await danny.get('/partners/' + first.id)).draft.body, 'Draft body')
+  await danny.post('partners/review', current, 409)
+  await danny.post('partners/send', { ...current, token: 'no-review' }, 409)
+  await danny.post('partners/authorize', { code: 'invalid', state: 'invalid' }, 409)
+  await russ.login(await russ.enroll('Russ'))
+  const other = await russ.get('/partners/' + first.id)
+  assert.equal(other.draft, null)
+  assert.ok(!JSON.stringify(await russ.get()).includes('Draft body'))
+  assert.equal((await russ.get()).partners[0].sent, 0)
+})

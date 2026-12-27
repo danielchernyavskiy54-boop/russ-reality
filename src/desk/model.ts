@@ -2,6 +2,7 @@ import type { PreviewRow } from '../Inventory'
 import type { Testimonial } from '../testimonials'
 import type { Security } from '../OfficeAccess'
 import type { Site } from './scouting'
+import type { Partner, PartnerMailbox } from './partners'
 export const stages = [
   'New',
   'Contacted',
@@ -121,6 +122,8 @@ export type CRM = {
 }
 export type Workspace = CRM & {
   actor: string
+  partners: Partner[]
+  partnerMailbox: PartnerMailbox
   testimonials: Testimonial[]
   expires: number
   security: Security

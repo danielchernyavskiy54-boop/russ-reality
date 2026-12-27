@@ -93,6 +93,8 @@ Use the selected account’s new private file for setup. A database restore can 
 
 ### Storage and alerts
 
+**[Partners](PARTNERS.md)** at [the office](https://russrealty417.com/admin?tab=partners) keeps business outreach separate from leads. Save an introduction, review a single message, check for replies and link referrals to deals. The Gmail connection is separate from alerts. Sending is disabled by default.
+
 The office stores each manually entered dotloop shortcut in `clients.sqlite` by deal and staff account. It accepts only HTTPS links to numeric loop pages on dotloop.com, never document, signature or invitation URLs. The office makes no dotloop API calls. No inquiry, MLS information, commission or other deal content is sent. A future API integration requires [application approval](https://info.dotloop.com/developers), [agreement review](https://www.dotloop.com/api-license-agreement/) and authorization by the subscriber. Confirm allowed uses and retention before enabling it.
 
 Keep `$RUSS_ROOT/private/` owner-only. Auth, legacy samples and demo placement are in `office.sqlite`. Real contacts, permission receipts, events, deals, spending, stories, testimonials and photos are in `clients.sqlite`. Back up both with SQLite online backup and verify integrity. Protect backups like the originals. Stop both user services before restoring. Never copy the production data to a test environment. A database restore may revive previously removed credentials, subscriptions or quotes. Review access and published content before restarting.
