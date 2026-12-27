@@ -19,31 +19,22 @@ import {
 const decisions = [
   {
     label: 'Pricing',
-    image: 'home-1',
-    alt: 'Illustrative home and front drive',
-    title: 'Which sales help set your price?',
-    copy: 'Start with nearby homes that sold recently. Even on the same street, a finished basement, a larger lot or a new roof can change what a buyer will pay.',
-    ask: 'Which home is most like mine, and what did it sell for?',
+    title: 'What sold on your street?',
+    copy: 'I start with nearby homes that actually sold. Then I look at the differences. A finished basement or a bigger lot can make the house next door a poor comparison.',
     link: '/contact?topic=Valuation',
     action: 'Request a pricing review',
   },
   {
-    label: 'Listing prep',
-    image: 'kitchen',
-    alt: 'Illustrative kitchen with a large island',
-    title: 'What will buyers see first?',
-    copy: 'Walk from the curb to the kitchen. What would you photograph first? Make a list of the updates a photo can’t show, like new wiring or a new furnace.',
-    ask: 'What’s worth fixing before photos, and what can wait?',
+    label: 'Repairs',
+    title: 'What’s worth fixing?',
+    copy: 'Before you spend money on new counters, let’s look at the roof, the furnace and anything that might come up in an inspection. I’ll help you decide what to fix and what to leave for the buyer.',
     link: '/insights/prepare-to-sell',
     action: 'Prepare for listing photos',
   },
   {
     label: 'Offers',
-    image: 'home-5',
-    alt: 'Illustrative covered patio at twilight',
-    title: 'Is the higher offer better?',
-    copy: 'A higher offer can leave you with less if the buyer asks you to cover repairs or closing costs. Compare what you’d keep, then check each buyer’s financing, inspection terms and closing date.',
-    ask: 'How much would I have for my next home, and when?',
+    title: 'Which offer leaves you more?',
+    copy: 'I’ll put the offers side by side and subtract what each buyer wants you to pay for repairs or closing costs. Then we’ll compare financing, inspections and the dates you’d hand over the keys.',
     link: '#proceeds',
     action: 'Compare two offers',
   },
@@ -52,10 +43,9 @@ function SellingDecisions() {
   const [selected, choose] = useState(0)
   const item = decisions[selected]
   return (
-    <section className="wrap section salesStory">
-      <div className="salesPanel">
-        <div className="eyebrow">Working with Russ</div>
-        <h2>From pricing to offers</h2>
+    <section className="wrap salesStory">
+      <div>
+        <h2>How I’d sell your home</h2>
         <div className="saleOptions" role="group" aria-label="Topics for sellers">
           {decisions.map((d, i) => (
             <button key={d.label} aria-pressed={i === selected} onClick={() => choose(i)}>
@@ -63,20 +53,13 @@ function SellingDecisions() {
             </button>
           ))}
         </div>
-        <div className="sellerDecision" aria-live="polite">
-          <h3>{item.title}</h3>
-          <p>{item.copy}</p>
-          <div className="talkPoint">
-            <small>Ask Russ</small>
-            {item.ask}
-          </div>
-          <Link className="lineLink" to={item.link}>
-            {item.action} <ArrowRight size={16} />
-          </Link>
-        </div>
       </div>
-      <div className="storyImage">
-        <img key={item.image} src={'/assets/' + item.image + '.jpg'} alt={item.alt} loading="lazy" />
+      <div className="sellerDecision" aria-live="polite">
+        <h3>{item.title}</h3>
+        <p>{item.copy}</p>
+        <Link className="lineLink" to={item.link}>
+          {item.action} <ArrowRight size={16} />
+        </Link>
       </div>
     </section>
   )
@@ -86,20 +69,13 @@ export function Sell() {
   return (
     <>
       <section className="saleHero night">
-        <img
-          src="/assets/home-3.jpg"
-          alt="Illustrative farmhouse with a wide front porch"
-          fetchPriority="high"
-        />
         <div className="wrap">
-          <div className="eyebrow">Sell with Russ</div>
           <h1>
-            What could your
-            <br /> home <em>sell for?</em>
+            What could your home <em>sell for?</em>
           </h1>
           <p>
-            Selling in Southwest Missouri? Prepare for a pricing review with Russ, or compare two offers to
-            see what you’d keep at closing.
+            Build a selling plan, then ask me for a personal pricing review. I’ll compare your home with
+            recent sales nearby.
           </p>
           <div className="actions">
             <Link className="btn gold" to="/valuation">
@@ -120,11 +96,10 @@ export function Sell() {
       <SellingDecisions />
       <section className="saleBlock" id="proceeds">
         <div className="wrap section">
-          <div className="eyebrow">Seller proceeds calculator</div>
-          <h2>What could you keep?</h2>
+          <h2>What will you walk away with?</h2>
           <p>
-            Enter a sale price. We’ll subtract your debts on the property and the cost of selling. Enter zero
-            for anything that doesn’t apply.
+            Enter a sale price and what you still owe. The calculator subtracts your selling costs and loan
+            payoff. Enter zero for anything that doesn’t apply.
           </p>
           <Proceeds />
         </div>
@@ -151,9 +126,9 @@ export function Sell() {
               <ChevronDown size={18} />
             </summary>
             <p>
-              Russ can compare your home with nearby homes that sold recently. Size, lot, condition and
-              updates all matter. Bring dates and receipts for major work. The calculator above uses your
-              price. It can’t tell you what the home is worth.
+              I’ll compare your home with recent sales nearby and look at its size, lot, condition and
+              updates. Dates and receipts for major work help. The calculator uses a price you enter. It
+              doesn’t value your home.
             </p>
             <Link className="lineLink" to="/valuation">
               Prepare for a pricing review
@@ -179,9 +154,8 @@ export function Sell() {
               <ChevronDown size={18} />
             </summary>
             <p>
-              Walk through the home with Russ. Flag safety issues and overdue maintenance first. Before
-              spending money on paint or finishes, ask what buyers are likely to notice and how long the work
-              would take.
+              Start with safety issues and overdue maintenance. If you’re deciding whether to repaint or
+              replace finishes, I can walk through with you before you get bids.
             </p>
             <Link className="lineLink" to="/insights/prepare-to-sell">
               Prepare for listing photos

@@ -111,7 +111,7 @@ export function Header() {
     }
   }, [panel])
   return (
-    <header ref={ref} className={loc.pathname === '/' ? 'over' : ''}>
+    <header ref={ref}>
       <div className="bar wrap">
         <Brand />
         <nav className="desk">{links(mainLinks)}</nav>
@@ -120,9 +120,9 @@ export function Header() {
             <Heart size={22} fill={ids.length ? 'currentColor' : 'none'} />
             {!!ids.length && <b>{ids.length}</b>}
           </NavLink>
-          <Link className="btn gold talk" aria-label="Talk to Russ" to="/contact">
+          <Link className="btn gold talk" aria-label="Ask Russ" to="/contact">
             <Phone size={16} />
-            Talk to Russ
+            Ask Russ
           </Link>
           <button
             className="burger icon"
@@ -166,7 +166,7 @@ export function Header() {
                 ])}
               </div>
               <Link className="btn gold" to="/contact">
-                <Phone size={17} /> Talk to Russ
+                <Phone size={17} /> Ask Russ
               </Link>
             </div>
           </nav>

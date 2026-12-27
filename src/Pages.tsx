@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import { ArrowUpRight, ArrowRight } from 'lucide-react'
 import { Market } from './Resources'
-import { Intro, Split, Brand } from './ui'
+import { Intro, Split } from './ui'
 import { Missing } from './Browse'
 import { citiesForGuides, paymentGuide } from './guides'
 import { useJourney } from './Journey'
@@ -96,53 +96,49 @@ export function Sold() {
 }
 export function About() {
   return (
-    <div className="wrap page">
-      <div className="contact aboutRuss">
-        <div className="identity night">
-          <Brand />
-          <p>Real Estate. Real Results.</p>
-        </div>
+    <div className="wrap page aboutRuss">
+      <article className="russLetter">
         <div>
-          <Intro tag="The Agency Real Estate" title="Meet Russ">
-            <p>Ruslan Prisyazhnyuk · Southwest Missouri real estate agent</p>
-          </Intro>
+          <h1>
+            Meet <em>Russ</em>
+          </h1>
           <p>
-            I started my first business at just 19 years old. In the years that followed, I grew a company
-            that generated millions of dollars in revenue and developed a passion for real estate investing.
+            Ruslan Prisyazhnyuk
+            <br />
+            <a href="https://yourpropertyagency.com">The Agency Real Estate</a>
           </p>
-          <p>
-            I began purchasing residential and commercial properties, turning them into rentals and building a
-            portfolio of my own. That experience taught me how to recognize opportunities, evaluate risk and
-            understand what makes a property worth owning.
-          </p>
-          <p>
-            Today, I help people across Southwest Missouri buy, sell and invest in real estate through The
-            Agency Real Estate.
-          </p>
-          <p>
-            When we walk through a property together, I’ll tell you what I like about it, what concerns me and
-            what I’d want to know before putting my own money into it.
-          </p>
-          <p>
-            <strong>And if I think you’re better off walking away, I’ll tell you that, too.</strong>
-          </p>
-          <div className="stack">
-            <a href="tel:+14175015311">417-501-5311</a>
-            <a href="mailto:russ@yourpropertyagency.com">russ@yourpropertyagency.com</a>
-          </div>
-          <div className="actions">
-            <Link className="btn ink" to="/contact">
-              Talk to Russ
-            </Link>
-            <a className="lineLink" href="https://yourpropertyagency.com">
-              Visit the brokerage
-            </a>
-          </div>
         </div>
-      </div>
+        <div className="russStory">
+          <p>
+            When we walk through a home together, I’ll tell you what I like, what concerns me and what I’d
+            want to know before putting my own money into it.
+          </p>
+          <p className="russPullquote">
+            And if I think you’re better off walking away, I’ll tell you that, too.
+          </p>
+          <p>
+            I started my first business at 19. Over the years, I grew a company that generated millions of
+            dollars in revenue. I also bought residential and commercial properties and turned them into
+            rentals.
+          </p>
+          <p>
+            Owning rentals changed how I look at a house. A new kitchen might catch your eye, but if the roof
+            is due for replacement, I’d want to know what that costs before we make an offer.
+          </p>
+          <p>
+            Today I help people buy, sell and invest across Southwest Missouri through The Agency Real Estate.
+          </p>
+        </div>
+        <div className="russDetails">
+          <a href="tel:+14175015311">417-501-5311</a>
+          <a href="mailto:russ@yourpropertyagency.com">russ@yourpropertyagency.com</a>
+          <Link className="btn ink" to="/contact">
+            Ask Russ <ArrowRight size={16} />
+          </Link>
+        </div>
+      </article>
       <ClientVoices />
       <div className="discovery">
-        <h3>Start with a plan</h3>
         <Link className="lineLink" to="/plan">
           Plan a purchase <ArrowRight size={15} />
         </Link>
@@ -153,6 +149,7 @@ export function About() {
     </div>
   )
 }
+
 const categories = ['All', ...new Set(articles.map((a) => a.category))]
 const spotlight = ['250k-monthly-payment', 'buy-and-sell', 'springfield-buyer-guide']
 function GuideList({ items }: { items: typeof articles }) {
