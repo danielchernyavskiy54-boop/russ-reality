@@ -2,11 +2,11 @@
   margin-bottom: clamp(48px, 6vw, 100px);
   border-block: 1px solid var(--rule);
 }
-.aboutRuss + .cv-wrap {
+.aboutRuss > .cv-wrap {
   width: 100%;
   margin-block: clamp(36px, 5vw, 74px) 0;
 }
-.aboutRuss + .cv-wrap + .discovery {
+.aboutRuss > .cv-wrap + .discovery {
   margin-top: 0;
   border-top: none;
 }

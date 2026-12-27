@@ -1,28 +1,3 @@
-.buyerTools a {
-  text-wrap: balance;
-  line-height: 1.2;
-  gap: 6px;
-  padding-inline: 6px;
-  font-size: 0.91rem;
-}
-.buyerTools .planTool {
-  background: linear-gradient(115deg, #f4d89f, #d6b577);
-  color: #191a15;
-  border-color: #ead099;
-}
-.buyerTools .planTool svg {
-  color: inherit;
-}
-.buyerTools .planTool:is(:hover, :focus-visible) {
-  background: #fae0a9;
-  outline-color: white;
-}
-.meetRuss {
-  align-items: center;
-}
-.meetRuss .actions {
-  margin-bottom: 0;
-}
 .cityLinks .row a {
   flex-shrink: 0;
 }
@@ -310,22 +285,11 @@ main:has(.steps, .planWelcome) {
   padding-top: 64px;
 }
 @media (max-width: 980px) {
-  .buyerTools a {
-    font-size: 0.855rem;
-    padding-inline: 4px;
-  }
   .nextPlan {
     gap: 36px;
   }
 }
 @media (max-width: 740px) {
-  .buyerTools a {
-    padding: 10px 5px;
-    min-height: 82px;
-  }
-  .buyerTools {
-    gap: 7px;
-  }
   .cityLinks .row {
     align-items: flex-end;
   }
@@ -379,10 +343,6 @@ main:has(.steps, .planWelcome) {
   }
 }
 @media (max-width: 380px) {
-  .buyerTools a {
-    font-size: 0.76rem;
-    padding-inline: 2px;
-  }
   .steps h1 {
     font-size: 2.25rem;
   }

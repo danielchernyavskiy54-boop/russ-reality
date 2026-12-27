@@ -254,8 +254,7 @@ footer,
 footer p {
   color: #d6d7ce;
 }
-.night .eyebrow,
-.hero .eyebrow {
+.night .eyebrow {
   color: var(--gold);
 }
 .skip {
@@ -271,11 +270,6 @@ footer p {
 header {
   position: relative;
   z-index: 5;
-}
-header.over {
-  position: absolute;
-  inset: 0 0 auto;
-  background: linear-gradient(#080b0d99, transparent);
 }
 .bar {
   height: var(--bar);
@@ -399,45 +393,175 @@ footer a:hover {
   overflow: auto;
   border-radius: 0;
 }
-.hero {
+.homeIntro {
+  text-align: center;
+  padding-block: clamp(32px, 3.8vw, 68px) clamp(14px, 1.5vw, 30px);
+  border-bottom: 1px solid var(--rule);
+}
+.homeIntro h1 {
+  font-size: clamp(3rem, 5vw, 5.4rem);
+  line-height: 1.04;
+}
+.homeIntro em,
+.russLetter em {
+  color: #805e28;
+}
+.homeSearch {
   position: relative;
-  background: #131915;
-  color: white;
-
-  isolation: isolate;
-}
-.backdrop,
-.backdrop:after,
-.backdrop img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.backdrop {
-  z-index: -1;
-  overflow: hidden;
-  animation: fade 0.6s;
-}
-.backdrop:after {
-  content: '';
-  background:
-    linear-gradient(90deg, rgba(6, 11, 10, 0.77), rgba(8, 11, 9, 0.43) 36%, transparent 65%),
-    linear-gradient(#080b0f6b, transparent 44%, #080b0b12 68%, #080b09b0);
-}
-.backdrop img {
-  object-position: 62% 50%;
-}
-.heroInner {
-  min-height: clamp(565px, 73svh, 870px);
   display: flex;
   align-items: center;
-  position: relative;
-  padding-block: calc(var(--bar) + 54px) 80px;
+  gap: 12px;
+  width: min(100%, 730px);
+  margin: clamp(20px, 2vw, 32px) auto 9px;
+  padding: 7px 7px 7px 20px;
+  border: 1px solid #c8c4b8;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 4px 14px #4735100d;
+  color: var(--mute);
 }
-.heroCopy {
+.homeSearch:focus-within {
+  border-color: var(--bronze);
+  box-shadow: 0 0 0 2px #dec18b85;
+}
+.homeSearch input {
+  flex: 1;
+  min-height: 44px;
+  border: none;
+  padding: 0;
+  outline: none;
+  color: var(--ink);
+  background: transparent;
+  font-size: 1.1rem;
+}
+.homeSearch input::placeholder {
+  color: var(--mute);
+}
+.homeSearch input::-webkit-calendar-picker-indicator {
+  display: none;
+}
+.homeSearch .btn {
+  min-height: 50px;
+}
+.buyerTools,
+.buyerTools a,
+.homeSellerLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+}
+.buyerTools {
+  --tool-gap: clamp(20px, 3vw, 44px);
+  gap: var(--tool-gap);
+  font-weight: 560;
+  font-size: 0.96rem;
+}
+.buyerTools a {
   position: relative;
-  animation: enter 0.7s;
+  line-height: 1.35;
+}
+.buyerTools a + a::before {
+  content: '';
+  position: absolute;
+  right: calc(100% + (var(--tool-gap) - 3px) / 2);
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #af8a4e;
+}
+.homeSellerLink {
+  width: fit-content;
+  margin-inline: auto;
+  gap: 7px;
+  color: #775620;
+  font-weight: 550;
+  font-size: 0.94rem;
+}
+:is(.buyerTools a, .homeSellerLink):hover {
+  color: var(--bronze);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.demoLabel {
+  display: block;
+}
+@media (max-width: 830px) {
+  .homeIntro em {
+    display: block;
+  }
+  .homeIntro h1 {
+    font-size: clamp(2.2rem, 10.4vw, 3.6rem);
+  }
+}
+@media (max-width: 580px) {
+  .homeIntro {
+    padding-block: 26px 10px;
+  }
+  .homeSearch {
+    padding: 5px 5px 5px 12px;
+    gap: 7px;
+    margin: 18px auto 7px;
+  }
+  .homeSearch input {
+    font-size: 1rem;
+  }
+  .homeSearch .btn {
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 0.9rem;
+  }
+  .homeSearch button svg {
+    display: none;
+  }
+  .buyerTools {
+    width: 100%;
+    --tool-gap: 14px;
+    font-size: clamp(0.8125rem, 3.35vw, 0.95rem);
+    letter-spacing: -0.018em;
+    text-wrap: balance;
+  }
+  .homeSellerLink {
+    font-size: 0.875rem;
+  }
+}
+@media (max-width: 385px) {
+  .homeSearch > svg {
+    display: none;
+  }
+  .homeSearch .btn {
+    padding-inline: 9px;
+  }
+  .buyerTools {
+    display: grid;
+    grid-template-columns: 1fr 0.8fr 1fr;
+    font-size: 0.875rem;
+    text-wrap: wrap;
+  }
+}
+@media (max-width: 345px) {
+  .homeSearch button span span {
+    display: none;
+  }
+}
+@media (max-width: 700px) and (max-height: 760px) {
+  .homeIntro {
+    padding-block: 15px 3px;
+  }
+  .homeIntro h1 {
+    font-size: clamp(2rem, 10.2vw, 2.65rem);
+  }
+  .homeSearch {
+    margin-block: 12px 2px;
+  }
+}
+@media (min-width: 701px) and (max-height: 840px) {
+  .homeIntro {
+    padding-block: 26px 8px;
+  }
+  .homeSearch {
+    margin-block: 16px 4px;
+  }
 }
 .featured {
   padding-top: clamp(46px, 4.5vw, 90px);
@@ -534,7 +658,6 @@ footer a:hover {
   height: 18px;
 }
 .split,
-.duo,
 .info,
 .contact,
 .calcGrid {
@@ -562,20 +685,6 @@ footer a:hover {
 }
 .split.reverse img {
   order: 2;
-}
-.duo {
-  padding-block: clamp(42px, 6vw, 105px);
-  align-items: stretch;
-}
-.duo > div:first-child {
-  padding-right: 12%;
-  border-right: 1px solid var(--rule);
-}
-.duo > div + div {
-  padding-left: 12%;
-}
-.duo h2 {
-  font-size: clamp(2.05rem, 3vw, 3.2rem);
 }
 .article small {
   display: block;
@@ -1098,17 +1207,6 @@ progress::-webkit-progress-value {
 .step p {
   margin-bottom: 0;
 }
-.identity {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 360px;
-  border-radius: 10px;
-}
-.identity p {
-  margin-bottom: 0;
-}
 .sheet {
   min-width: 0;
 }
@@ -1154,21 +1252,10 @@ progress::-webkit-progress-value {
 @media (min-width: 960px) and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     .split,
-    .cards .article,
-    .duo {
+    .cards .article {
       animation: enter linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 22%;
-    }
-    .backdrop img {
-      animation: drift linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 90vh;
-    }
-    @keyframes drift {
-      to {
-        transform: translateY(8%);
-      }
     }
   }
 }
@@ -1282,7 +1369,6 @@ progress::-webkit-progress-value {
     display: none;
   }
   .cards,
-  .duo,
   .split,
   .info,
   .contact {
@@ -1301,14 +1387,6 @@ progress::-webkit-progress-value {
   }
   .split > div {
     padding: 30px 24px;
-  }
-  .duo > div:first-child {
-    padding: 0 0 25px;
-    border: 0;
-    border-bottom: 1px solid var(--rule);
-  }
-  .duo > div + div {
-    padding-left: 0;
   }
   h1 {
     font-size: 3.35rem;
@@ -1370,9 +1448,6 @@ progress::-webkit-progress-value {
   }
   .summary button {
     padding: 12px;
-  }
-  .contact .identity {
-    min-height: 245px;
   }
   .legal {
     flex-direction: column;
@@ -1453,49 +1528,6 @@ progress::-webkit-progress-value {
     scroll-behavior: auto !important;
   }
 }
-
-.hero h1 {
-  font-size: clamp(4rem, 6.55vw, 7.5rem);
-  line-height: 0.98;
-  letter-spacing: -0.047em;
-  text-wrap: initial;
-}
-.hero em {
-  color: #f4d8a5;
-  font-size: 0.93em;
-}
-.heroCopy {
-  max-width: 100%;
-}
-.homeSearch,
-.buyerTools {
-  width: min(100%, 550px);
-}
-.homeSearch {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  background: white;
-  box-shadow: 0 6px 24px #0002;
-  color: #333b35;
-  border-radius: 9px;
-  padding: 7px 7px 7px 20px;
-  margin: 35px 0 14px;
-}
-.homeSearch input {
-  padding: 0;
-  min-height: 46px;
-  flex: 1;
-  border: none;
-  background: transparent;
-}
-.homeSearch input::placeholder {
-  color: #64675f;
-}
-.homeSearch input::-webkit-calendar-picker-indicator {
-  display: none !important;
-}
-.homeSearch,
 .idxQuery {
   position: relative;
 }
@@ -1542,49 +1574,6 @@ progress::-webkit-progress-value {
   font-size: 0.86rem;
   color: #515650;
 }
-.homeSearch .btn {
-  padding-inline: 20px;
-}
-.buyerTools {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-.buyerTools a {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 56px;
-  padding: 10px;
-  border: 1px solid #eac98da6;
-  border-radius: 9px;
-  background: #101510b8;
-  backdrop-filter: blur(8px);
-  text-align: center;
-  font-size: 0.94rem;
-  font-weight: 650;
-  line-height: 1.25;
-}
-.buyerTools svg {
-  color: #f1ce91;
-}
-.buyerTools a:hover,
-.buyerTools a:focus-visible {
-  border-color: #f1ce91;
-  background: #27261df2;
-  outline-color: #f4d8a5;
-}
-.demoLabel {
-  position: absolute;
-  right: 0;
-  bottom: 18px;
-  color: #ffffffd6;
-  font-size: 0.78rem;
-}
-.homePlan .split img {
-  width: 100%;
-}
 .talk {
   background: none;
   color: #fff;
@@ -1593,22 +1582,7 @@ progress::-webkit-progress-value {
 .talk:hover {
   background: #fff2;
 }
-.hero .backdrop:after {
-  background:
-    linear-gradient(90deg, #080c0cd1, #0c101254 46%, transparent 70%),
-    linear-gradient(#080b0f7a, transparent 48%, #09090754 88%, #0909079e);
-}
 @media (max-width: 980px) {
-  .heroInner {
-    min-height: 580px;
-  }
-  .hero h1 {
-    font-size: 8.2vw;
-  }
-  .homeSearch,
-  .buyerTools {
-    max-width: 480px;
-  }
   .featured .cards {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1621,46 +1595,6 @@ progress::-webkit-progress-value {
   }
 }
 @media (max-width: 740px) {
-  .heroInner {
-    min-height: clamp(505px, 69svh, 665px);
-    padding-block: calc(var(--bar) + 28px) 82px;
-    align-items: center;
-  }
-  .heroCopy {
-    width: 100%;
-  }
-  .hero h1 {
-    font-size: min(12.2vw, 4.6rem);
-    line-height: 1.01;
-  }
-  .hero .backdrop:after {
-    background:
-      linear-gradient(90deg, #091010aa, transparent 98%),
-      linear-gradient(#040a0f75, #060a0da1 58%, #0c0c0b30 85%, #0c0c0ba1);
-  }
-  .backdrop img {
-    object-position: 67% center;
-  }
-  .homeSearch {
-    padding: 5px 5px 5px 13px;
-    margin: 26px 0 11px;
-    gap: 7px;
-  }
-  .homeSearch .btn {
-    min-height: 45px;
-    padding: 10px 14px;
-    font-size: 0.92rem;
-  }
-  .buyerTools {
-    gap: 10px;
-  }
-  .buyerTools a {
-    flex-direction: column;
-    gap: 6px;
-    min-height: 72px;
-    padding: 9px 6px;
-    font-size: 0.875rem;
-  }
   .wrap.featured .row {
     flex-direction: row;
     align-items: baseline;
@@ -1677,29 +1611,8 @@ progress::-webkit-progress-value {
   .featured .stats {
     gap: 15px;
   }
-  .demoLabel {
-    font-size: 0.75rem;
-    bottom: 14px;
-  }
-}
-@media (max-width: 530px) {
-  .homeSearch button svg {
-    display: none;
-  }
-  .homeSearch button span {
-    font-size: 0.875rem;
-  }
-  .hero h1 em {
-    font-size: 0.84em;
-  }
 }
 @media (max-width: 380px) {
-  .homeSearch button svg {
-    display: block;
-  }
-  .homeSearch button span {
-    display: none;
-  }
   .wrap.featured .row {
     flex-wrap: wrap;
   }

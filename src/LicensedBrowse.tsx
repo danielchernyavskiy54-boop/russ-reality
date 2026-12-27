@@ -249,8 +249,8 @@ export function FeaturedListings({ data }: { data: FeaturedResult }) {
         )}
       </div>
       <div className="idxFeaturedRail" ref={rail}>
-        {data.items.map((item) => (
-          <Card key={item.id} item={item} icon={data.config.officialIcon} />
+        {data.items.map((item, index) => (
+          <Card key={item.id} item={item} icon={data.config.officialIcon} eager={index === 0} />
         ))}
       </div>
     </section>

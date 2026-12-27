@@ -1237,12 +1237,20 @@ body:has(.idxScaleMap[aria-expanded='true']) {
   }
 }
 .idxFeatured {
-  padding-top: clamp(38px, 4.5vw, 82px);
+  padding-top: clamp(16px, 2vw, 34px);
   scroll-margin-top: var(--bar);
 }
 .idxFeatured .row {
   gap: 8px;
-  margin-bottom: clamp(18px, 2vw, 32px);
+  min-height: 44px;
+  margin-bottom: clamp(10px, 1.4vw, 22px);
+}
+.featuredPending .idxFeaturedRail span {
+  aspect-ratio: 1.47;
+  margin-bottom: 108px;
+  display: grid;
+  place-items: center;
+  color: var(--mute);
 }
 .idxFeaturedNav {
   display: flex;
@@ -1251,8 +1259,8 @@ body:has(.idxScaleMap[aria-expanded='true']) {
 .idxFeaturedNav button {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--rule);
   border-radius: 50%;
 }
@@ -1289,13 +1297,38 @@ body:has(.idxScaleMap[aria-expanded='true']) {
     gap: 20px;
   }
 }
-@media (max-width: 700px) {
+@media (max-width: 550px) {
   .idxFeatured .row h2 {
     font-size: clamp(24px, 7.2vw, 38px);
   }
   .idxFeaturedRail {
     grid-auto-columns: 100%;
     gap: 14px;
+  }
+}
+/* Keep the first price in view on shorter screens without shrinking tap targets. */
+@media (max-width: 700px) and (max-height: 760px) and (orientation: portrait) {
+  .idxFeatured {
+    padding-top: 10px;
+  }
+  .idxFeatured .row {
+    margin-bottom: 6px;
+  }
+  .idxFeatured .idxPhoto,
+  .featuredPending .idxFeaturedRail span {
+    max-height: clamp(132px, 100svh - 28rem, 265px);
+  }
+}
+@media (min-width: 701px) and (max-height: 840px) {
+  .idxFeatured {
+    padding-top: 16px;
+  }
+  .idxFeatured .row {
+    margin-bottom: 12px;
+  }
+  .idxFeatured .idxPhoto,
+  .featuredPending .idxFeaturedRail span {
+    max-height: max(168px, 30svh);
   }
 }
 .idxShortcuts {

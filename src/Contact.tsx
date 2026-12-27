@@ -13,7 +13,7 @@ import { needs } from './funding'
 import { money } from './data'
 import { estimate, upfrontBreakdown } from './math'
 import { describeBuyer } from './buyer'
-import { Intro, savedContext } from './ui'
+import { savedContext } from './ui'
 import { staging } from './staging'
 
 const topics: Record<string, string> = {
@@ -27,15 +27,17 @@ const topics: Record<string, string> = {
 }
 
 const email = 'russ@yourpropertyagency.com'
-const questions: Record<string, string> = {
-  Consultation: 'Could we talk about my next move?',
-  Buying: 'Where should I start with my home search?',
-  Showing: 'How can I arrange a home tour?',
-  Property: 'What should I check before making an offer?',
-  Financing: 'What should I ask a lender about monthly payments and closing costs?',
-  Valuation: 'Could we compare my home with recent nearby sales?',
-  Investment: 'What expenses should I plan for when buying an investment property?',
+const prompts: Record<string, string> = {
+  Consultation: 'What would you like to ask Russ?',
+  Buying: 'Where are you looking and what matters most to you?',
+  Showing: 'Which home would you like to see? What days work for you?',
+  Property: 'What would you like to know about this property?',
+  Financing: 'What would you like to understand about paying for a home?',
+  Valuation: 'What have you updated, and when are you thinking of selling?',
+  Investment: 'What kind of property are you considering?',
+  Both: 'When would you like to move? Do you need to sell first?',
 }
+
 export function Contact() {
   const [params] = useSearchParams()
   const need = needs.find(([key]) => key === params.get('need'))?.[1]
@@ -79,23 +81,25 @@ export function Contact() {
   const listing = params.get('listing') || ''
   const listingUrl = licensed && publicId.test(listing) ? '/buy?listing=' + listing : ''
   const [address, setAddress] = useState(listingUrl && topic === 'Showing' ? siteRoot + listingUrl : '')
-  const [message, write] = useState(
-    plan
-      ? buyer.mode === 'Cash purchase'
-        ? 'Could we go over the costs and timing of a cash offer?'
-        : buyer.stage === 'Preapproved'
-          ? 'Which homes should I look at first, and what should I check before a tour?'
-          : 'Could we review what I should ask a lender before I start looking?'
-      : saved
-        ? 'Can you help me find homes for sale like these two examples?'
-        : source === 'proceeds'
-          ? 'Can you help me check my selling costs and what I might keep?'
-          : article
-            ? 'Could we talk about how this guide applies to my move?'
-            : need
-              ? 'Which financing options should I ask a lender about?'
-              : questions[topic],
-  )
+  const [draft, write] = useState<string>()
+  function suggestedMessage() {
+    if (plan) {
+      if (buyer.mode === 'Cash purchase') return 'Could we go over the costs and timing of a cash offer?'
+      if (buyer.stage === 'Preapproved')
+        return 'Which homes should I look at first, and what should I check before a tour?'
+      return 'Could we review what I should ask a lender before I start looking?'
+    }
+    if (saved) return 'Can you help me find homes for sale like these two examples?'
+    if (net) return 'Can you help me check my selling costs and what I might keep?'
+    if (article) return 'Could we talk about how this guide applies to my move?'
+    if (need) return 'Which financing options should I ask a lender about?'
+    if (sale) return 'Could you review my home’s price against recent sales nearby?'
+    if (loan) return 'Could we go over the monthly payment and what I’d need at closing?'
+    if (topic === 'Showing' && (listingUrl || home)) return 'When could I tour this property?'
+    return ''
+  }
+  const message = draft ?? suggestedMessage()
+
   const [include, includeContext] = useState(false)
   const [addBudget, allow] = useState(false)
   const [notice, say] = useState('')
@@ -131,7 +135,6 @@ export function Contact() {
   const inferIntent = (key: string) =>
     key === 'Valuation' ? 'Seller' : key === 'Consultation' ? 'Unsure' : 'Buyer'
   const [intent, setIntent] = useState(inferIntent(topic))
-  const combined = 'Could we talk about selling my home and buying the next one?'
   const hasContext = !!(source || home || article || need)
   const [pending, setPending] = useState(false)
   const [issue, error] = useState('')
@@ -207,28 +210,24 @@ export function Contact() {
 
   return (
     <div className="wrap page contact compose">
-      <div>
-        <Intro tag="Contact" title="Talk to Russ">
-          <p>
-            {topic === 'Valuation'
-              ? 'Ask what similar homes sold for, what it might cost to sell or when to list.'
-              : 'Buying or selling in Springfield, Nixa or Ozark? Ask Russ about a home, a price or your next step anywhere in Southwest Missouri.'}
-          </p>
-        </Intro>
-        <div className="stack">
-          <b>Ruslan Prisyazhnyuk</b>
+      <div className="contactDirect">
+        <h1>Ask Russ</h1>
+        <div className="russDetails">
           <a href="tel:+14175015311">
-            <Phone size={18} />
+            <Phone size={19} aria-hidden="true" />
             417-501-5311
           </a>
           <a href={'mailto:' + email}>
-            <Mail size={18} />
+            <Mail size={17} aria-hidden="true" />
             {email}
           </a>
         </div>
-        <p>
+        <small>
+          Ruslan Prisyazhnyuk
+          <br />
           The Agency Real Estate · <a href="tel:+14175072877">417-507-2877</a>
-        </p>
+        </small>
+
         {plan && (
           <Link className="lineLink" to="/plan">
             Back to my plan
@@ -254,18 +253,8 @@ export function Contact() {
             Back to the calculator
           </Link>
         )}
-        {staging ? (
+        {staging && (
           <p>Private review. Use sample details to test the form. Nothing will be sent or saved.</p>
-        ) : (
-          <details>
-            <summary>
-              What happens next?<span>+</span>
-            </summary>
-            <p>
-              Your question goes to Russ’s private office inbox. He can reply by phone or email. You’ll
-              arrange any appointment separately.
-            </p>
-          </details>
         )}
       </div>
       {sent ? (
@@ -300,20 +289,16 @@ export function Contact() {
                       ? 'Check my selling costs'
                       : topic === 'Property' && !home
                         ? 'Ask about a home'
-                        : 'Send a message'}
+                        : listingUrl && topic === 'Showing'
+                          ? 'Ask about a tour'
+                          : 'Send a message'}
             </h2>
             {home && (
               <p>
                 {home.name} is a sample home. Russ can help you look for similar homes in {home.city}.
               </p>
             )}
-            {(topic === 'Showing' || intent === 'Buyer' || intent === 'Both') && (
-              <p>
-                Sending a message won’t book a tour or create an agreement. Before touring a home with Russ as
-                your buyer’s agent, you’ll need a written agreement. Brokerage fees and commissions are fully
-                negotiable and aren’t set by law.
-              </p>
-            )}
+
             {!hasContext && (
               <label>
                 What do you need help with?
@@ -322,8 +307,6 @@ export function Contact() {
                   onChange={(e) => {
                     const both = e.target.value === 'Both'
                     const key = both ? 'Consultation' : e.target.value
-                    if (!message.trim() || message === questions[topic] || message === combined)
-                      write(both ? combined : questions[key])
                     setIntent(both ? 'Both' : inferIntent(key))
                     chooseTopic(key)
                   }}
@@ -345,7 +328,7 @@ export function Contact() {
               <input name="name" autoComplete="name" required maxLength={90} />
             </label>
             <div className="contactReply">
-              <span>Add an email address, phone number or both.</span>
+              <span>How can Russ reply? Enter an email, a phone number or both.</span>
               <div className="fields">
                 <label>
                   Email
@@ -398,6 +381,7 @@ export function Contact() {
                 required
                 rows={3}
                 maxLength={600}
+                placeholder={prompts[intent === 'Both' ? 'Both' : topic]}
                 value={message}
                 onChange={(e) => write(e.target.value)}
               />
@@ -439,6 +423,13 @@ export function Contact() {
                     .join('\n')}
                 </p>
               </details>
+            )}
+            {(topic === 'Showing' || intent === 'Buyer' || intent === 'Both') && (
+              <p className="tourNotice">
+                Sending a message won’t book a tour or create an agreement. Before touring a home with Russ as
+                your buyer’s agent, you’ll need a written agreement. Brokerage fees and commissions are fully
+                negotiable and aren’t set by law.
+              </p>
             )}
             <label className="tick">
               <input type="checkbox" required name="permission" value="contact-v1" />I agree that Russ’s

@@ -34,6 +34,8 @@ The production build verifies each document and the sitemap through `scripts/che
 
 Run `node scripts/metadata.mjs --staging` to check the private review build without publishing. For the Python tests use Python 3.11+ with Shapely 2 in a virtual environment and run `python3 -m unittest discover -s tests -p '*_test.py'`. These checks and `pnpm test` use fixtures for the MLS importer. They need no MLS credentials.
 
+Run `pnpm run build:idx && pnpm run test:public` to check the public layout and buyer and seller flows in headless Chrome. Set `CHROME_PATH` to use a different local Chromium executable. The browser serves the built pages locally with synthetic listings and intercepts every contact submission. No live account or API key is needed.
+
 ## Keep GitHub in sync
 
 Publishing a site or installing the office does not update GitHub. Before a release, review `git status --short --untracked-files=all`, stage the intended source and assets, and inspect `git diff --cached`. Include new modules, tests and lockfile changes. Keep credentials, invitation links, client records, licensed data and private map imports outside this public repository.
