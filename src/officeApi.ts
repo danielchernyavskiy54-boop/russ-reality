@@ -10,7 +10,7 @@ export async function officeRequest<T>(action: string, body?: object): Promise<T
     signal: AbortSignal.timeout(
       modelRequest
         ? 105000
-        : action.startsWith('partners/')
+        : action.startsWith('partners/') || action.startsWith('calendar/')
           ? 69000
           : body instanceof Blob || action === 'scout/map'
             ? 45000

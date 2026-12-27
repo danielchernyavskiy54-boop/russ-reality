@@ -1,6 +1,8 @@
 import { DatabaseSync } from 'node:sqlite'
 import { randomUUID, createHash, ECDH } from 'node:crypto'
 import { check, transact, topics } from './store.mjs'
+import { centralInstant } from '../src/desk/schedule.ts'
+import { installSchedule, scheduleData } from './schedule.mjs'
 import { installPartners, partnerList } from './partners.mjs'
 import { stages, intents, sides, sources, tasks, touches, dayOf, dotloopUrl } from '../src/desk/model.ts'
 import { steps, sameView } from '../src/desk/scouting.ts'
@@ -69,6 +71,7 @@ export function clients(path = ':memory:') {
   ) STRICT`)
   installResearch(db)
   installPartners(db)
+  installSchedule(db)
   return db
 }
 const id = (db, table, i) => {
@@ -109,6 +112,10 @@ function dueTime(value) {
   check(
     /^\d{4}-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d$/.test(due) && date(due.slice(0, 10)),
     'Select a time in Central time.',
+  )
+  check(
+    centralInstant(due.slice(0, 10), due.slice(11)),
+    'Choose a valid Central time. That hour is skipped when the clocks change.',
   )
   return due
 }
@@ -279,6 +286,7 @@ export function deskData(db, actor) {
   return {
     sites: savedSites(db),
     partners: partnerList(db, actor),
+    schedule: scheduleData(db),
     people: db.prepare('SELECT * FROM people ORDER BY id DESC').all(),
     deals: db
       .prepare(
@@ -599,9 +607,11 @@ function saveSite(db, actor, b) {
             .all(x, y)
             .some((s) => sameView(atlas, street, s.street)))
     check(!duplicate, 'This location is already saved. Open it in Saved to update it.', 409)
-    const result = db.prepare(
-      'INSERT INTO scout_sites(street,x,y,title,step,due,notes,person,done,actor,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
-    ).run(street, x, y, ...fields)
+    const result = db
+      .prepare(
+        'INSERT INTO scout_sites(street,x,y,title,step,due,notes,person,done,actor,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+      )
+      .run(street, x, y, ...fields)
     saveResearch(db, result.lastInsertRowid, b)
   }
 }

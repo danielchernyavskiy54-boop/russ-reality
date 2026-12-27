@@ -1,16 +1,14 @@
-import { execFileSync } from 'node:child_process'
-import { createServer } from 'node:http'
-import { readFileSync, writeFileSync, renameSync, rmSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { randomUUID } from 'node:crypto'
+import { accessToken, parsed, privateVault, relayServer } from './google-relay.mjs'
+export { privateVault, relayServer }
 import { compile } from 'html-to-text'
-import { check, Problem } from './store.mjs'
-import { mailboxSettings, grantFile, redirect, scopes } from './partner-client.mjs'
+import { check } from './store.mjs'
+import { redirect, scopes } from './partner-client.mjs'
 import { emailAddress } from './partners.mjs'
 import { signature } from '../src/desk/partners.ts'
 
 const api = 'https://gmail.googleapis.com/gmail/v1/users/me/'
-const tokenUrl = 'https://oauth2.googleapis.com/token'
 const validKey = (id) => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(id)
 const validId = (id) => typeof id === 'string' && /^<[^<>\s@]{1,160}@[^<>\s@]{1,160}>$/.test(id)
 const header = (m, name) =>
@@ -106,35 +104,8 @@ export function replyText(message) {
   return reply.length > 12000 ? reply.slice(0, 11940) + '\n\n[Read the rest in Gmail.]' : reply
 }
 
-async function parsed(response, limit = 4000000) {
-  check(response.ok, 'Gmail request unsuccessful.', 502)
-  const chunks = []
-  let size = 0
-  for await (const chunk of response.body) {
-    size += chunk.byteLength
-    check(size <= limit, 'Mail response too large.', 502)
-    chunks.push(chunk)
-  }
-  return JSON.parse(Buffer.concat(chunks).toString('utf8'))
-}
-
 export function gmailService({ credentials, vault, request = fetch }) {
-  async function access(params) {
-    const response = await request(tokenUrl, {
-      method: 'POST',
-      redirect: 'error',
-      signal: AbortSignal.timeout(7000),
-      body: new URLSearchParams({
-        client_id: credentials.client_id,
-        client_secret: credentials.client_secret,
-        ...params,
-      }),
-    })
-    check(response.status !== 400 && response.status !== 401, 'Reconnect Gmail.', 409)
-    const data = await parsed(response, 32768)
-    check(typeof data.access_token === 'string' && data.access_token, 'Reconnect Gmail.', 409)
-    return data
-  }
+  const access = accessToken(credentials, request)
   return async (actor, box, input) => {
     check(
       box.configured && input.from === box.sender && credentials.client_id === box.clientId,
@@ -271,53 +242,6 @@ export function gmailService({ credentials, vault, request = fetch }) {
   }
 }
 
-export function privateVault(dir) {
-  const token = (action, file, data) =>
-    execFileSync('/usr/bin/systemd-creds', [action, '--user', '--name=' + file, '-', '-'], {
-      input: data,
-      timeout: 4000,
-      stdio: ['pipe', 'pipe', 'ignore'],
-    })
-  const file = (actor, box) => grantFile(actor, box.sender, box.clientId)
-  return {
-    store(actor, box, value) {
-      const name = file(actor, box)
-      const tmp = join(dir, randomUUID() + '.tmp')
-      writeFileSync(tmp, token('encrypt', name, value), { mode: 0o600, flag: 'wx' })
-      renameSync(tmp, join(dir, name))
-    },
-    load(actor, box) {
-      const name = file(actor, box)
-      return token('decrypt', name, readFileSync(join(dir, name))).toString('utf8')
-    },
-    remove(actor, box) {
-      rmSync(join(dir, file(actor, box)), { force: true })
-    },
-  }
-}
-
-export function relayServer(dir, service) {
-  return createServer({ requestTimeout: 8000 }, async (req, res) => {
-    res.setHeader('Content-Type', 'application/json')
-    try {
-      check(
-        req.method === 'POST' && req.url === '/mail' && req.headers['content-type'] === 'application/json',
-      )
-      let raw = ''
-      req.setEncoding('utf8')
-      for await (const chunk of req) {
-        raw += chunk
-        check(raw.length <= 512000)
-      }
-      const { actor, input } = JSON.parse(raw)
-      const output = await service(actor, mailboxSettings(dir, actor), input)
-      res.end(JSON.stringify(output))
-    } catch (e) {
-      res.statusCode = e instanceof Problem ? e.status : 502
-      res.end('{}')
-    }
-  })
-}
 if (import.meta.main) {
   process.umask(0o077)
   const credentials = JSON.parse(readFileSync(join(process.env.CREDENTIALS_DIRECTORY, 'google'), 'utf8')).web

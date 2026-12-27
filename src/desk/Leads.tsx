@@ -11,6 +11,7 @@ import {
   Pencil,
   Trash2,
   ArrowLeft,
+  CalendarPlus,
 } from 'lucide-react'
 import {
   useDesk,
@@ -40,6 +41,7 @@ import {
   type Deal,
   type Stage,
 } from './model'
+import { scheduleWindow } from './schedule'
 import { DealForm, OpenLoop } from './DealForm'
 
 const filters: Record<Filter, string> = {
@@ -578,7 +580,7 @@ export function PersonSheet({
   adding: boolean
   referral?: Partner
 }) {
-  const { open, dismiss } = useDesk()
+  const { open, dismiss, data, today } = useDesk()
   const [edit, set] = useState<Deal | 'new' | 'profile' | null>(initial ?? null)
   const [more, all] = useState(false)
   const back = () => {
@@ -631,6 +633,27 @@ export function PersonSheet({
         {p.email && <small>{p.email}</small>}
       </div>
       <Quick p={p} labels />
+      <button
+        className="rr-link"
+        onClick={() =>
+          open({ kind: 'schedule', seed: { kind: 'Call', person: p.id, title: 'Call ' + p.name } })
+        }
+      >
+        <CalendarPlus />
+        Schedule an event
+      </button>
+      {scheduleWindow(data, today, shiftDay(today, 89))
+        .filter((i) => !i.done && i.source === 'entry' && i.person === p.id)
+        .slice(0, 3)
+        .map((i) => (
+          <button key={i.key} className="rr-task rr-line" onClick={() => open({ kind: 'event', item: i })}>
+            <span>
+              {i.kind} · {i.title}
+              <small>{when(i.day + (i.time ? 'T' + i.time : ''))}</small>
+            </span>
+            <ChevronRight />
+          </button>
+        ))}
       {p.unanswered && (
         <div className="rr-request">
           <small>Needs reply · {stamp(p.request!.created)}</small>

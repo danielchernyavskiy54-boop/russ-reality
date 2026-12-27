@@ -700,3 +700,42 @@ test('Partners requires a passkey, keeps drafts per writer and cannot send throu
   assert.ok(!JSON.stringify(await russ.get()).includes('Draft body'))
   assert.equal((await russ.get()).partners[0].sent, 0)
 })
+
+test('Calendar dates stay behind passkeys, with no live Google connection or calendar data on the public routes', async (t) => {
+  const { browser } = await setup(t)
+  const staff = browser(),
+    other = browser()
+  const entry = {
+    title: 'Private renewal',
+    kind: 'Subscription',
+    day: '2027-02-01',
+    time: '',
+    duration: 0,
+    repeat: 'Monthly',
+    until: '',
+    reminder: 900,
+    notes: 'private',
+    location: '',
+    amount: 5000,
+    person: null,
+    partner: null,
+  }
+  await staff.post('calendar/add', entry, 401)
+  await staff.post('calendar/connect', {}, 401)
+  await staff.post('calendar/sync', {}, 401)
+  const key = await staff.enroll('Danny')
+  await staff.login(key)
+  await staff.post('calendar/add', entry, 403, 'https://other.invalid')
+  await staff.post('calendar/connect', {}, 409)
+  const result = await staff.post('calendar/add', entry)
+  assert.equal(result.calendarConnection.configured, false)
+  assert.equal(result.schedule.entries.length, 1)
+  assert.equal(result.spend.length, 0)
+  const visitor = await other.get('/session')
+  assert.equal('schedule' in visitor || 'calendarConnection' in visitor, false)
+  await other.get('', 401)
+  await other.login(await other.enroll('Russ'))
+  assert.equal((await other.get()).schedule.entries[0].title, entry.title)
+  await staff.post('calendar/remove', result.schedule.entries[0])
+  assert.equal((await other.get()).schedule.entries.length, 0)
+})

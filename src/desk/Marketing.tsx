@@ -29,6 +29,7 @@ const icons = [Search, Megaphone, Newspaper, MapPin]
 type Metric = 'leads' | 'held' | 'closed' | 'received'
 type Props = {
   results: Map<string, Figures>
+  plan?: (channel: Channel, offer: Offer) => void
   spend: (channel: Channel, offer: Offer) => void
   inspect?: (code: string, metric: Metric) => void
 }
@@ -40,8 +41,9 @@ function Asset({
   offer,
   row,
   spend,
+  plan,
   inspect,
-}: Pick<Props, 'spend' | 'inspect'> & { channel: Channel; offer: Offer; row: Figures }) {
+}: Pick<Props, 'spend' | 'inspect' | 'plan'> & { channel: Channel; offer: Offer; row: Figures }) {
   const [copied, setCopied] = useState<'ready' | 'copied' | 'manual'>('ready')
   const box = useRef<HTMLInputElement>(null)
   const link = campaignURL(channel, offer.code)
@@ -94,6 +96,11 @@ function Asset({
             {copied === 'copied' ? <Check aria-hidden /> : <Copy aria-hidden />}
             <span aria-live="polite">{copied === 'copied' ? 'Copied' : 'Copy link'}</span>
           </button>
+          {plan && (
+            <button className="rr-btn" onClick={() => plan(channel, offer)}>
+              Schedule ad
+            </button>
+          )}
           <a className="rr-btn" target="_blank" rel="noopener noreferrer" href={link}>
             View page <ArrowUpRight aria-hidden />
           </a>
@@ -107,7 +114,7 @@ function Asset({
   )
 }
 
-export function Marketing({ results, spend, inspect }: Props) {
+export function Marketing({ results, spend, inspect, plan }: Props) {
   const [index, choose] = useState(0)
   const [target, pick] = useState(0)
   const channel = channels[index]
@@ -229,6 +236,7 @@ export function Marketing({ results, spend, inspect }: Props) {
             offer={offer}
             row={results.get(offer.code)!}
             spend={spend}
+            plan={plan}
             inspect={inspect}
           />
         </section>

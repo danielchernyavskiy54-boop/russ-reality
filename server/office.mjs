@@ -28,6 +28,8 @@ import { demandRefresh } from './idx-demand.mjs'
 import { changePartner, partnerDetail } from './partners.mjs'
 import { mailStatus, partnerMailActions, recoverInterrupted } from './partner-mail.mjs'
 import { connectMail, partnerClient } from './partner-client.mjs'
+import { changeSchedule } from './schedule.mjs'
+import { calendarActions, calendarClient, calendarStatus } from './calendar-client.mjs'
 
 const ttl = 60 * 60 * 1000
 const aerials = new Map(
@@ -99,9 +101,11 @@ export function officeServer(
   traces = traceClient(),
   idx = idxSite(),
   mail = partnerClient(),
+  calendar = calendarClient(),
 ) {
   recoverInterrupted(clientDb)
   const partnerMail = partnerMailActions(clientDb, mail)
+  const calendarAction = calendarActions(clientDb, calendar, (actor) => deskData(clientDb, actor))
   const sessions = new Map()
   const rates = new Map()
   function allow(id, limit) {
@@ -120,6 +124,7 @@ export function officeServer(
     ...result,
     ...deskData(clientDb, session.actor),
     partnerMailbox: mailStatus(clientDb, mail, session.actor),
+    calendarConnection: calendarStatus(clientDb, calendar, session.actor),
     canReviewPhoto: photos.available(),
     expires: session.until,
     security: keys.view(session),
@@ -338,6 +343,19 @@ export function officeServer(
         }
         const input = await body(req)
         check(sessions.get(key)?.until > Date.now(), 'Session expired.', 401)
+        if (path.startsWith('/api/office/calendar/')) {
+          const action = path.slice('/api/office/calendar/'.length)
+          const active = () => sessions.get(key)?.until > Date.now()
+          if (['add', 'edit', 'remove', 'mark'].includes(action))
+            changeSchedule(clientDb, actor, action, input)
+          else {
+            allow('calendar:' + actor + action, action === 'preview' ? 12 : 6)
+            const result = await calendarAction(session, action, input, active)
+            check(active(), 'Session expired.', 401)
+            if (action === 'connect' || action === 'preview') return send(200, result)
+          }
+          return send(200, workspace(session))
+        }
         if (path.startsWith('/api/office/partners/')) {
           const action = path.slice('/api/office/partners/'.length)
           const active = () => sessions.get(key)?.until > Date.now()

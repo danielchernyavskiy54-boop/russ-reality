@@ -4,6 +4,7 @@ import { IdxFeatured } from './IdxFeatured'
 import { prepareJpeg } from './prepareJpeg'
 import { useEffect, useState, type FormEvent } from 'react'
 import {
+  CalendarPlus,
   ArrowDown,
   ArrowUp,
   ArrowUpRight,
@@ -255,6 +256,12 @@ export function Listings({ focus }: { focus: string }) {
             </button>
           ))}
         </div>
+        {mode === first && (
+          <button className="rr-btn" onClick={() => open({ kind: 'schedule', seed: { kind: 'Open house' } })}>
+            <CalendarPlus />
+            Schedule open house
+          </button>
+        )}
       </div>
       {mode === 'For sale' ? (
         <>

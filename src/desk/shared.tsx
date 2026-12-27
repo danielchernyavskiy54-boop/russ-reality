@@ -13,8 +13,18 @@ import type { CountyIndex } from './county'
 import type { Home } from '../data'
 import type { Testimonial } from '../testimonials'
 import type { ScoutDraft, Site } from './scouting'
+import type { CalendarSeed, Occurrence } from './schedule'
 import type { Partner } from './partners'
-export const tabs = ['Today', 'Leads', 'Listings', 'Scout', 'Partners', 'Reports', 'Testimonials'] as const
+export const tabs = [
+  'Today',
+  'Leads',
+  'Calendar',
+  'Listings',
+  'Scout',
+  'Partners',
+  'Reports',
+  'Testimonials',
+] as const
 export type Tab = (typeof tabs)[number]
 export type Filter = 'All' | 'Replies' | 'Due' | 'Appointments' | 'Active' | 'Closed' | 'Lost' | 'Archived'
 export type Panel =
@@ -33,6 +43,10 @@ export type Panel =
   | { kind: 'testimonial'; entry: Testimonial }
   | { kind: 'partner'; entry?: Partner }
   | { kind: 'feature' }
+  | { kind: 'schedule'; seed?: CalendarSeed; entry?: Occurrence }
+  | { kind: 'event'; item: Occurrence }
+  | { kind: 'calendarGoogle' }
+  | { kind: 'more' }
 export type Controls = {
   data: Workspace
   busy: boolean

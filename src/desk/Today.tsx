@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   ArrowUpRight,
   CalendarDays,
@@ -16,8 +16,20 @@ import { licensed } from '../staging'
 import { money, photo, homes } from '../data'
 import { useDesk, Avatar, Quick, NoRows, type Filter } from './shared'
 import { dueSites } from './scouting'
+import { scheduleWindow, timeText } from './schedule'
 import { dueNow } from './partners'
-import { agenda, moneyMonths, usd, stamp, when, shortDate, isActive, type Activity, type Lead } from './model'
+import {
+  agenda,
+  moneyMonths,
+  usd,
+  stamp,
+  shiftDay,
+  when,
+  shortDate,
+  isActive,
+  type Activity,
+  type Lead,
+} from './model'
 
 function Attention({ p, item }: { p: Lead; item?: Activity }) {
   const { now, show, busy, save } = useDesk()
@@ -96,53 +108,45 @@ function Commission() {
   )
 }
 function Upcoming() {
-  const { today, people, show, data, byId } = useDesk()
-  const { tasks } = agenda(people, today)
-  const calendar = [
-    ...tasks
-      .filter(
-        (x) =>
-          x.item.due.slice(0, 10) >= today &&
-          (x.item.kind === 'Appointment' || x.item.due.slice(0, 10) > today),
-      )
-      .map(({ item, p }) => ({
-        key: 'e' + item.id,
-        at: item.due,
-        title: item.body || p.name,
-        p,
-        kind: item.kind,
-      })),
-    ...data.deals
-      .filter((d) => isActive(d) && d.closeDate && d.closeDate >= today)
-      .map((d) => ({
-        key: 'd' + d.id,
-        at: d.closeDate,
-        title: d.property || d.side,
-        p: byId.get(d.person)!,
-        kind: 'Closing',
-      })),
-  ].sort((a, b) => a.at.localeCompare(b.at))
+  const { today, open, data, go } = useDesk()
+  const calendar = useMemo(
+    () =>
+      scheduleWindow(data, today, shiftDay(today, 365)).filter(
+        (i) =>
+          !i.done &&
+          (i.day > today ||
+            i.kind === 'Appointment' ||
+            i.kind === 'Closing' ||
+            (i.source === 'entry' && i.time)),
+      ),
+    [data, today],
+  )
   return (
     <section className="rr-card">
       <div className="rr-head">
         <h2>Coming up</h2>
-        <span className="rr-subtle">Central time</span>
+        <button className="rr-link" onClick={() => go('Calendar')}>
+          Calendar <ArrowUpRight />
+        </button>
       </div>
       {!calendar.length ? (
-        <NoRows title="Calendar clear">Add a follow-up or appointment from a lead.</NoRows>
+        <NoRows title="Calendar clear">
+          <button className="rr-link" onClick={() => open({ kind: 'schedule' })}>
+            Add an event
+          </button>
+        </NoRows>
       ) : (
-        calendar.slice(0, 5).map((x) => (
-          <button className="rr-event" key={x.key} onClick={() => show(x.p.id)}>
+        calendar.slice(0, 5).map((i) => (
+          <button key={i.key} className="rr-event" onClick={() => open({ kind: 'event', item: i })}>
             <span className="rr-datebox">
-              {shortDate(x.at).split(' ')[0]}
-              <b>{Number(x.at.slice(8, 10))}</b>
+              {shortDate(i.day).split(' ')[0]}
+              <b>{Number(i.day.slice(8))}</b>
             </span>
             <span>
-              <b>{x.p.name}</b>
+              <b>{i.title}</b>
               <small>
-                {x.kind}
-                {x.at.length > 10 ? ' · ' + when(x.at).split(' · ')[1] : ''}
-                {x.p.name !== x.title ? ' · ' + x.title : ''}
+                {i.kind} · {i.time ? timeText(i.time) + ' CT' : 'All day'}
+                {i.extra ? ' · ' + i.extra : ''}
               </small>
             </span>
             <ChevronRight />
@@ -168,6 +172,22 @@ export function Today() {
   const rows = [
     ...replies.map((p) => <Attention key={'p' + p.id} p={p} />),
     ...tasks.map(({ item, p }) => <Attention key={'a' + item.id} p={p} item={item} />),
+    ...scheduleWindow(data, shiftDay(today, -30), today)
+      .filter((i) => i.source === 'entry' && !i.done && (i.day < today || !i.time))
+      .map((i) => (
+        <button key={i.key} className="rr-event" onClick={() => open({ kind: 'event', item: i })}>
+          <span className="rr-datebox">
+            <CalendarDays />
+          </span>
+          <span>
+            <b>{i.title}</b>
+            <small>
+              {i.kind} · <span className={i.day < today ? 'late' : ''}>{when(i.day, today)}</span>
+            </small>
+          </span>
+          <ChevronRight />
+        </button>
+      )),
     ...(data.partners || [])
       .filter((p) => p.replyDue || dueNow(p, today) || p.delivery === 'Uncertain')
       .map((p) => (

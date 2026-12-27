@@ -178,8 +178,8 @@ function Trend({
   )
 }
 
-export function Reports() {
-  const [marketing, switchView] = useState(false)
+export function Reports({ focus }: { focus?: string } = {}) {
+  const [marketing, switchView] = useState(focus === 'marketing')
   return (
     <>
       <div className="rr-choices rr-reportmode" role="group" aria-label="Report view">
@@ -203,6 +203,9 @@ function Pilot() {
     <>
       <Marketing
         results={new Map(campaigns.map(({ code, figures }) => [code, figures]))}
+        plan={(channel, offer) =>
+          open({ kind: 'schedule', seed: { kind: 'Advertising', title: channel.name + ' · ' + offer.name } })
+        }
         spend={(channel, offer) => open({ kind: 'spend', source: channel.source, campaign: offer.code })}
         inspect={(code, metric) => {
           const row = campaigns.find((c) => c.code === code)!

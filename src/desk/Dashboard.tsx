@@ -14,6 +14,8 @@ import {
   MapPinned,
   MessageSquareQuote,
   Handshake,
+  CalendarDays,
+  Ellipsis,
 } from 'lucide-react'
 import { Brand } from '../ui'
 import { homes, type Home } from '../data'
@@ -45,7 +47,19 @@ import { Scout, SiteSheet } from './Scout'
 import { matchesSite } from './scouting'
 import { Testimonials, TestimonialSheet } from './Testimonials'
 import { Partners, PartnerEditor, matchesPartner } from './Partners'
-const icons = [PanelsTopLeft, Users, House, MapPinned, Handshake, ChartNoAxesCombined, MessageSquareQuote]
+import { Calendar, ScheduleSheet, EventSheet, GoogleCalendarSheet } from './Calendar'
+import { validDay } from './schedule'
+const icons = [
+  PanelsTopLeft,
+  Users,
+  CalendarDays,
+  House,
+  MapPinned,
+  Handshake,
+  ChartNoAxesCombined,
+  MessageSquareQuote,
+]
+const moreTabs: Tab[] = ['Scout', 'Reports', 'Testimonials']
 
 function Find() {
   const [q, set] = useState('')
@@ -150,16 +164,23 @@ export function Dashboard(props: Controls) {
   const testimonialLink = params.get('tab') === 'testimonials'
   const listingsLink = params.get('tab') === 'listings'
   const partnerLink = params.get('tab') === 'partners' || params.get('state')?.startsWith('partners-')
+  const calendarLink = params.get('tab') === 'calendar' || params.get('state')?.startsWith('calendar-')
+  const requestedDay = params.get('day')
+  const [day, setDay] = useState(() =>
+    calendarLink && validDay(requestedDay) ? requestedDay : clockOf().slice(0, 10),
+  )
   const [tab, select] = useState<Tab>(
-    partnerLink
-      ? 'Partners'
-      : scoutLink
-        ? 'Scout'
-        : testimonialLink
-          ? 'Testimonials'
-          : listingsLink
-            ? 'Listings'
-            : 'Today',
+    calendarLink
+      ? 'Calendar'
+      : partnerLink
+        ? 'Partners'
+        : scoutLink
+          ? 'Scout'
+          : testimonialLink
+            ? 'Testimonials'
+            : listingsLink
+              ? 'Listings'
+              : 'Today',
   )
   const [filter, choose] = useState<Filter>('All')
   const [focus, highlight] = useState(
@@ -193,17 +214,22 @@ export function Dashboard(props: Controls) {
   }
   const go = (where: Tab, filter: Filter = 'All', focus = '') => {
     if (where === 'Scout') revisit((n) => n + 1)
+    if (where === 'Calendar') setDay(validDay(focus) ? focus : today)
     if (
       (scoutLink && where !== 'Scout') ||
       testimonialLink ||
       listingsLink ||
       partnerLink ||
+      calendarLink ||
+      where === 'Calendar' ||
       where === 'Partners' ||
       where === 'Testimonials' ||
       where === 'Listings'
     ) {
       const next = new URLSearchParams(params)
-      if (where === 'Listings') next.set('tab', 'listings')
+      next.delete('day')
+      if (where === 'Calendar') next.set('tab', 'calendar')
+      else if (where === 'Listings') next.set('tab', 'listings')
       else if (where === 'Partners') next.set('tab', 'partners')
       else if (where === 'Testimonials') next.set('tab', 'testimonials')
       else next.delete('tab')
@@ -271,7 +297,12 @@ export function Dashboard(props: Controls) {
             {tabs.map((t, i) => {
               const Icon = icons[i]
               return (
-                <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => go(t)}>
+                <button
+                  key={t}
+                  className={moreTabs.includes(t) ? 'rc-secondary' : undefined}
+                  aria-current={t === tab ? 'page' : undefined}
+                  onClick={() => go(t)}
+                >
                   <Icon />
                   {t === 'Testimonials' ? (
                     <>
@@ -288,6 +319,14 @@ export function Dashboard(props: Controls) {
                 </button>
               )
             })}
+            <button
+              className="rc-more"
+              aria-current={moreTabs.includes(tab) ? 'page' : undefined}
+              onClick={() => open({ kind: 'more' })}
+            >
+              <Ellipsis />
+              More
+            </button>
           </nav>
           <a className="rr-out" href="/" target="_blank" rel="noreferrer">
             View website
@@ -321,7 +360,12 @@ export function Dashboard(props: Controls) {
               <Calculator />
               <span>Calculator</span>
             </button>
-            {tab === 'Partners' ? (
+            {tab === 'Calendar' ? (
+              <button className="rr-btn gold" onClick={() => open({ kind: 'schedule', seed: { day } })}>
+                <Plus />
+                Add event
+              </button>
+            ) : tab === 'Partners' ? (
               <button className="rr-btn gold" onClick={() => open({ kind: 'partner' })}>
                 <Plus /> Add partner
               </button>
@@ -354,6 +398,8 @@ export function Dashboard(props: Controls) {
               <Today />
             ) : tab === 'Leads' ? (
               <Leads filter={filter} choose={choose} />
+            ) : tab === 'Calendar' ? (
+              <Calendar day={day} choose={setDay} />
             ) : tab === 'Listings' ? (
               <Listings focus={focus} />
             ) : tab === 'Scout' ? (
@@ -363,10 +409,36 @@ export function Dashboard(props: Controls) {
             ) : tab === 'Partners' ? (
               <Partners key={focus} focus={focus} />
             ) : (
-              <Reports />
+              <Reports focus={focus} />
             )}
           </div>
         </main>
+        {panel?.kind === 'more' && (
+          <Sheet title="More">
+            {moreTabs.map((t) => {
+              const Icon = icons[tabs.indexOf(t)]
+              return (
+                <button className="rr-event" key={t} onClick={() => go(t)}>
+                  <Icon />
+                  <span>{t}</span>
+                  <ChevronRight />
+                </button>
+              )
+            })}
+          </Sheet>
+        )}
+        {panel?.kind === 'schedule' && (
+          <ScheduleSheet
+            seed={panel.seed}
+            item={panel.entry}
+            pickDay={(d) => {
+              setDay(d)
+              if (tab === 'Calendar') setParams({ tab: 'calendar', day: d }, { replace: true })
+            }}
+          />
+        )}
+        {panel?.kind === 'event' && <EventSheet key={panel.item.key} item={panel.item} />}
+        {panel?.kind === 'calendarGoogle' && <GoogleCalendarSheet />}
         {panel?.kind === 'account' && <Account />}
         {panel?.kind === 'search' && <Find />}
         {panel?.kind === 'site' && (

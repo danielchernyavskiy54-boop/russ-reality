@@ -23,7 +23,7 @@ import {
 } from 'lucide-react'
 import { officeRequest, OfficeError } from '../officeApi'
 import { Sheet, useDesk, NoRows, initials, read, matchesContact } from './shared'
-import { when, stamp, usd } from './model'
+import { when, stamp, usd, shiftDay } from './model'
 import {
   guides,
   stages,
@@ -40,6 +40,7 @@ import {
   type PartnerMailbox,
   type PartnerStage,
 } from './partners'
+import { scheduleWindow } from './schedule'
 import './partners.css'
 
 type Results = ReturnType<typeof partnerResults>
@@ -742,6 +743,17 @@ function BusinessView({
         <button className="rr-btn" onClick={() => modal('activity')}>
           <NotebookPen /> Log activity
         </button>
+        {!inactive(p.stage) && (
+          <button
+            className="rr-btn"
+            onClick={() =>
+              open({ kind: 'schedule', seed: { kind: 'Call', partner: p.id, title: 'Call ' + p.name } })
+            }
+          >
+            <CalendarDays />
+            Schedule
+          </button>
+        )}
         {p.replyDue && (
           <button
             className="rr-link"
@@ -752,6 +764,18 @@ function BusinessView({
           </button>
         )}
       </div>
+      {scheduleWindow(data, today, shiftDay(today, 89))
+        .filter((i) => !i.done && i.source === 'entry' && i.partner === p.id)
+        .slice(0, 3)
+        .map((i) => (
+          <button key={i.key} className="rr-task rr-line" onClick={() => open({ kind: 'event', item: i })}>
+            <span>
+              {i.title}
+              <small>{when(i.day + (i.time ? 'T' + i.time : ''))}</small>
+            </span>
+            <ChevronRight />
+          </button>
+        ))}
       {other && <p>{p.owner} owns this email thread.</p>}
       {p.delivery === 'Sending' && <p role="status">Waiting for Gmail to confirm…</p>}
       {p.delivery === 'Failed' && (
